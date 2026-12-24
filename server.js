@@ -10,7 +10,7 @@ import * as V from './lib/views.js';
 const PORT = Number(process.env.PORT || 4311);
 const PROD = process.env.NODE_ENV === 'production';
 const PUB = path.join(import.meta.dirname, 'public');
-const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
+const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 const files = new Map();
 (function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -21,8 +21,8 @@ const files = new Map();
 V.setAssets((u) => `${u}?v=${createHash('sha1').update(fs.readFileSync(files.get(u))).digest('hex').slice(0, 8)}`);
 
 const SEC = {
-  'content-security-policy': "default-src 'none'; img-src 'self' data: https://static.wikia.nocookie.net; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; manifest-src 'self'",
-  'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  'content-security-policy': "default-src 'none'; img-src 'self' data: blob: https://static.wikia.nocookie.net; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; manifest-src 'self'; worker-src 'self'; media-src 'self' blob:",
+  'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(self), microphone=(), geolocation=()',
 };
 class Bad extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -59,6 +59,8 @@ const get = {
   },
   '/sets': (c) => V.setsPage(c),
   '/coleccion': (c) => V.collection(c),
+  '/escanear': (c) => V.scanner(c),
+  '/api/cartas.json': (c) => { c.res.setHeader('etag', D.etiqueta); if (c.req.headers['if-none-match'] === D.etiqueta) { c.res.writeHead(304, SEC); return c.res.end(); } return send(c, 200, D.escaneables, 'application/json; charset=utf-8'); },
   '/metodo': (c) => V.method(c),
   '/entrar': (c) => (c.user ? redirect(c, '/coleccion') : V.login(c, {})),
   '/registro': (c) => (c.user ? redirect(c, '/coleccion') : V.register(c, {})),

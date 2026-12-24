@@ -6,3 +6,5 @@ data/raw_*.jsonl
 data/*.done.json
 .env
 .claude/
+*.pt
+*.npz

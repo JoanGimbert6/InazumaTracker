@@ -377,10 +377,10 @@ tbody th > span:last-child:not(.mine-name), .mine-name > span, .obs td > span, .
 .folio .value { font-size: var(--text-huge); margin-block: var(--space-2xs) var(--space-md); }
 .folio .why { color: var(--color-on-navy-2); }
 .split { display: block; border-radius: 3px; overflow: hidden; }
-.split-v { fill: var(--color-sile); } .split-o { fill: var(--color-on-navy); } .split-r { fill: var(--color-navy-rule); }
+.split-v { fill: var(--color-sile); } .split-o { fill: var(--color-on-navy); } .split-l { fill: var(--color-on-navy); opacity: .6; } .split-r { fill: var(--color-navy-rule); }
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); margin-top: var(--space-sm); font-size: var(--text-sm); }
 .legend li::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 2px; background: var(--color-sile); }
-.legend .legend-o::before { background: var(--color-on-navy); } .legend .legend-r::before { background: var(--color-navy-rule); }
+.legend .legend-o::before { background: var(--color-on-navy); } .legend .legend-l::before { background: var(--color-on-navy); opacity: .6; } .legend .legend-r::before { background: var(--color-navy-rule); }
 .folio-best { container-type: inline-size; min-height: 230px; }
 .folio-best .bolt { position: absolute; height: 150%; width: auto; aspect-ratio: 60 / 100; top: -25%; left: 34%; }
 .folio-best .scan { position: absolute; top: 6%; width: min(38cqw, 164px); box-shadow: 0 0 0 3px var(--color-surface); }

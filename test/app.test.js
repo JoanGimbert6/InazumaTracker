@@ -20,7 +20,7 @@ const api = (u, data, cookie, origin = base) => fetch(base + u, { method: 'POST'
 const signup = async (nombre) => { const r = await form('/registro', { nombre, clave: 'contrasena-larga' }); assert.equal(r.status, 303); return r.headers.get('set-cookie').split(';')[0]; };
 
 test('todas las páginas responden y no dejan huecos en la plantilla', async () => {
-  const urls = ['/', '/cartas', '/sets', '/coleccion', '/metodo', '/entrar', '/registro', ...D.sets.map((s) => `/set/${s.code}`), ...D.cards.filter((_, i) => i % 40 === 0).map((c) => `/carta/${c.id}`)];
+  const urls = ['/', '/cartas', '/sets', '/coleccion', '/metodo', '/entrar', '/registro', ...D.sets.map((s) => `/set/${s.code}`), ...D.cards.filter((c, i) => (i % 40 === 0 || c.price?.k === "l")).map((c) => `/carta/${c.id}`)];
   for (const u of urls) { const r = await get(u); const t = await r.text(); assert.equal(r.status, 200, u); assert.doesNotMatch(t.replace(/<script[\s\S]*?<\/script>/g, ''), /undefined|\[object|NaN|>null</, u); }
   assert.equal((await get('/carta/nada')).status, 404); assert.equal((await get('/%E0%A4%A')).status, 400);
 });
@@ -82,5 +82,5 @@ test('el gráfico solo sale con tres fechas o más', () => {
 });
 test('datos: ids únicos, sets conocidos y precios coherentes', () => {
   assert.equal(new Set(D.cards.map((c) => c.id)).size, D.cards.length);
-  for (const c of D.cards) { assert.ok(D.setByCode.has(c.set)); assert.ok(c.img.length, c.id); if (c.price) assert.ok(c.value > 0 && ['v', 'o', 'r'].includes(c.price.k)); }
+  for (const c of D.cards) { assert.ok(D.setByCode.has(c.set)); assert.ok(c.img.length, c.id); if (c.price) assert.ok(c.value > 0 && ['v', 'o', 'l', 'r'].includes(c.price.k)); }
 });
