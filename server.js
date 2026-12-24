@@ -47,6 +47,40 @@ function loadStatic(entry) {
 })(PUB);
 V.setAssets((u) => { const e = files.get(u); return e ? `${u}?v=${loadStatic(e).hash}` : u; });
 
+let swCache = { key: '', raw: null, gz: null };
+function swVersion() {
+  if (process.env.SW_VERSION) return process.env.SW_VERSION;
+  const h = createHash('sha1').update(D.etiqueta);
+  for (const [url, entry] of [...files.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    h.update(url).update(':').update(loadStatic(entry).hash).update('\n');
+  }
+  return h.digest('hex').slice(0, 10);
+}
+function serveSw(c, entry) {
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+    c.res.setHeader('allow', 'GET, HEAD');
+    throw new Bad(405, 'Método no permitido.');
+  }
+  const e = loadStatic(entry);
+  const ver = swVersion();
+  const key = `${e.hash}:${ver}`;
+  if (swCache.key !== key) {
+    const raw = Buffer.from(e.raw.toString('utf8').replaceAll('__SW_VERSION__', ver));
+    swCache = { key, raw, gz: gzipSync(raw, { level: 6 }) };
+  }
+  const useGz = /\bgzip\b/.test(c.req.headers['accept-encoding'] ?? '');
+  const payload = useGz ? swCache.gz : swCache.raw;
+  const h = {
+    'content-type': 'text/javascript; charset=utf-8', 'content-length': payload.length,
+    'x-content-type-options': 'nosniff', 'cache-control': 'no-cache',
+    'service-worker-allowed': '/', vary: 'accept-encoding',
+  };
+  if (isProd()) h['strict-transport-security'] = 'max-age=31536000';
+  if (useGz) h['content-encoding'] = 'gzip';
+  c.res.writeHead(200, h);
+  c.res.end(c.req.method === 'HEAD' ? undefined : payload);
+}
+
 const SEC = {
   'content-security-policy': "default-src 'none'; img-src 'self' data: blob: https://static.wikia.nocookie.net; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; manifest-src 'self'; worker-src 'self'; media-src 'self' blob:",
   'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(self), microphone=(), geolocation=()',
@@ -290,11 +324,12 @@ function serveFile(c, entry) {
   const useGz = Boolean(e.gz) && /\bgzip\b/.test(c.req.headers['accept-encoding'] ?? '');
   const payload = useGz ? e.gz : e.raw;
   const h = {
-    'content-type': e.type, 'content-length': payload.length, 'x-content-type-options': 'nosniff',
+    ...(e.type.startsWith('text/html') ? secHeaders() : { 'x-content-type-options': 'nosniff' }),
+    'content-type': e.type, 'content-length': payload.length,
     'cache-control': c.url.searchParams.has('v') || e.path.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache',
     vary: 'accept-encoding',
   };
-  if (isProd()) h['strict-transport-security'] = 'max-age=31536000';
+  if (isProd() && !h['strict-transport-security']) h['strict-transport-security'] = 'max-age=31536000';
   if (useGz) h['content-encoding'] = 'gzip';
   c.res.writeHead(200, h);
   c.res.end(c.req.method === 'HEAD' ? undefined : payload);
@@ -305,6 +340,7 @@ export const server = http.createServer(async (req, res) => {
   try {
     c.url = new URL(req.url, 'http://x'); c.q = c.url.searchParams;
     const p = decodeURIComponent(c.url.pathname);
+    if (p === '/sw.js' && files.has(p)) return serveSw(c, files.get(p));
     if (files.has(p)) return serveFile(c, files.get(p));
     c.token = /(?:^|;\s*)s=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
     c.user = db.sessionUser(c.token);

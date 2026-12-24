@@ -425,3 +425,54 @@ test('migración segura de base de datos creada con el esquema antiguo y variabl
     checkDb.close();
   } finally { fs.rmSync(migDir, { recursive: true, force: true }); }
 });
+test('PWA: manifest, iconos PNG 192/512/maskable, sw.js versionado y offline.html con CSP estricta', async () => {
+  // Manifest
+  const rm = await get('/manifest.webmanifest');
+  assert.equal(rm.status, 200);
+  assert.match(rm.headers.get('content-type'), /application\/manifest\+json/);
+  const manifest = await rm.json();
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, '/');
+  assert.ok(manifest.icons.some((i) => i.sizes === '192x192' && i.purpose === 'any'));
+  assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any'));
+  assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+  // Validar PNG reales (firma + dimensiones IHDR)
+  for (const ic of manifest.icons) {
+    const r = await get(ic.src);
+    assert.equal(r.status, 200, ic.src);
+    assert.equal(r.headers.get('content-type'), 'image/png');
+    const buf = Buffer.from(await r.arrayBuffer());
+    assert.deepEqual(buf.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ic.src);
+    const [w, h] = ic.sizes.split('x').map(Number);
+    assert.equal(buf.readUInt32BE(16), w, `${ic.src} width`);
+    assert.equal(buf.readUInt32BE(20), h, `${ic.src} height`);
+  }
+  // Service Worker versionado y no-cache
+  const rsw = await get('/sw.js');
+  assert.equal(rsw.status, 200);
+  assert.match(rsw.headers.get('content-type'), /text\/javascript/);
+  assert.equal(rsw.headers.get('cache-control'), 'no-cache');
+  const swText = await rsw.text();
+  assert.doesNotMatch(swText, /__SW_VERSION__/);
+  assert.match(swText, /inazuma-shell-/);
+  assert.match(swText, /SKIP_WAITING/);
+  assert.equal((await fetch(base + '/sw.js', { method: 'POST' })).status, 405);
+  // Página sin conexión con CSP estricta y sin scripts inline
+  const roff = await get('/offline.html');
+  assert.equal(roff.status, 200);
+  assert.match(roff.headers.get('content-security-policy') ?? '', /script-src 'self'/);
+  const offHtml = await roff.text();
+  assert.doesNotMatch(offHtml, /<script(?![^>]*\bsrc=)/i);
+  assert.match(offHtml, /\/js\/offline\.js/);
+  // La portada enlaza manifest y pwa.js sin scripts inline
+  const homeHtml = await (await get('/')).text();
+  assert.match(homeHtml, /rel="manifest" href="\/manifest\.webmanifest"/);
+  assert.match(homeHtml, /\/js\/pwa\.js/);
+  assert.doesNotMatch(homeHtml, /<script(?![^>]*\bsrc=)/i);
+  // Recarga en modo dev de archivos estáticos al cambiar en disco (usando SW_VERSION / mtime)
+  process.env.SW_VERSION = 'test-v2';
+  try {
+    const sw2 = await (await get('/sw.js')).text();
+    assert.match(sw2, /const VERSION = 'test-v2'/);
+  } finally { delete process.env.SW_VERSION; }
+});

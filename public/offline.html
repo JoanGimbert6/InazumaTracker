@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sin conexión | InazumaTracker</title>
+  <meta name="theme-color" content="#0b1637">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-maskable-192.png">
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/pwa.css">
+  <script src="/js/pwa.js" type="module"></script>
+  <script src="/js/offline.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="mark" href="/" aria-label="InazumaTracker, inicio">
+        <svg class="bolt" viewBox="0 0 60 100" aria-hidden="true"><path d="M38 0 2 56h22L12 100 58 40H34L50 0z"/></svg>
+        <span>Inazuma<b>Tracker</b></span>
+      </a>
+      <nav aria-label="Principal">
+        <a href="/sets">Expansiones</a>
+        <a href="/cartas">Cartas</a>
+        <a href="/coleccion">Mi colección</a>
+        <a href="/metodo">Precios</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="offline-banner">
+      <div class="wrap">
+        <div>
+          <h1>Sin conexión</h1>
+          <p>Puedes consultar y ajustar las cartas guardadas en este navegador. Las cuentas y precios nuevos volverán cuando recuperes la red.</p>
+        </div>
+        <button type="button" class="btn" data-retry>Reintentar</button>
+      </div>
+    </section>
+    <div class="wrap block">
+      <h2>Tu colección local</h2>
+      <dl class="offline-stats" data-offline-stats hidden>
+        <div class="offline-stat"><dt>Cartas distintas</dt><dd data-stat-cards>0</dd></div>
+        <div class="offline-stat"><dt>Copias</dt><dd data-stat-copies>0</dd></div>
+        <div class="offline-stat"><dt>Repes</dt><dd data-stat-repes>0</dd></div>
+        <div class="offline-stat"><dt>Valor estimado</dt><dd data-stat-value>0,00 €</dd></div>
+      </dl>
+      <div class="offline-tools" data-offline-tools hidden>
+        <label class="vh" for="offline-q">Filtrar tu colección local</label>
+        <input id="offline-q" type="search" placeholder="Filtrar por nombre o código" autocomplete="off" data-offline-filter>
+      </div>
+      <div data-offline-collection>
+        <p class="lead">Cargando tu colección local…</p>
+      </div>
+    </div>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <p>InazumaTracker en modo sin conexión. Tus cambios locales se guardan en este navegador.</p>
+    </div>
+  </footer>
+</body>
+</html>
