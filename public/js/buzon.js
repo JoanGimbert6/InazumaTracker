@@ -58,7 +58,7 @@ if (form) {
     const si = (k, v, n) => { if (v == null || v === '' || (f[k].value && !pisa)) return; f[k].value = v; hay.push(n); };
     if (r.url) { if (f.enlace.value !== r.url) hay.push('enlace'); f.enlace.value = r.url; }
     si('titulo', r.titulo, 'título');
-    if (r.precio && !f.precio.value) { f.moneda.value = r.moneda; si('precio', String(r.precio).replace('.', ','), 'precio'); }
+    if (r.precio && !f.precio.value) { f.moneda.value = r.moneda; si('precio', (r.moneda === 'JPY' ? String(r.precio) : r.precio.toFixed(2)).replace('.', ','), 'precio'); }
     if (r.por && !f.por.value) { f.por.value = r.por; if (r.n && !f.n.value) f.n.value = r.n; }
     if (r.variosPrecios) say('Había más de un precio. Comprueba que es el bueno.');
     cambia(); return hay;
