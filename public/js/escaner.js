@@ -103,8 +103,8 @@ function cuenta(orden) {
 /* ---------- foto ---------- */
 let bmp, tx = 0, ty = 0;
 async function leeFoto(marcos) {
-  const v = new Votos(); let seguido = 0;
-  for (const m of marcos) for (const giro of m.fijo ? [0, 1, -1] : [0]) {
+  const v = new Votos(), fin = performance.now() + 9000; let seguido = 0;
+  for (const m of marcos) if (performance.now() < fin) for (const giro of m.fijo ? [0, 1, -1] : [0]) {
     const o = await identifica(bmp, m, giro), r = v.suma(o); if (r) return { ids: r.ids };
     if (!giro && juzga(o).estado === 'segura' && !seguido++) for (const a of AJUSTES.slice(1, 5)) { const r2 = v.suma(await identifica(bmp, mueve(m, a))); if (r2) return { ids: r2.ids }; }
   }
@@ -127,7 +127,7 @@ async function relee() {
   try { resuelve(await leeFoto(AJUSTES.map((a) => ({ ...mueve(m, a), fijo: a === AJUSTES[0] })))); } catch { estado('ajusta'); di('No se ha podido leer. Vuelve a intentarlo.'); }
 }
 function resuelve({ ids, duda: l }) { if (ids) return encontrada(ids); if (l.length) return duda(l); ajusta(); }
-function ajusta() { hoja.replaceChildren(); estado('ajusta'); di('No encuentro el código. Mueve la foto hasta que la carta llene el marco'); }
+function ajusta() { hoja.replaceChildren(); estado('ajusta'); di('No la encuentro. Llena el marco con la carta'); }
 function coloca(k, x, y) { tx = x; ty = y; zoom.value = k; quieta.style.setProperty('transform', `translate(${tx}px, ${ty}px) scale(${zoom.value})`); }
 zoom.oninput = () => coloca(zoom.value, tx, ty);
 { const dedos = new Map(); let d0 = 0, z0 = 1; const lejos = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };

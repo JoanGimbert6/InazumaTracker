@@ -186,7 +186,7 @@ export class Votos {
   }
   /** Las que más han sonado, de mejor a peor */
   candidatas(max = 3) {
-    const s = new Map(); for (const { orden } of this.l) for (const o of orden) if (o.lp > -8) { const v = s.get(o.clave) ?? { ...o, s: 0 }; v.s += o.p * Math.exp(Math.max(-6, o.lp) / 3); s.set(o.clave, v); }
+    const s = new Map(); for (const { orden } of this.l) for (const o of orden) if (o.lp > -5) { const v = s.get(o.clave) ?? { ...o, s: 0 }; v.s += o.p * Math.exp(Math.max(-6, o.lp) / 3); s.set(o.clave, v); }
     return [...s.values()].sort((a, b) => b.s - a.s).filter((o, i, l) => o.s > l[0].s * .03).slice(0, max);
   }
 }
