@@ -156,7 +156,7 @@ function encontrada(ids) {
 }
 const opciones = (ids, elige) => el('ul', { className: 'esc-op' }, ...ids.map((id) => { const c = cartas.get(id); return el('li', {}, el('button', { type: 'button', onclick: () => elige(id) }, el('span', { className: 'scan' }, imagen(c, 200)), el('b', { textContent: c[4] }), el('span', { textContent: codigo(c) }))); }));
 function duda(ids, titulo = '¿Es alguna de estas?') {
-  di(titulo); const elige = (id) => { const k = cartas.get(id), v = [...cartas.values()].filter((c) => c[1] === k[1] && c[2] === k[2]).map((c) => c[0]); if (v.length > 1 && !v.every((x) => ids.includes(x))) duda(v, 'Esta carta tiene varias versiones. ¿Cuál es la tuya?'); else { apunta(cartas.get(id)); vuelve(); } };
+  di('Elige la tuya'); const elige = (id) => { const k = cartas.get(id), v = [...cartas.values()].filter((c) => c[1] === k[1] && c[2] === k[2]).map((c) => c[0]); if (v.length > 1 && !v.every((x) => ids.includes(x))) duda(v, 'Esta carta tiene varias versiones. ¿Cuál es la tuya?'); else { apunta(cartas.get(id)); vuelve(); } };
   muestra('duda', el('h2', { textContent: titulo }), opciones([...new Set(ids)].slice(0, 8), elige), el('div', { className: 'esc-act' }, boton('Ninguna, buscar por código', 'btn-quiet', aMano), boton(stream ? 'Volver a escanear' : 'Volver', 'btn-quiet', vuelve)));
 }
 const plano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
