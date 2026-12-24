@@ -13,15 +13,15 @@ const localItems = (o = mine) => Object.entries(o).map(([card, i]) => ({ card, q
 const post = (url, data) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
 /* ---------- pintar ---------- */
-const word = (n) => (n ? `Tienes ${n}` : 'Te falta');
+const word = (n) => { const s = document.createElement('span'); s.textContent = n ? 'Tienes ' : 'Te falta'; return n ? [s, String(n)] : [s]; };
 function paint(root = document) {
   for (const el of root.matches?.('[data-card]') ? [root] : $$('[data-card]', root)) {
     const n = qty(el.dataset.card);
     if (el.dataset.qty === String(n)) continue;
     el.dataset.qty = n;
     if ('toggle' in el.dataset) { el.setAttribute('aria-pressed', n > 0); continue; }
-    for (const s of $$('.step', el)) { s.dataset.qty = n; $('output', s).textContent = word(n); $('[data-step="-1"]', s).disabled = !n; }
-    const f = $('[data-item]', el); if (f) f.hidden = !n;
+    for (const s of $$('.step', el)) { const menos = $('[data-step="-1"]', s); if (!n && document.activeElement === menos) $('[data-step="1"]', s).focus(); s.dataset.qty = n; $('output', s).replaceChildren(...word(n)); menos.disabled = !n; }
+    const f = $('[data-item]', el); if (f) { f.hidden = !n; if (!n) for (const x of f.elements) if (x.name) x.value = ''; }
   }
   $$('[data-board]', root).forEach(paintBoard);
 }
@@ -60,15 +60,27 @@ function save(id, next) {
   });
 }
 export const setQty = (id, n) => save(id, { ...mine[id], q: Math.max(0, Math.min(999, n)) });
+/** Cuando termine lo que se esté guardando en la cuenta. */
+export const whenSaved = () => queue;
+/** Quita la última copia. Deshacer devuelve también el estado, lo pagado y la nota. */
+async function quita(id, nombre) {
+  let old = mine[id]; let f = $('[data-item]'); if (f?.closest('[data-card]').dataset.card !== id) f = null;
+  if (user && f) { const { cond, paid, note } = f.elements; old = { ...old, c: cond.value, p: cents(paid.value), n: note.value }; }
+  else if (user && !('c' in old)) old = await whenSaved().then(() => fetch('/api/coleccion')).then((r) => r.json()).then((d) => { const i = d.items.find((x) => x.card === id); return i ? { q: i.qty, c: i.cond, p: i.paid, n: i.note } : old; }).catch(() => old);
+  setQty(id, 0); refreshTotals();
+  say(old.q > 1 ? `${nombre}: quitadas las ${old.q}.` : `${nombre}: quitada.`, () => { save(id, old); refreshTotals(); if (f) rellena(f.elements, old); });
+}
 
 /* ---------- clics ---------- */
 document.addEventListener('click', (e) => {
   const step = e.target.closest('[data-step]');
-  if (step) { const id = step.closest('[data-card]').dataset.card; setQty(id, qty(id) + Number(step.dataset.step)); refreshTotals(); return; }
+  if (step) { const id = step.closest('[data-card]').dataset.card; const n = qty(id) + Number(step.dataset.step);
+    if (n < 1) quita(id, step.getAttribute('aria-label').replace(/^[^:]*: /, '')); else { setQty(id, n); refreshTotals(); }
+    return; }
   const cell = e.target.closest('[data-toggle]');
   if (cell) {
-    const id = cell.dataset.card; const old = mine[id]; peek(cell);
-    if (old) { setQty(id, 0); if (old.q > 1) say(`${cell.dataset.name}: quitadas las ${old.q}.`, () => save(id, old)); } else { setQty(id, 1); cell.classList.add('is-new'); }
+    const id = cell.dataset.card; peek(cell);
+    if (mine[id]) quita(id, cell.dataset.name); else { setQty(id, 1); cell.classList.add('is-new'); }
     return;
   }
   const copy = e.target.closest('[data-copy]'); if (copy) copyList();
@@ -80,11 +92,11 @@ function peek(cell) {
   const p = $('[data-peek]', cell.closest('[data-board]')); const d = cell.dataset; if (p.dataset.now === d.card) return;
   p.dataset.now = d.card; const [path, cb] = d.img.split('?'); const href = `/carta/${d.card}`;
   const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = `${IMG}/${path}/revision/latest/scale-to-width-down/300?${cb}`;
-  const s = $('.scan', p); s.classList.remove('is-broken'); s.href = href; s.replaceChildren(img);
+  const s = $('.scan', p); s.classList.remove('is-broken'); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
   const a = $('.peek-name a', p); a.href = href; a.textContent = d.name;
   $('.peek-meta', p).textContent = [cell.textContent.trim(), d.rar].filter(Boolean).join(', ');
-  const b = document.createElement('b'); const t = document.createElement('span'); const q = $('.price', p);
-  if (d.v) { b.textContent = eur.format(Number(d.v)); t.textContent = d.k; q.replaceChildren(b, ' ', t); } else { t.textContent = 'Sin precio aún'; q.replaceChildren(t); }
+  const b = document.createElement('b'); const t = document.createElement('span'); const q = $('.price', p); q.className = `price price-${d.c || 'none'}`;
+  if (d.v) { b.textContent = (d.c === 'l' || d.c === 'r' ? '~' : '') + eur.format(Number(d.v)); t.className = `pk pk-${d.c}`; t.textContent = d.k; q.replaceChildren(b, ' ', t); } else { t.textContent = 'Sin precio aún'; q.replaceChildren(t); }
 }
 let hover;
 document.addEventListener('pointerover', (e) => { const c = e.pointerType === 'mouse' && e.target.closest?.('.cell'); clearTimeout(hover); if (c) hover = setTimeout(() => peek(c), 90); });
@@ -111,16 +123,17 @@ for (const b of $$('[data-copy]')) b.hidden = false;
 
 /* ---------- ficha: estado, precio pagado y nota ---------- */
 const own = $('[data-item]');
+const cents = (v) => { const t = v.trim().replace(/\s*€$/, '').replace(',', '.'); return t === '' ? null : Math.round(Number(t) * 100); };
+const rellena = (f, i) => { f.cond.value = i.c ?? ''; f.paid.value = i.p != null ? (i.p / 100).toFixed(2).replace('.', ',') : ''; f.note.value = i.n ?? ''; };
 if (own) {
   const id = own.closest('[data-card]').dataset.card; const f = own.elements;
-  if (!user && mine[id]) { f.cond.value = mine[id].c ?? ''; f.paid.value = mine[id].p != null ? (mine[id].p / 100).toFixed(2).replace('.', ',') : ''; f.note.value = mine[id].n ?? ''; }
-  own.addEventListener('submit', (e) => e.preventDefault());
-  own.addEventListener('change', () => {
-    const t = f.paid.value.trim().replace(',', '.').replace(/\s*€$/, ''); const p = t === '' ? null : Math.round(Number(t) * 100);
-    const bad = p != null && !(p >= 0 && p <= 1e8); f.paid.setAttribute('aria-invalid', bad);
+  if (!user && mine[id]) rellena(f, mine[id]);
+  const guarda = () => {
+    const p = cents(f.paid.value); const bad = p != null && !(p >= 0 && p <= 1e8); f.paid.setAttribute('aria-invalid', bad);
     if (bad) return say('Escribe lo que pagaste con números, por ejemplo 3,50.');
     save(id, { q: qty(id) || 1, c: f.cond.value, p, n: f.note.value }); say('Guardado.');
-  });
+  };
+  own.addEventListener('submit', (e) => { e.preventDefault(); guarda(); }); own.addEventListener('change', guarda);
 }
 
 /* ---------- filtros sin recargar ---------- */
@@ -134,18 +147,20 @@ async function load(url, push) {
     else { const p = new URL(u); p.searchParams.set('parcial', '1'); r = await fetch(p, { signal: ctl.signal }); }
     if (!r.ok) throw new Error(r.status);
     results.innerHTML = await r.text(); paint(results); results.setAttribute('aria-busy', 'false');
-    if (toast.hidden) { $('.live').textContent = $('.count', results)?.textContent ?? 'Ninguna carta coincide'; }
+    cuentaFiltros(u.searchParams); if (toast.hidden) { $('.live').textContent = $('.count', results)?.textContent ?? 'Ninguna carta coincide'; }
   } catch (e) {
     if (e.name === 'AbortError') return;
     results.setAttribute('aria-busy', 'false'); say('No se han podido cargar las cartas. Comprueba la conexión.');
   }
 }
+const cuentaFiltros = (q) => { const n = ['serie', 'set', 'rareza', 'tipo', 'atributo', 'tengo', 'precio'].filter((k) => q.get(k)).length; $('[data-n-filtros]').textContent = n ? `Filtros (${n})` : 'Filtros'; $('[data-limpia]').hidden = !n; };
 if (filters) {
   const go = () => { const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); load(`/cartas${q.size ? `?${q}` : ''}`, true); };
   let t; filters.addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(go, e.target.type === 'search' ? 220 : 0); });
   filters.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(t); go(); });
   results.addEventListener('click', (e) => { const a = e.target.closest('.pager a'); if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); load(a.href, true).then(() => { scrollTo(0, 0); $('.count')?.focus(); }); } });
   addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.name) el.value = q.get(el.name) ?? ''; load(location.href); });
+  $('[data-limpia]').addEventListener('click', (e) => { e.preventDefault(); for (const x of filters.elements) if (x.name && x.name !== 'q' && x.name !== 'orden') x.value = ''; go(); $('[data-n-filtros]').focus(); });
   if (!user && new URLSearchParams(location.search).get('tengo')) load(location.href);
 }
 
@@ -153,14 +168,20 @@ if (filters) {
 const box = $('[data-collection]'); let tt;
 async function drawCollection() {
   try {
+    const a = document.activeElement; const foco = box.contains(a) && a.dataset.step ? [a.closest('[data-card]').dataset.card, a.dataset.step] : null;
     const r = await (user ? fetch('/coleccion') : post('/parcial/coleccion', { items: localItems() }));
     if (!r.ok) throw new Error(r.status);
     const html = await r.text(); const only = $('[data-only-repes]', box)?.checked;
     if (user) box.innerHTML = $('[data-collection]', new DOMParser().parseFromString(html, 'text/html')).innerHTML; else box.innerHTML = html;
     if (only && $('[data-only-repes]', box)) { $('[data-only-repes]', box).checked = true; onlyRepes(); }
+    if (foco) { const fila = $(`[data-card="${CSS.escape(foco[0])}"]`, box); (fila ? $(`[data-step="${foco[1]}"]`, fila) : $('.mine [data-step="1"]', box))?.focus({ preventScroll: true }); }
   } catch { if ($('[data-skeleton]', box)) box.innerHTML = '<div class="empty"><h2>No se ha podido cargar</h2><p>Comprueba la conexión y recarga la página. Tus cartas siguen guardadas en este navegador.</p></div>'; }
 }
-function refreshTotals() { if (box) { clearTimeout(tt); tt = setTimeout(() => queue.then(drawCollection), 700); } }
+let tf;
+function refreshTotals() {
+  if (filters && new URLSearchParams(location.search).get('tengo')) { clearTimeout(tf); tf = setTimeout(() => queue.then(() => load(location.href)), 1600); }
+  if (box) { clearTimeout(tt); tt = setTimeout(() => queue.then(drawCollection), 700); }
+}
 function onlyRepes() { const on = $('[data-only-repes]', box)?.checked; for (const tr of $$('.mine tbody tr', box)) tr.hidden = on && Number(tr.dataset.qty) < 2; }
 box?.addEventListener('change', (e) => { if (e.target.matches('[data-only-repes]')) onlyRepes(); });
 
@@ -168,23 +189,64 @@ async function merge() { // al entrar, sube lo marcado como invitado sin pisar l
   const local = readLocal(); if (!Object.keys(local).length) return;
   const r = await post('/api/coleccion/fusionar', { items: localItems(local) }).catch(() => null);
   if (!r?.ok) return say('No se han podido añadir las cartas de este navegador. Recarga para reintentarlo.');
-  localStorage.removeItem(KEY); mine = Object.fromEntries((await r.json()).items.map((i) => [i.card, { q: i.qty }])); await drawCollection(); say('Hemos añadido lo que tenías marcado en este navegador.');
+  const data = await r.json();
+  if (!data.rejected) localStorage.removeItem(KEY);
+  mine = Object.fromEntries(data.items.map((i) => [i.card, { q: i.qty }])); await drawCollection();
+  say(data.rejected ? 'Algunas cartas no se han podido añadir; las mantenemos en este navegador.' : 'Hemos añadido lo que tenías marcado en este navegador.');
 }
 
 /* ---------- gráfico e imágenes ---------- */
 for (const fig of $$('[data-chart]')) {
   const tip = $('.tip', fig);
   const show = (e) => { const g = e.target.closest('.pt'); if (!g) { tip.hidden = true; return; } tip.textContent = g.dataset.tip; tip.hidden = false; const a = g.getBoundingClientRect(), b = fig.getBoundingClientRect(); tip.style.transform = `translate(${Math.max(0, Math.min(b.width - tip.offsetWidth, a.x - b.x + a.width / 2 - tip.offsetWidth / 2))}px, ${Math.max(0, a.y - b.y - tip.offsetHeight - 4)}px)`; };
-  fig.addEventListener('pointerover', show); fig.addEventListener('focusin', show); fig.addEventListener('pointerleave', () => { tip.hidden = true; }); fig.addEventListener('focusout', () => { tip.hidden = true; });
+  const cerca = (e) => { let g, d = 1e9; for (const p of $$('.pt', fig)) { const r = p.lastElementChild.getBoundingClientRect(); const x = Math.hypot(r.x + r.width / 2 - e.clientX, (r.y + r.height / 2 - e.clientY) / 3); if (x < d) { d = x; g = p; } } show({ target: g }); };
+  $('svg', fig).addEventListener('pointermove', cerca); $('svg', fig).addEventListener('pointerdown', cerca); fig.addEventListener('focusin', show); fig.addEventListener('pointerleave', () => { tip.hidden = true; }); fig.addEventListener('focusout', () => { tip.hidden = true; });
 }
-const broken = (img) => { img.closest('.scan')?.classList.add('is-broken'); img.hidden = true; };
+const broken = (img) => { img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
-for (const i of $$('.scan img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
+for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
+
+/* ---------- buscador del móvil ---------- */
+const lupa = $('[data-lupa]');
+lupa?.addEventListener('click', () => { const si = lupa.getAttribute('aria-expanded') !== 'true'; lupa.setAttribute('aria-expanded', si); $('.top').classList.toggle('is-buscando', si); if (si) $('#top-q').focus(); });
+$('#top-find')?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lupa.getAttribute('aria-expanded') === 'true') { lupa.click(); lupa.focus(); } });
+
+/* ---------- vitrina de la portada ---------- */
+const vit = $('[data-vitrina]'); const c3d = $('.c3d') ? import('./carta3d.js') : null;
+async function ponVitrina(b, seco) {
+  const { activa } = await c3d; const d = JSON.parse(b.dataset.vit); const caja = $('.c3d', vit); const carta = activa(caja);
+  for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b);
+  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = '(max-width: 960px) 72vw, 380px'; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
+  await Promise.race([pre.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+  if (b.getAttribute('aria-pressed') !== 'true') return; // ya se ha elegido otra
+  const pinta = () => {
+    $('.c3d-talla', caja).setAttribute('viewBox', `0 0 ${d.w} ${d.h}`); $('.c3d-sin b', caja).textContent = d.n; $('.c3d-sin span', caja).textContent = d.c; caja.classList.remove('is-broken');
+    const img = $('.c3d-frente img', caja); img.hidden = false; img.alt = `Carta ${d.n}, ${d.c}`; if (d.ss) img.srcset = d.ss; else img.removeAttribute('srcset'); img.src = d.s; img.dataset.grande = d.g;
+    caja.dataset.brillo = d.b; caja.setAttribute('aria-label', `Carta ${d.n}, ${d.c}. Flechas izquierda y derecha para girarla, Intro para ampliarla.`);
+    vit.className = vit.className.replace(/tone-\w+/, d.t); const pie = $('[data-vit-pie]', vit); const a = $('a', pie); a.href = `/carta/${d.id}`; a.textContent = d.n; $('.vit-nom span', pie).textContent = [d.c, d.r].filter(Boolean).join(', ');
+    const p = $('.price', pie); p.className = `price price-${d.k}`; const n = document.createElement('b'), t = document.createElement('span'); n.textContent = (d.k === 'l' || d.k === 'r' ? '~' : '') + d.p; t.className = `pk pk-${d.k}`; t.textContent = d.kt; p.replaceChildren(n, ' ', t);
+  };
+  caja.dataset.serie = d.e; $('.c3d-dorso img', caja).src = d.d || `/img/dorso-${d.e}.svg`; if (d.d) caja.dataset.dorso = d.d; else delete caja.dataset.dorso;
+  if (seco) pinta(); else carta.cambia(pinta);
+}
+vit?.addEventListener('click', (e) => { const b = e.target.closest('[data-vit]'); if (b && b.getAttribute('aria-pressed') !== 'true') ponVitrina(b); });
+/** La mejor carta de quien ya tiene colección va la primera de la tira. */
+function mejor() {
+  const t = $('[data-mejor]', vit); if (!t) return; const nueva = t.content.firstElementChild; const id = JSON.parse(nueva.dataset.vit).id; const tira = $('.vit-tira', vit); t.remove();
+  if (JSON.parse(tira.firstElementChild.dataset.vit).id === id) return;
+  $$('[data-vit]', tira).find((b) => JSON.parse(b.dataset.vit).id === id)?.remove(); $('[data-mia]', tira)?.remove(); if (tira.children.length > 5) tira.lastElementChild.remove(); nueva.dataset.mia = ''; tira.prepend(nueva); ponVitrina(nueva, true);
+}
+const small = $('[data-mini]'); const inicial = small?.innerHTML;
+async function drawHome() {
+  const t = Object.keys(mine).length ? await post('/parcial/resumen', { items: localItems() }).then((r) => (r.ok ? r.text() : '')).catch(() => '') : '';
+  small.innerHTML = t || inicial; small.classList.remove('is-cargando'); mejor();
+}
+function progreso() { if (user) return; for (const tr of $$('[data-set]')) { const code = tr.dataset.set; const n = Object.keys(mine).filter((id) => new RegExp(`^${code}-\\d+$`).test(id)).length; $('[data-have]', tr).textContent = n; const p = $('progress', tr); p.value = n; tr.classList.toggle('is-full', n >= p.max); } }
 
 if (!user) {
-  paint();
-  for (const tr of $$('[data-set]')) { /* progreso por set para invitados */ const code = tr.dataset.set; const n = Object.keys(mine).filter((id) => new RegExp(`^${code}-\\d+$`).test(id)).length; $('[data-have]', tr).textContent = n; const p = $('progress', tr); p.value = n; tr.classList.toggle('is-full', n >= p.max); }
-  const small = $('[data-mini]'); if (small && Object.keys(mine).length) post('/parcial/resumen', { items: localItems() }).then((r) => (r.ok ? r.text() : '')).then((t) => { if (t) small.innerHTML = t; }).catch(() => {});
-  if (box) drawCollection();
-  addEventListener('storage', (e) => { if (e.key === KEY) { mine = readLocal(); paint(); if (box) drawCollection(); } });
-} else if ($('[data-merge]')) { history.replaceState(null, '', '/coleccion'); merge(); }
+  const dibuja = () => { paint(); progreso(); if (small) drawHome(); if (box) drawCollection(); };
+  if (small && Object.keys(mine).length) small.classList.add('is-cargando');
+  dibuja(); const relee = () => { mine = readLocal(); dibuja(); };
+  addEventListener('storage', (e) => { if (e.key === KEY) relee(); }); addEventListener('pageshow', (e) => { if (e.persisted) relee(); });
+} else if (small) mejor();
+else if ($('[data-merge]')) { history.replaceState(null, '', '/coleccion'); merge(); }

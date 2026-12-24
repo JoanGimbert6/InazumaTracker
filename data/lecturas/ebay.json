@@ -40,6 +40,7 @@
 "eur": 29.9,
 "por": "lote",
 "n": 40,
+"edicion": "francesa",
 "cartas": "S1-02",
 "vendida": "2026-12-14",
 "nota": "lote FF en francés; solo se ve la carta de arriba"
@@ -50,6 +51,7 @@
 "eur": 44.99,
 "por": "lote",
 "n": 8,
+"ajeno": true,
 "cartas": "IG-13-059 IG-13-061 IG-12-052 IG-13-053 IG-09-058 IG-09-059 IG-09-064",
 "vendida": "2026-12-14",
 "nota": "importe en USD (ebay.com); el lote incluye además un llavero de otra serie",

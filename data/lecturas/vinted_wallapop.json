@@ -71,6 +71,7 @@
    "eur": 15,
    "por": "carta",
    "n": null,
+   "edicion": "espanola",
    "cartas": "FF-020",
    "nota": "dorada, edicion espanola"
   },
@@ -80,6 +81,7 @@
    "eur": 12,
    "por": "carta",
    "n": null,
+   "edicion": "espanola",
    "cartas": "FF-017",
    "nota": "dorada, edicion espanola"
   },
@@ -89,6 +91,7 @@
    "eur": 25,
    "por": "carta",
    "n": null,
+   "edicion": "espanola",
    "cartas": "FF-097",
    "nota": "dorada; posible mismo vendedor que Vinted 11294234772"
   },
@@ -98,6 +101,8 @@
    "eur": 40,
    "por": "carta",
    "n": null,
+   "edicion": "espanola",
+   "espejo_de": "https://www.vinted.es/items/11294218914",
    "cartas": "FF-001",
    "nota": "dorada; posible mismo vendedor que Vinted 11294218914"
   },
@@ -107,6 +112,7 @@
    "eur": 15,
    "por": "lote",
    "n": 40,
+   "espejo_de": "https://www.vinted.es/items/11271145077",
    "cartas": "",
    "nota": "40 cartas GO sin repetidas; mismas fotos que Vinted 11271145077"
   },
@@ -134,6 +140,7 @@
    "eur": 20,
    "por": "lote",
    "n": 11,
+   "espejo_de": "https://es.wallapop.com/item/lote-cartas-inazuma-eleven-tcg-shawn-frost-1336310269",
    "cartas": "3-3-01 2-4-59 3-1-31 2-1-35 3-3-27 IG-06-033 3-3-55 2-3-25 P2-02",
    "nota": "11 cartas de Shawn Frost, dos doradas"
   },
@@ -170,6 +177,7 @@
    "eur": 40,
    "por": "lote",
    "n": 170,
+   "edicion": "francesa",
    "cartas": "",
    "nota": "edicion francesa, unas 170, 24 brillantes"
   },
@@ -179,6 +187,7 @@
    "eur": 10,
    "por": "lote",
    "n": 62,
+   "edicion": "francesa",
    "cartas": "",
    "nota": "62 cartas edicion francesa, comunes y algunas brillantes"
   }
