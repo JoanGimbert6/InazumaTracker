@@ -8,3 +8,4 @@ data/*.done.json
 .claude/
 *.pt
 *.npz
+data/privado/
