@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib';
 import * as D from './lib/data.js';
 import * as db from './lib/db.js';
 import * as V from './lib/views.js';
+import { scanner } from './lib/vista-escaner.js';
 
 const PORT = Number(process.env.PORT || 4311);
 const PROD = process.env.NODE_ENV === 'production';
@@ -59,7 +60,7 @@ const get = {
   },
   '/sets': (c) => V.setsPage(c),
   '/coleccion': (c) => V.collection(c),
-  '/escanear': (c) => V.scanner(c),
+  '/escanear': scanner,
   '/api/cartas.json': (c) => { c.res.setHeader('etag', D.etiqueta); if (c.req.headers['if-none-match'] === D.etiqueta) { c.res.writeHead(304, SEC); return c.res.end(); } return send(c, 200, D.escaneables, 'application/json; charset=utf-8'); },
   '/metodo': (c) => V.method(c),
   '/entrar': (c) => (c.user ? redirect(c, '/coleccion') : V.login(c, {})),

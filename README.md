@@ -11,6 +11,15 @@ Hace falta Node 24 o superior. No hay dependencias que instalar.
 
 Variables opcionales: `PORT`, `DB_PATH` (por defecto `data/inazumatracker.db`) y `NODE_ENV=production`, que marca la cookie como segura (hace falta HTTPS).
 
+## Escanear cartas
+
+`/escanear` abre la cámara (o una foto), busca el código impreso en el borde de abajo y lo compara con los códigos del catálogo. Todo se hace en el dispositivo, las imágenes no se envían. La cámara en directo pide HTTPS o localhost; la foto funciona siempre.
+
+- `public/js/lector.js` encuentra el código y decide si la lectura es segura, `red.js` es la red que lee las letras (pesos en `public/datos/lector.bin`, 92 KB) y `escaner.js` la página.
+- Una carta solo se da por buena si sale segura en varias miradas. El umbral es `SEGURA`, en `lector.js`.
+
+Para volver a entrenar la red, en `entrena/` (Python con PyTorch y OpenCV): `prepara.py` junta las tiras reales etiquetadas, `entrena.py` entrena, `exporta.py` escribe los pesos y `evalua.py`, `evalua.mjs` y `umbral.mjs` miden. `tira.py` repite en Python los pasos de `lector.js`: si cambia uno, hay que cambiar el otro.
+
 ## Actualizar precios
 
 Hace falta Python con `playwright` y Chrome instalado.

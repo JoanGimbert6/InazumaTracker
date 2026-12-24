@@ -8,7 +8,7 @@ const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' 
 
 const readLocal = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
 let mine = user ? Object.fromEntries(Object.entries(JSON.parse(document.body.dataset.mine || '{}')).map(([k, q]) => [k, { q }])) : readLocal();
-const qty = (id) => mine[id]?.q ?? 0;
+export const qty = (id) => mine[id]?.q ?? 0;
 const localItems = (o = mine) => Object.entries(o).map(([card, i]) => ({ card, qty: i.q, cond: i.c ?? '', paid: i.p ?? null, note: i.n ?? '' }));
 const post = (url, data) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
@@ -37,7 +37,7 @@ function paintBoard(b) {
 
 /* ---------- guardar ---------- */
 const toast = $('.toast'); let timer;
-function say(msg, undo) {
+export function say(msg, undo) {
   clearTimeout(timer); toast.replaceChildren(document.createTextNode(msg));
   if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Deshacer'; b.onclick = () => { toast.hidden = true; undo(); }; toast.append(b); }
   toast.hidden = false; timer = setTimeout(() => { toast.hidden = true; }, undo ? 7000 : 4000);
@@ -59,7 +59,7 @@ function save(id, next) {
     paint(); say(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.');
   });
 }
-const setQty = (id, n) => save(id, { ...mine[id], q: Math.max(0, Math.min(999, n)) });
+export const setQty = (id, n) => save(id, { ...mine[id], q: Math.max(0, Math.min(999, n)) });
 
 /* ---------- clics ---------- */
 document.addEventListener('click', (e) => {
