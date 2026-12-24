@@ -1,10 +1,8 @@
-// Red que lee una línea de código impresa en la carta. Entrenada en entrena/, pesa unos 60 KB y corre en el propio móvil.
+// Red que lee un renglón de código impreso en la carta. Entrenada en entrena/, pesa unos 90 KB y corre en el propio móvil.
 export const ABC = '0123456789-/IGSEPRYFTABD';
-export const ALTO = 32, ANCHO = 192;
 
-export async function cargar(url) {
-  const b = await (await fetch(url)).arrayBuffer(), n = new DataView(b).getUint32(0, true);
-  const cab = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let p = 4 + n;
+export function abre(b) { // ArrayBuffer de lector.bin -> capas
+  const n = new DataView(b).getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let p = 4 + n;
   return cab.map((l) => {
     if (l.t !== 'conv') return l;
     const [o, i, kh, kw] = l.k, tam = o * i * kh * kw, q = new Int8Array(b, p, tam), w = new Float32Array(tam); p += tam;
@@ -12,19 +10,23 @@ export async function cargar(url) {
     return { ...l, w, b: Float32Array.from(l.b) };
   });
 }
+export const cargar = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`lector ${r.status}`); return abre(await r.arrayBuffer()); };
 
 function conv(x, l) { // x: {d, c, h, w}
-  const [o, , kh, kw] = l.k, [ph, pw] = l.p, H = x.h + 2 * ph - kh + 1, W = x.w + 2 * pw - kw + 1, out = new Float32Array(o * H * W);
-  for (let c = 0, j = 0; c < o; c++) {
-    const O = c * H * W;
-    for (let i = 0; i < x.c; i++) for (let a = 0; a < kh; a++) for (let b = 0; b < kw; b++, j++) {
-      const v = l.w[j]; if (!v) continue;
-      const x0 = Math.max(0, pw - b), x1 = Math.min(W, x.w + pw - b);
-      for (let y = 0; y < H; y++) {
-        const yy = y + a - ph; if (yy < 0 || yy >= x.h) continue;
-        const s = (i * x.h + yy) * x.w + b - pw, t = O + y * W;
-        for (let q = x0; q < x1; q++) out[t + q] += v * x.d[s + q];
-      }
+  const [o, ni, kh, kw] = l.k, [ph, pw] = l.p, hp = x.h + 2 * ph, wp = x.w + 2 * pw, H = hp - kh + 1, W = wp - kw + 1, out = new Float32Array(o * H * W);
+  let e = x.d;
+  if (ph || pw) { e = new Float32Array(ni * hp * wp); for (let c = 0; c < ni; c++) for (let y = 0; y < x.h; y++) e.set(x.d.subarray((c * x.h + y) * x.w, (c * x.h + y + 1) * x.w), (c * hp + y + ph) * wp + pw); }
+  const w = l.w, F = kh * kw, P = hp * wp;
+  for (let c = 0; c < o; c++) {
+    const O = c * H * W; let i = 0, j = c * ni * F;
+    if (kw === 3) for (; i + 1 < ni; i += 2, j += 2 * F) for (let a = 0; a < kh; a++) { // dos canales a la vez y ventana que se desliza: es lo que más pesa
+      const k = j + a * 3, w0 = w[k], w1 = w[k + 1], w2 = w[k + 2], v0 = w[k + F], v1 = w[k + F + 1], v2 = w[k + F + 2];
+      for (let y = 0; y < H; y++) { const s = i * P + (y + a) * wp, u = s + P, t = O + y * W; let x0 = e[s], x1 = e[s + 1], z0 = e[u], z1 = e[u + 1]; for (let q = 0; q < W; q++) { const x2 = e[s + q + 2], z2 = e[u + q + 2]; out[t + q] += w0 * x0 + w1 * x1 + w2 * x2 + v0 * z0 + v1 * z1 + v2 * z2; x0 = x1; x1 = x2; z0 = z1; z1 = z2; } }
+    }
+    for (; i < ni; i++, j += F) for (let a = 0; a < kh; a++) for (let y = 0; y < H; y++) {
+      const s = (i * hp + y + a) * wp, t = O + y * W, k = j + a * kw;
+      if (kw === 5) { const w0 = w[k], w1 = w[k + 1], w2 = w[k + 2], w3 = w[k + 3], w4 = w[k + 4]; for (let q = 0; q < W; q++) out[t + q] += w0 * e[s + q] + w1 * e[s + q + 1] + w2 * e[s + q + 2] + w3 * e[s + q + 3] + w4 * e[s + q + 4]; }
+      else for (let b = 0; b < kw; b++) { const u = w[k + b]; for (let q = 0; q < W; q++) out[t + q] += u * e[s + q + b]; }
     }
     const sesgo = l.b[c]; for (let q = O; q < O + H * W; q++) { const v = out[q] + sesgo; out[q] = l.relu && v < 0 ? 0 : v; }
   }
@@ -39,39 +41,44 @@ function maximo(x, [kh, kw]) {
   return { d: out, c: x.c, h: H, w: W };
 }
 
-// linea: Float32Array de 32 x ancho, tinta = 1. Devuelve log-probabilidades por columna: {T, C, d}
+// linea: Float32Array de 32 x ancho, tinta = 1. Devuelve la probabilidad de cada letra en cada columna: {T, C, d}
 export function leer(red, linea, ancho) {
-  let x = { d: linea, c: 1, h: ALTO, w: ancho };
+  let x = { d: linea, c: 1, h: 32, w: ancho };
   for (const l of red) x = l.t === 'conv' ? conv(x, l) : maximo(x, l.k);
   const T = x.w, C = x.c, d = new Float32Array(T * C);
   for (let t = 0; t < T; t++) {
     let m = -Infinity, s = 0; for (let c = 0; c < C; c++) m = Math.max(m, x.d[c * T + t]);
-    for (let c = 0; c < C; c++) s += Math.exp(x.d[c * T + t] - m);
-    const z = m + Math.log(s); for (let c = 0; c < C; c++) d[t * C + c] = x.d[c * T + t] - z;
+    for (let c = 0; c < C; c++) s += d[t * C + c] = Math.exp(x.d[c * T + t] - m);
+    for (let c = 0; c < C; c++) d[t * C + c] /= s;
   }
   return { T, C, d };
 }
 
-// Lectura directa, sin saber qué códigos existen, y su log-probabilidad
+// Lectura directa, sin saber qué códigos existen
 export function directa({ T, C, d }) {
-  let s = '', u = 0, lp = 0;
-  for (let t = 0; t < T; t++) { let m = 0; for (let c = 1; c < C; c++) if (d[t * C + c] > d[t * C + m]) m = c; lp += d[t * C + m]; if (m && m !== u) s += ABC[m - 1]; u = m; }
-  return { s, lp };
+  let s = '', u = 0;
+  for (let t = 0; t < T; t++) { let m = 0; for (let c = 1; c < C; c++) if (d[t * C + c] > d[t * C + m]) m = c; if (m && m !== u) s += ABC[m - 1]; u = m; }
+  return s;
 }
 
-// log P(texto | línea) con CTC
-const suma = (a, b) => a === -Infinity ? b : b === -Infinity ? a : a > b ? a + Math.log1p(Math.exp(b - a)) : b + Math.log1p(Math.exp(a - b));
-export function probabilidad({ T, C, d }, texto) {
-  const y = [...texto].map((c) => ABC.indexOf(c) + 1); if (y.includes(0)) return -Infinity;
-  const L = 2 * y.length + 1, e = (i) => (i & 1 ? y[i >> 1] : 0); let a = new Float64Array(L).fill(-Infinity);
-  a[0] = d[0]; if (L > 1) a[1] = d[y[0]];
-  for (let t = 1; t < T; t++) {
-    const b = new Float64Array(L).fill(-Infinity), k = t * C;
-    for (let i = Math.max(0, L - 2 * (T - t)); i < Math.min(L, 2 * t + 2); i++) {
-      let v = a[i]; if (i) v = suma(v, a[i - 1]); if (i > 1 && i & 1 && y[i >> 1] !== y[(i >> 1) - 1]) v = suma(v, a[i - 2]);
-      b[i] = v + d[k + e(i)];
+// ---- Buscar en el catálogo ----
+/** Árbol con todos los textos posibles. pares: [[texto, dato], …] */
+export function arbol(pares) {
+  const r = { c: 0, h: [], f: [] };
+  for (const [t, dato] of pares) { let k = r; for (const l of t) { const c = ABC.indexOf(l) + 1; if (!c) { k = null; break; } let s = k.h.find((x) => x.c === c); if (!s) k.h.push(s = { c, h: [], f: [] }); k = s; } k?.f.push(dato); }
+  return r;
+}
+/** Los textos del árbol que pueden estar escritos en el renglón: [[dato, log de su probabilidad (CTC)], …], de más a menos */
+export function posibles({ T, C, d }, raiz, haz = 48) {
+  let v = [[raiz, 1, 0]], lp = 0; // [nudo, acaba en hueco, acaba en letra]
+  for (let t = 0; t < T; t++) {
+    const k = t * C, n = new Map(), en = (x) => { let y = n.get(x); if (!y) n.set(x, y = [x, 0, 0]); return y; };
+    for (const [x, h, l] of v) {
+      const y = en(x); y[1] += (h + l) * d[k]; if (x.c) y[2] += l * d[k + x.c];
+      for (const s of x.h) { const q = d[k + s.c]; if (q > 1e-7) en(s)[2] += (s.c === x.c ? h : h + l) * q; }
     }
-    a = b;
+    v = [...n.values()].sort((a, b) => b[1] + b[2] - a[1] - a[2]); if (v.length > haz) v.length = haz;
+    const z = v[0][1] + v[0][2]; if (!z) return []; lp += Math.log(z); v = v.filter((x) => x[1] + x[2] > z * 1e-9); for (const x of v) { x[1] /= z; x[2] /= z; }
   }
-  return L > 1 ? suma(a[L - 1], a[L - 2]) : a[0];
+  return v.flatMap(([x, h, l]) => x.f.map((f) => [f, lp + Math.log(h + l)]));
 }
