@@ -1,3 +1,6 @@
+import http from 'node:http';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,10 +9,10 @@ import path from 'node:path';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inazumatracker-'));
 process.env.DB_PATH = path.join(dir, 't.db');
-const { server } = await import('../server.js');
+const { server, resetLimits, hitsSize, MAX_HITS } = await import('../server.js');
 const { db } = await import('../lib/db.js');
 const D = await import('../lib/data.js');
-const { chart } = await import('../lib/views.js');
+const { chart, csv, collectionBody } = await import('../lib/views.js');
 let base;
 before(async () => { await new Promise((r) => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => { server.close(); server.closeAllConnections(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -40,16 +43,20 @@ test('cuenta: alta, guardado, cambio parcial, fusión, CSV y privacidad', async 
   await api('/api/coleccion', { card: '1-1-001', qty: 3 }, ck);
   let { items } = await (await get('/api/coleccion', ck)).json();
   assert.deepEqual({ ...items[0] }, { card: '1-1-001', qty: 3, cond: 'NM', paid: 350, note: '=HYPERLINK("x")' });
-  const f = await (await api('/api/coleccion/fusionar', { items: [{ card: '1-1-001', qty: 9 }, { card: '1-1-002', qty: 1 }, { card: 'falsa', qty: 1 }] }, ck)).json();
-  assert.deepEqual(Object.fromEntries(f.items.map((i) => [i.card, i.qty])), { '1-1-001': 3, '1-1-002': 1 });
+  const f = await (await api('/api/coleccion/fusionar', { items: [{ card: '1-1-001', qty: 9, cond: 'PL', paid: 100, note: 'otra' }, { card: '1-1-002', qty: 1 }, { card: 'falsa', qty: 1 }] }, ck)).json();
+  assert.equal(f.merged, 2); assert.equal(f.rejected, 1);
+  assert.deepEqual(Object.fromEntries(f.items.map((i) => [i.card, i.qty])), { '1-1-001': 9, '1-1-002': 1 });
+  assert.deepEqual({ ...f.items.find((i) => i.card === '1-1-001') }, { card: '1-1-001', qty: 9, cond: 'NM', paid: 350, note: '=HYPERLINK("x")' });
   assert.match(await (await get('/coleccion.csv', ck)).text(), /'=HYPERLINK/);
   assert.equal((await get('/u/Endou')).status, 404); await form('/cuenta/publica', { publica: '1' }, { cookie: ck });
   const pub = await (await get('/u/Endou')).text(); assert.match(pub, /Mark Evans/); assert.doesNotMatch(pub, /3,50|HYPERLINK/);
   assert.match(await (await get('/cartas?tengo=repe', ck)).text(), />1 carta</);
   for (const bad of [{ card: 'x', qty: 1 }, { card: '1-1-001', qty: -1 }, { card: '1-1-001', qty: 1.5 }, { card: '1-1-001', qty: 1, paid: 'x' }]) assert.equal((await api('/api/coleccion', bad, ck)).status, 400);
   await api('/api/coleccion', { card: '1-1-002', qty: 0 }, ck); assert.equal((await (await get('/api/coleccion', ck)).json()).items.length, 1);
-  assert.equal((await form('/cuenta/borrar', { confirmar: 'otro' }, { cookie: ck })).status, 422);
-  assert.equal((await form('/cuenta/borrar', { confirmar: 'Endou' }, { cookie: ck })).status, 303); assert.equal((await get('/api/coleccion', ck)).status, 401);
+  assert.equal((await form('/cuenta/borrar', { confirmar: 'otro', clave: 'contrasena-larga' }, { cookie: ck })).status, 422);
+  assert.equal((await form('/cuenta/borrar', { confirmar: 'Endou', clave: 'incorrecta' }, { cookie: ck })).status, 422);
+  assert.equal((await form('/cuenta/borrar', { confirmar: 'Endou' }, { cookie: ck })).status, 422);
+  assert.equal((await form('/cuenta/borrar', { confirmar: 'Endou', clave: 'contrasena-larga' }, { cookie: ck })).status, 303); assert.equal((await get('/api/coleccion', ck)).status, 401);
   assert.equal(db.prepare('SELECT count(*) n FROM items').get().n, 0);
 });
 test('no se aceptan cambios desde otra web ni sin sesión', async () => {
@@ -67,7 +74,9 @@ test('precios de usuarios: validación, enlace y borrado propio', async () => {
   assert.equal((await form('/api/precio', ok, { cookie: ck })).status, 303);
   assert.match(await (await get('/carta/FF-001')).text(), /12,50\u00a0€[\s\S]*visto por Kidou/);
   const { id } = db.prepare('SELECT id FROM reports').get(); const otro = await signup('Fubuki');
-  await form('/api/precio/borrar', { id, card: 'FF-001' }, { cookie: otro }); assert.equal(db.prepare('SELECT count(*) n FROM reports').get().n, 1);
+  const rOther = await form('/api/precio/borrar', { id, card: 'FF-001' }, { cookie: otro });
+  assert.equal(rOther.status, 404); assert.match(rOther.headers.get('content-type'), /text\/html/);
+  assert.equal(db.prepare('SELECT count(*) n FROM reports').get().n, 1);
   await form('/api/precio/borrar', { id, card: 'FF-001' }, { cookie: ck }); assert.equal(db.prepare('SELECT count(*) n FROM reports').get().n, 0);
 });
 test('invitados: la colección se dibuja con lo que manda el navegador', async () => {
@@ -94,4 +103,426 @@ test('la portada y la ficha llevan la carta en 3D y ya no hay retratos', async (
   for (const u of ['/', '/carta/1-1-001', '/sets', '/set/1-1']) { const t = await (await get(u)).text(); assert.doesNotMatch(t, /sprite|transparent/); if (!u.startsWith('/set')) assert.match(t, /class="c3d /); }
   assert.match(await (await get('/carta/2-4-01')).text(), /data-dorso="https:/); // con dos caras escaneadas, detras va la segunda
   for (const s of ['ie', 'go', 'ep']) assert.equal((await get(`/img/dorso-${s}.svg`)).status, 200);
+});
+test('fechas imposibles en /api/precio dan 422 y day() protege fechas malas guardadas', async () => {
+  const ck = await signup('FechasUser');
+  const ok = { card: 'FF-002', precio: '9,00', tipo: 'venta', sitio: 'eBay', fecha: '2025-02-30' };
+  for (const fecha of ['2025-02-30', '2025-99-99', '2023-02-29', '2025-04-31']) {
+    assert.equal((await form('/api/precio', { ...ok, fecha }, { cookie: ck })).status, 422, fecha);
+  }
+  const u = db.prepare('SELECT id FROM users WHERE name = ?').get('FechasUser');
+  db.prepare('INSERT INTO reports(user_id, card, cents, kind, source, seen) VALUES(?, ?, ?, ?, ?, ?)').run(u.id, 'FF-002', 500, 'venta', 'eBay', '2025-99-99');
+  const r = await get('/carta/FF-002');
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /2025-99-99/);
+});
+test('guardados solapados en /api/coleccion no pierden campos', async () => {
+  const ck = await signup('SolapaUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck)).status, 200);
+  const { port } = server.address();
+  const slow = (payload, ms) => new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/api/coleccion', method: 'POST', headers: { 'content-type': 'application/json', cookie: ck, origin: base } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    req.on('error', reject);
+    req.write(payload.slice(0, 6));
+    setTimeout(() => req.end(payload.slice(6)), ms);
+  });
+  const codes = await Promise.all([
+    slow(JSON.stringify({ card: '1-1-001', qty: 1, cond: 'NM' }), 20),
+    slow(JSON.stringify({ card: '1-1-001', qty: 1, note: 'conservada' }), 70),
+  ]);
+  assert.deepEqual(codes, [200, 200]);
+  const { items } = await (await get('/api/coleccion', ck)).json();
+  assert.deepEqual({ ...items[0] }, { card: '1-1-001', qty: 1, cond: 'NM', paid: null, note: 'conservada' });
+});
+test('fusión conserva mayor cantidad, rellena vacíos, no pisa llenos y acepta hasta 2 MB', async () => {
+  const ck = await signup('FusionUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 4, cond: 'EX', paid: null, note: '' }, ck)).status, 200);
+  const res = await (await api('/api/coleccion/fusionar', {
+    items: [
+      { card: '1-1-001', qty: 2, cond: 'PL', paid: 250, note: 'rellenada' },
+      { card: '1-1-002', qty: 3, cond: 'NM', paid: 0, note: 'nueva' },
+      { card: 'inexistente', qty: 1 },
+    ],
+  }, ck)).json();
+  assert.equal(res.merged, 2); assert.equal(res.rejected, 1);
+  assert.deepEqual({ ...res.items.find((i) => i.card === '1-1-001') }, { card: '1-1-001', qty: 4, cond: 'EX', paid: 250, note: 'rellenada' });
+  assert.deepEqual({ ...res.items.find((i) => i.card === '1-1-002') }, { card: '1-1-002', qty: 3, cond: 'NM', paid: 0, note: 'nueva' });
+  const big = D.cards.slice(0, 2600).map((c) => ({ card: c.id, qty: 1, cond: 'NM', paid: 100, note: 'x'.repeat(180) }));
+  const payload = JSON.stringify({ items: big });
+  assert.ok(payload.length > 500_000 && payload.length < 2 * 1024 * 1024);
+  const rParcial = await fetch(base + '/parcial/coleccion', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: payload });
+  assert.equal(rParcial.status, 200);
+  const rMerge = await fetch(base + '/api/coleccion/fusionar', { method: 'POST', headers: { 'content-type': 'application/json', origin: base, cookie: ck }, body: payload });
+  assert.equal(rMerge.status, 200);
+  const rResumen = await fetch(base + '/parcial/resumen', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: payload });
+  assert.equal(rResumen.status, 413);
+});
+test('CSV neutraliza fórmulas con espacios o \\r, entrecomilla \\r y limpia saltos de nota', async () => {
+  resetLimits();
+  const ck = await signup('CsvUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1, note: ' =1+1\r\nsegunda' }, ck)).status, 200);
+  const { items } = await (await get('/api/coleccion', ck)).json();
+  assert.equal(items[0].note, ' =1+1 segunda');
+  const text = await (await get('/coleccion.csv', ck)).text();
+  assert.match(text, /;' =1\+1 segunda/);
+  const rawCsv = csv({ rows: [{ c: { ...D.cardById.get('1-1-001'), name: 'A\rB' }, qty: 1, cond: '', paid: null, note: '\r=CMD()' }] });
+  assert.match(rawCsv, /"A\rB"/);
+  assert.match(rawCsv, /;' =CMD\(\)/);
+});
+test('JSON null, no objeto, tipos incorrectos y qty:"" dan 400 sin modificar nada', async () => {
+  const ck = await signup('JsonUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 2, cond: 'NM', paid: 300, note: 'ok' }, ck)).status, 200);
+  const rawPost = (u, body) => fetch(base + u, { method: 'POST', headers: { 'content-type': 'application/json', origin: base, cookie: ck }, body });
+  for (const raw of ['null', '[]', '123', '"texto"', 'true']) {
+    assert.equal((await rawPost('/api/coleccion', raw)).status, 400, raw);
+    assert.equal((await rawPost('/parcial/coleccion', raw)).status, 400, raw);
+    assert.equal((await rawPost('/api/coleccion/fusionar', raw)).status, 400, raw);
+  }
+  for (const bad of [
+    { card: '1-1-001', qty: '' },
+    { card: '1-1-001', qty: null },
+    { card: '1-1-001', qty: false },
+    { card: '1-1-001', qty: '2' },
+    { card: '1-1-001', qty: 2, cond: 123 },
+    { card: '1-1-001', qty: 2, cond: 'MALA' },
+    { card: '1-1-001', qty: 2, paid: '' },
+    { card: '1-1-001', qty: 2, paid: false },
+    { card: '1-1-001', qty: 2, note: { a: 1 } },
+  ]) {
+    assert.equal((await api('/api/coleccion', bad, ck)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await api('/parcial/coleccion', { items: 'no-array' }, ck)).status, 400);
+  const { items } = await (await get('/api/coleccion', ck)).json();
+  assert.deepEqual({ ...items[0] }, { card: '1-1-001', qty: 2, cond: 'NM', paid: 300, note: 'ok' });
+});
+test('CSRF exige Host, Origin válido y mismo esquema; HSTS solo en producción', async () => {
+  resetLimits();
+  const ck = await signup('CsrfUser');
+  const { port } = server.address();
+  // HTTP localhost y Wi-Fi funcionan en dev
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck, base)).status, 200);
+  const wifiRes = await new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/api/coleccion', method: 'POST', headers: { host: '192.168.1.50:4311', origin: 'http://192.168.1.50:4311', 'content-type': 'application/json', cookie: ck } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    req.on('error', reject); req.end(JSON.stringify({ card: '1-1-001', qty: 1 }));
+  });
+  assert.equal(wifiRes, 200);
+  // Esquema distinto, Origin null o inválido -> 403
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck, `https://127.0.0.1:${port}`)).status, 403);
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck, 'null')).status, 403);
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck, `${base}/extra`)).status, 403);
+  // Sin cabecera Host (HTTP/1.0 crudo con Origin inválido, antes saltaba CSRF por undefined === undefined) -> 403
+  const noHost = await new Promise((resolve, reject) => {
+    const s = net.connect(port, '127.0.0.1', () => s.end('POST /salir HTTP/1.0\r\nOrigin: no-es-url\r\nContent-Length: 0\r\n\r\n'));
+    let raw = ''; s.on('data', (d) => { raw += d; }); s.on('end', () => resolve(Number(raw.split(' ')[1]))); s.on('error', reject);
+  });
+  assert.equal(noHost, 403);
+  // Detrás de proxy HTTPS con TRUST_PROXY=1
+  process.env.TRUST_PROXY = '1';
+  try {
+    const proxyOk = await new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port, path: '/api/coleccion', method: 'POST', headers: { host: 'inazuma.example', origin: 'https://inazuma.example', 'x-forwarded-proto': 'https', 'content-type': 'application/json', cookie: ck } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+      req.on('error', reject); req.end(JSON.stringify({ card: '1-1-001', qty: 1 }));
+    });
+    assert.equal(proxyOk, 200);
+    const proxyHttpBad = await new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port, path: '/api/coleccion', method: 'POST', headers: { host: 'inazuma.example', origin: 'http://inazuma.example', 'x-forwarded-proto': 'https', 'content-type': 'application/json', cookie: ck } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+      req.on('error', reject); req.end(JSON.stringify({ card: '1-1-001', qty: 1 }));
+    });
+    assert.equal(proxyHttpBad, 403);
+  } finally { delete process.env.TRUST_PROXY; }
+  // HSTS solo en producción
+  assert.equal((await get('/')).headers.get('strict-transport-security'), null);
+  process.env.NODE_ENV = 'production';
+  try {
+    assert.match((await get('/')).headers.get('strict-transport-security') ?? '', /max-age=/);
+    assert.match((await get('/icon.svg')).headers.get('strict-transport-security') ?? '', /max-age=/);
+  } finally { delete process.env.NODE_ENV; }
+});
+test('límite de intentos por IP+nombre, TRUST_PROXY=1, mapa acotado y /parcial/*', async () => {
+  resetLimits();
+  await signup('LimiteUser');
+  const postLogin = (ip, clave) => fetch(base + '/entrar', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: base, ...(ip ? { 'x-forwarded-for': ip } : {}) }, body: new URLSearchParams({ nombre: 'LimiteUser', clave }) });
+  // Sin TRUST_PROXY=1, X-Forwarded-For se ignora
+  for (let i = 0; i < 8; i++) assert.equal((await postLogin(`10.0.0.${i}`, 'mal')).status, 401);
+  assert.equal((await postLogin('10.0.0.99', 'contrasena-larga')).status, 429);
+  // Con TRUST_PROXY=1, 8 fallos de una IP no bloquean a otra IP
+  resetLimits();
+  process.env.TRUST_PROXY = '1';
+  try {
+    for (let i = 0; i < 8; i++) assert.equal((await postLogin('203.0.113.1', 'mal')).status, 401);
+    assert.equal((await postLogin('203.0.113.1', 'contrasena-larga')).status, 429);
+    assert.equal((await postLogin('203.0.113.2', 'contrasena-larga')).status, 303);
+    // Tope global más alto por nombre (40 intentos repartidos en varias IPs)
+    resetLimits();
+    for (let ip = 1; ip <= 5; ip++) {
+      for (let k = 0; k < 8; k++) assert.equal((await postLogin(`198.51.100.${ip}`, 'mal')).status, 401);
+    }
+    assert.equal((await postLogin('198.51.100.99', 'contrasena-larga')).status, 429);
+  } finally { delete process.env.TRUST_PROXY; }
+  // /parcial/* limitado
+  resetLimits();
+  for (let i = 0; i < 60; i++) assert.equal((await api('/parcial/resumen', { items: [] })).status, 200);
+  assert.equal((await api('/parcial/resumen', { items: [] })).status, 429);
+  assert.ok(hitsSize() <= MAX_HITS);
+  resetLimits();
+});
+test('sesiones: entrar revoca cookie previa y cerrar todas las sesiones', async () => {
+  resetLimits();
+  const ck1 = await signup('SesUser');
+  const r2 = await form('/entrar', { nombre: 'SesUser', clave: 'contrasena-larga' });
+  assert.equal(r2.status, 303);
+  const ck2 = r2.headers.get('set-cookie').split(';')[0];
+  // Re-entrar enviando ck1 revoca ck1 pero mantiene ck2
+  const r3 = await form('/entrar', { nombre: 'SesUser', clave: 'contrasena-larga' }, { cookie: ck1 });
+  assert.equal(r3.status, 303);
+  const ck3 = r3.headers.get('set-cookie').split(';')[0];
+  assert.equal((await get('/api/coleccion', ck1)).status, 401);
+  assert.equal((await get('/api/coleccion', ck2)).status, 200);
+  assert.equal((await get('/api/coleccion', ck3)).status, 200);
+  // Cerrar todas las sesiones revoca ck2 y ck3
+  assert.equal((await form('/cuenta/salir-todas', {}, { cookie: ck3 })).status, 303);
+  assert.equal((await get('/api/coleccion', ck2)).status, 401);
+  assert.equal((await get('/api/coleccion', ck3)).status, 401);
+});
+test('SQLite: busy_timeout, índice items(user_id, updated) y cierre limpio', async () => {
+  const bt = db.prepare('PRAGMA busy_timeout').get();
+  assert.ok(bt.timeout >= 5000);
+  const idxs = db.prepare('PRAGMA index_list(items)').all();
+  assert.ok(idxs.some((i) => i.name === 'items_user_updated'));
+  const cols = db.prepare('PRAGMA index_info(items_user_updated)').all().map((c) => c.name);
+  assert.deepEqual(cols, ['user_id', 'updated']);
+  // Arranque y cierre limpio en proceso hijo con DB temporal
+  const subDir = fs.mkdtempSync(path.join(os.tmpdir(), 'inazuma-sig-'));
+  try {
+    const child = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js')], {
+      env: { ...process.env, PORT: '0', DB_PATH: path.join(subDir, 'sig.db') },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    await new Promise((resolve, reject) => {
+      child.stdout.on('data', (d) => { if (String(d).includes('InazumaTracker')) resolve(); });
+      child.once('error', reject);
+      child.once('exit', (c) => reject(new Error(`Salió antes: ${c}`)));
+    });
+    child.kill('SIGTERM');
+    const code = await new Promise((resolve) => child.once('exit', (c, sig) => resolve(c ?? sig)));
+    assert.ok(code === 0 || code === 'SIGTERM');
+  } finally { fs.rmSync(subDir, { recursive: true, force: true }); }
+});
+test('estáticos: solo GET/HEAD, HEAD sin cuerpo, gzip y tablas sin prototipo', async () => {
+  assert.equal((await fetch(base + '/icon.svg', { method: 'POST' })).status, 405);
+  assert.equal((await fetch(base + '/icon.svg', { method: 'DELETE' })).status, 405);
+  const { port } = server.address();
+  const head = await new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/css/app.css', method: 'HEAD', headers: { 'accept-encoding': 'gzip' } }, (res) => {
+      let bytes = 0; res.on('data', (d) => { bytes += d.length; });
+      res.on('end', () => resolve({ status: res.statusCode, bytes, ce: res.headers['content-encoding'], cl: Number(res.headers['content-length']) }));
+    });
+    req.on('error', reject); req.end();
+  });
+  assert.equal(head.status, 200); assert.equal(head.bytes, 0); assert.equal(head.ce, 'gzip'); assert.ok(head.cl > 0);
+  // Prototipos en rutas y filtros
+  assert.equal((await get('/toString')).status, 404);
+  assert.equal((await get('/constructor')).status, 404);
+  assert.equal((await get('/cartas?orden=constructor&tengo=toString&serie=__proto__')).status, 200);
+  // Ordenación por nombre con Collator
+  const byName = D.search(new URLSearchParams('orden=nombre')).found;
+  assert.equal(byName.length, D.cards.length);
+  // Lazy items: /metodo con sesión no incrusta data-mine
+  resetLimits();
+  const ck = await signup('PerfUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 2 }, ck)).status, 200);
+  const metHtml = await (await get('/metodo', ck)).text();
+  assert.match(metHtml, /data-user="PerfUser"/);
+  assert.doesNotMatch(metHtml, /data-mine=/);
+});
+test('formularios /api/precio* devuelven HTML en errores y 404 al borrar aviso ajeno', async () => {
+  const noAuth = await form('/api/precio', { card: 'FF-001' });
+  assert.equal(noAuth.status, 401); assert.match(noAuth.headers.get('content-type'), /text\/html/);
+  const noAuthDel = await form('/api/precio/borrar', { id: '999', card: 'FF-001' });
+  assert.equal(noAuthDel.status, 401); assert.match(noAuthDel.headers.get('content-type'), /text\/html/);
+  resetLimits();
+  const ck = await signup('PrecioHtmlUser');
+  const badCard = await form('/api/precio', { card: 'inexistente' }, { cookie: ck });
+  assert.equal(badCard.status, 400); assert.match(badCard.headers.get('content-type'), /text\/html/);
+  const notFoundDel = await form('/api/precio/borrar', { id: '999999', card: 'FF-001' }, { cookie: ck });
+  assert.equal(notFoundDel.status, 404); assert.match(notFoundDel.headers.get('content-type'), /text\/html/);
+});
+test('paginación decimal, sets con variantes, Valen ahora, Mercari en /metodo y Ángel/ángel', async () => {
+  // Paginación decimal
+  const pHtml = await (await get('/cartas?p=1.5')).text();
+  assert.doesNotMatch(pHtml, /Página 1\.5|p=0\.5|p=2\.5/);
+  assert.match(pHtml, /aria-current="page" aria-label="Página 1"/);
+  // Sets con variantes (IG-08 tiene 78 cartas: 68 base + 10 variantes)
+  const ig08 = D.cardsOf.get('IG-08').map((c) => ({ card: c.id, qty: 1, cond: '', paid: null, note: '' }));
+  const colVar = collectionBody({ user: null, items: [], mine: new Map() }, D.summary(ig08));
+  assert.doesNotMatch(colVar, /78 de 68/);
+  assert.match(colVar, /78 de 78/);
+  // Valen ahora no cuenta cartas pagadas sin precio
+  const unpricedId = D.cards.find((c) => c.value == null).id;
+  const pricedCard = D.cards.find((c) => c.value != null);
+  const sumOnlyUnpriced = D.summary([{ card: unpricedId, qty: 1, cond: '', paid: 1000, note: '' }]);
+  assert.equal(sumOnlyUnpriced.paidOn, 1); assert.equal(sumOnlyUnpriced.paidPriced, 0);
+  const htmlOnlyUnpriced = collectionBody({ user: null, items: [], mine: new Map() }, sumOnlyUnpriced);
+  assert.doesNotMatch(htmlOnlyUnpriced, /Valen ahora/);
+  const sumMixed = D.summary([
+    { card: unpricedId, qty: 1, cond: '', paid: 1000, note: '' },
+    { card: pricedCard.id, qty: 1, cond: '', paid: 500, note: '' },
+  ]);
+  assert.equal(sumMixed.paidOn, 2); assert.equal(sumMixed.paidPriced, 1); assert.equal(sumMixed.paidValue, pricedCard.value);
+  const htmlMixed = collectionBody({ user: null, items: [], mine: new Map() }, sumMixed);
+  assert.match(htmlMixed, /Valen ahora \(1 con precio\)/);
+  // Mercari Japón aparece una sola vez en /metodo
+  const mHtml = await (await get('/metodo')).text();
+  assert.equal((mHtml.match(/<th scope="row">Mercari Japón<\/th>/g) ?? []).length, 1);
+  // Nombres con mayúsculas acentuadas (Ángel / ángel)
+  resetLimits();
+  assert.equal((await form('/registro', { nombre: 'Ángel', clave: 'contrasena-larga' })).status, 303);
+  assert.equal((await form('/registro', { nombre: 'ángel', clave: 'contrasena-larga' })).status, 422);
+  assert.equal((await form('/registro', { nombre: 'A\u0301ngel', clave: 'contrasena-larga' })).status, 422);
+  assert.equal((await form('/entrar', { nombre: 'ángel', clave: 'contrasena-larga' })).status, 303);
+});
+test('migración segura de base de datos creada con el esquema antiguo y variable HOST', async () => {
+  const migDir = fs.mkdtempSync(path.join(os.tmpdir(), 'inazuma-mig-'));
+  const migDbPath = path.join(migDir, 'old.db');
+  try {
+    const { DatabaseSync } = await import('node:sqlite');
+    const oldDb = new DatabaseSync(migDbPath);
+    oldDb.exec(`
+      CREATE TABLE users(
+        id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, pass TEXT NOT NULL,
+        public INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT (datetime('now')));
+      CREATE TABLE sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
+      CREATE TABLE items(
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, card TEXT NOT NULL,
+        qty INTEGER NOT NULL CHECK(qty BETWEEN 1 AND 999), cond TEXT NOT NULL DEFAULT '', paid INTEGER, note TEXT NOT NULL DEFAULT '',
+        updated TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id, card));
+      CREATE TABLE reports(
+        id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, card TEXT NOT NULL,
+        cents INTEGER NOT NULL CHECK(cents BETWEEN 1 AND 100000000), kind TEXT NOT NULL CHECK(kind IN ('venta','oferta')),
+        source TEXT NOT NULL, url TEXT, seen TEXT NOT NULL, created TEXT NOT NULL DEFAULT (datetime('now')));
+    `);
+    oldDb.prepare('INSERT INTO users(name, pass) VALUES(?, ?)').run('Ángel', 'dummy.hash');
+    oldDb.prepare('INSERT INTO items(user_id, card, qty) VALUES(1, ?, 2)').run('1-1-001');
+    oldDb.close();
+
+    // Abrir la BD antigua con el código nuevo en un proceso limpio (con HOST=127.0.0.1)
+    const child = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js')], {
+      env: { ...process.env, PORT: '0', HOST: '127.0.0.1', DB_PATH: migDbPath },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const out = await new Promise((resolve, reject) => {
+      let buf = '';
+      child.stdout.on('data', (d) => { buf += d; if (buf.includes('InazumaTracker')) resolve(buf); });
+      child.stderr.on('data', (d) => { buf += d; });
+      child.once('error', reject);
+      child.once('exit', (c) => reject(new Error(`Salió con ${c}: ${buf}`)));
+    });
+    assert.match(out, /http:\/\/127\.0\.0\.1:\d+/);
+    const portMatch = /:(\d+)/.exec(out);
+    const childBase = `http://127.0.0.1:${portMatch[1]}`;
+    const rDup = await fetch(childBase + '/registro', {
+      method: 'POST', redirect: 'manual',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin: childBase },
+      body: new URLSearchParams({ nombre: 'ángel', clave: 'contrasena-larga' }),
+    });
+    assert.equal(rDup.status, 422);
+    child.kill('SIGTERM');
+    await new Promise((resolve) => child.once('exit', resolve));
+
+    const checkDb = new DatabaseSync(migDbPath);
+    assert.equal(checkDb.prepare('SELECT name_key FROM users WHERE name = ?').get('Ángel').name_key, 'ángel');
+    assert.equal(checkDb.prepare('SELECT qty FROM items WHERE user_id = 1 AND card = ?').get('1-1-001').qty, 2);
+    assert.ok(checkDb.prepare('PRAGMA index_list(items)').all().some((i) => i.name === 'items_user_updated'));
+    checkDb.close();
+  } finally { fs.rmSync(migDir, { recursive: true, force: true }); }
+});
+test('PWA: manifest, iconos PNG 192/512/maskable, sw.js versionado y offline.html con CSP estricta', async () => {
+  // Manifest
+  const rm = await get('/manifest.webmanifest');
+  assert.equal(rm.status, 200);
+  assert.match(rm.headers.get('content-type'), /application\/manifest\+json/);
+  const manifest = await rm.json();
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, '/');
+  assert.ok(manifest.icons.some((i) => i.sizes === '192x192' && i.purpose === 'any'));
+  assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any'));
+  assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+  // Validar PNG reales (firma + dimensiones IHDR)
+  for (const ic of manifest.icons) {
+    const r = await get(ic.src);
+    assert.equal(r.status, 200, ic.src);
+    assert.equal(r.headers.get('content-type'), 'image/png');
+    const buf = Buffer.from(await r.arrayBuffer());
+    assert.deepEqual(buf.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ic.src);
+    const [w, h] = ic.sizes.split('x').map(Number);
+    assert.equal(buf.readUInt32BE(16), w, `${ic.src} width`);
+    assert.equal(buf.readUInt32BE(20), h, `${ic.src} height`);
+  }
+  // Service Worker versionado, lista dinámica desde public/ y no-cache + ETag
+  const rsw = await get('/sw.js');
+  assert.equal(rsw.status, 200);
+  assert.match(rsw.headers.get('content-type'), /text\/javascript/);
+  assert.equal(rsw.headers.get('cache-control'), 'no-cache');
+  const swEtag = rsw.headers.get('etag');
+  assert.ok(swEtag);
+  assert.equal((await fetch(base + '/sw.js', { headers: { 'if-none-match': swEtag } })).status, 304);
+  const swText = await rsw.text();
+  assert.doesNotMatch(swText, /__SW_VERSION__|__SW_SHELL__/);
+  assert.match(swText, /inazuma-shell-/);
+  assert.match(swText, /SKIP_WAITING/);
+  const shellMatch = /const SHELL_URLS = (\[.*?\]);/.exec(swText);
+  assert.ok(shellMatch, 'SHELL_URLS debe generarse desde public/');
+  const shellUrls = JSON.parse(shellMatch[1]);
+  for (const needed of ['/offline.html', '/manifest.webmanifest', '/js/app.js', '/js/pwa.js', '/js/offline.js', '/js/escaner.js', '/js/lector.js', '/js/red.js', '/js/lector-worker.js', '/css/app.css', '/fonts/archivo.woff2']) {
+    assert.ok(shellUrls.includes(needed), `Falta ${needed} en SHELL_URLS`);
+  }
+  assert.ok(!shellUrls.includes('/sw.js'));
+  assert.ok(shellUrls.every((u) => !u.includes('?v=')), 'SHELL_URLS no debe incluir ?v=');
+  assert.equal((await fetch(base + '/sw.js', { method: 'POST' })).status, 405);
+  // Estáticos sin ?v= llevan ETag + no-cache + 304; immutable solo con ?v= correcta
+  const rApp = await get('/js/app.js');
+  assert.equal(rApp.status, 200);
+  assert.equal(rApp.headers.get('cache-control'), 'no-cache');
+  const appEtag = rApp.headers.get('etag');
+  assert.ok(appEtag && /^"[0-9a-f]{8}"$/.test(appEtag));
+  assert.equal((await fetch(base + '/js/app.js', { headers: { 'if-none-match': appEtag } })).status, 304);
+  const appHash = appEtag.slice(1, -1);
+  const rWrongV = await get('/js/app.js?v=incorrecta');
+  assert.equal(rWrongV.status, 200);
+  assert.equal(rWrongV.headers.get('cache-control'), 'no-cache');
+  const rGoodV = await get(`/js/app.js?v=${appHash}`);
+  assert.equal(rGoodV.status, 200);
+  assert.equal(rGoodV.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  const rFont = await get('/fonts/archivo.woff2');
+  assert.equal(rFont.status, 200);
+  assert.equal(rFont.headers.get('cache-control'), 'no-cache');
+  assert.ok(rFont.headers.get('etag'));
+  // /escanear ausente en esta rama devuelve 404 limpio en vez de 500
+  assert.equal((await get('/escanear')).status, 404);
+  // Página sin conexión con CSP estricta y sin scripts inline
+  const roff = await get('/offline.html');
+  assert.equal(roff.status, 200);
+  assert.match(roff.headers.get('content-security-policy') ?? '', /script-src 'self'/);
+  const offHtml = await roff.text();
+  assert.doesNotMatch(offHtml, /<script(?![^>]*\bsrc=)/i);
+  assert.match(offHtml, /\/js\/offline\.js/);
+  // La portada enlaza manifest y carga /js/app.js y /js/pwa.js SIN ?v=, CSS con ?v= correcta
+  const homeHtml = await (await get('/')).text();
+  assert.match(homeHtml, /rel="manifest" href="\/manifest\.webmanifest"/);
+  assert.match(homeHtml, /<script src="\/js\/app\.js" type="module"><\/script>/);
+  assert.match(homeHtml, /<script src="\/js\/pwa\.js" type="module"><\/script>/);
+  assert.doesNotMatch(homeHtml, /\/js\/app\.js\?v=/);
+  assert.match(homeHtml, /\/css\/app\.css\?v=[0-9a-f]{8}/);
+  assert.doesNotMatch(homeHtml, /<script(?![^>]*\bsrc=)/i);
+  // Recarga en modo dev de archivos estáticos al cambiar en disco (usando SW_VERSION)
+  process.env.SW_VERSION = 'test-v2';
+  try {
+    const sw2 = await (await get('/sw.js')).text();
+    assert.match(sw2, /const VERSION = 'test-v2'/);
+  } finally { delete process.env.SW_VERSION; }
+});
+test('una venta limitada por un anuncio suma como anuncio', () => {
+  const c = D.cards.find((x) => x.price?.tope_oferta); if (!c) return;
+  const r = D.summary([{ card: c.id, qty: 2, cond: '', paid: null, note: '' }]);
+  assert.equal(r.by.v, 0); assert.equal(r.by.o, c.value * 2); assert.equal(r.count.o, 1);
 });
