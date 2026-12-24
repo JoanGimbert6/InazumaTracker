@@ -47,7 +47,10 @@ function loadStatic(entry) {
 })(PUB);
 V.setAssets((u) => { const e = files.get(u); return e ? `${u}?v=${loadStatic(e).hash}` : u; });
 
-let swCache = { key: '', raw: null, gz: null };
+let swCache = { key: '', raw: null, gz: null, etag: '' };
+function swShellUrls() {
+  return [...files.keys()].filter((u) => u !== '/sw.js' && !u.endsWith('.txt')).sort();
+}
 function swVersion() {
   if (process.env.SW_VERSION) return process.env.SW_VERSION;
   const h = createHash('sha1').update(D.etiqueta);
@@ -56,6 +59,11 @@ function swVersion() {
   }
   return h.digest('hex').slice(0, 10);
 }
+function etagMatch(inm, etag) {
+  if (!inm) return false;
+  if (inm.trim() === '*') return true;
+  return inm.split(',').some((t) => t.trim().replace(/^W\//, '') === etag);
+}
 function serveSw(c, entry) {
   if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
     c.res.setHeader('allow', 'GET, HEAD');
@@ -63,19 +71,27 @@ function serveSw(c, entry) {
   }
   const e = loadStatic(entry);
   const ver = swVersion();
-  const key = `${e.hash}:${ver}`;
+  const shellUrls = swShellUrls();
+  const key = `${e.hash}:${ver}:${shellUrls.length}`;
   if (swCache.key !== key) {
-    const raw = Buffer.from(e.raw.toString('utf8').replaceAll('__SW_VERSION__', ver));
-    swCache = { key, raw, gz: gzipSync(raw, { level: 6 }) };
+    const src = e.raw.toString('utf8')
+      .replaceAll('__SW_VERSION__', ver)
+      .replace('/*__SW_SHELL__*/[]', JSON.stringify(shellUrls));
+    const raw = Buffer.from(src);
+    swCache = { key, raw, gz: gzipSync(raw, { level: 6 }), etag: `"${createHash('sha1').update(raw).digest('hex').slice(0, 12)}"` };
+  }
+  const baseH = {
+    'x-content-type-options': 'nosniff', etag: swCache.etag, 'cache-control': 'no-cache',
+    'service-worker-allowed': '/', vary: 'accept-encoding',
+  };
+  if (isProd()) baseH['strict-transport-security'] = 'max-age=31536000';
+  if (etagMatch(c.req.headers['if-none-match'], swCache.etag)) {
+    c.res.writeHead(304, baseH);
+    return c.res.end();
   }
   const useGz = /\bgzip\b/.test(c.req.headers['accept-encoding'] ?? '');
   const payload = useGz ? swCache.gz : swCache.raw;
-  const h = {
-    'content-type': 'text/javascript; charset=utf-8', 'content-length': payload.length,
-    'x-content-type-options': 'nosniff', 'cache-control': 'no-cache',
-    'service-worker-allowed': '/', vary: 'accept-encoding',
-  };
-  if (isProd()) h['strict-transport-security'] = 'max-age=31536000';
+  const h = { ...baseH, 'content-type': 'text/javascript; charset=utf-8', 'content-length': payload.length };
   if (useGz) h['content-encoding'] = 'gzip';
   c.res.writeHead(200, h);
   c.res.end(c.req.method === 'HEAD' ? undefined : payload);
@@ -207,7 +223,10 @@ const get = Object.assign(Object.create(null), {
   },
   '/sets': (c) => V.setsPage(loadMine(c)),
   '/coleccion': (c) => V.collection(loadMine(c)),
-  '/escanear': (c) => V.scanner(c),
+  '/escanear': (c) => {
+    if (typeof V.scanner !== 'function') throw new Bad(404, 'Esta página no existe.');
+    return V.scanner(loadMine(c));
+  },
   '/api/cartas.json': (c) => { c.res.setHeader('etag', D.etiqueta); if (c.req.headers['if-none-match'] === D.etiqueta) { c.res.writeHead(304, secHeaders()); return c.res.end(); } return send(c, 200, D.escaneables, 'application/json; charset=utf-8'); },
   '/metodo': (c) => V.method(c),
   '/entrar': (c) => (c.user ? redirect(c, '/coleccion') : V.login(c, {})),
@@ -321,15 +340,22 @@ function serveFile(c, entry) {
     throw new Bad(405, 'Método no permitido.');
   }
   const e = loadStatic(entry);
-  const useGz = Boolean(e.gz) && /\bgzip\b/.test(c.req.headers['accept-encoding'] ?? '');
-  const payload = useGz ? e.gz : e.raw;
-  const h = {
+  const etag = `"${e.hash}"`;
+  const versioned = c.url.searchParams.get('v') === e.hash;
+  const baseH = {
     ...(e.type.startsWith('text/html') ? secHeaders() : { 'x-content-type-options': 'nosniff' }),
-    'content-type': e.type, 'content-length': payload.length,
-    'cache-control': c.url.searchParams.has('v') || e.path.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    etag,
+    'cache-control': versioned ? 'public, max-age=31536000, immutable' : 'no-cache',
     vary: 'accept-encoding',
   };
-  if (isProd() && !h['strict-transport-security']) h['strict-transport-security'] = 'max-age=31536000';
+  if (isProd() && !baseH['strict-transport-security']) baseH['strict-transport-security'] = 'max-age=31536000';
+  if (etagMatch(c.req.headers['if-none-match'], etag)) {
+    c.res.writeHead(304, baseH);
+    return c.res.end();
+  }
+  const useGz = Boolean(e.gz) && /\bgzip\b/.test(c.req.headers['accept-encoding'] ?? '');
+  const payload = useGz ? e.gz : e.raw;
+  const h = { ...baseH, 'content-type': e.type, 'content-length': payload.length };
   if (useGz) h['content-encoding'] = 'gzip';
   c.res.writeHead(200, h);
   c.res.end(c.req.method === 'HEAD' ? undefined : payload);

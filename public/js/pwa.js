@@ -1,5 +1,6 @@
 if ('serviceWorker' in navigator) {
   let reloading = false;
+  let expectReload = Boolean(navigator.serviceWorker.controller);
   let banner;
 
   const showUpdate = (worker) => {
@@ -22,6 +23,7 @@ if ('serviceWorker' in navigator) {
       reload.textContent = 'Actualizar';
       reload.addEventListener('click', () => {
         reload.disabled = true;
+        expectReload = true;
         worker.postMessage({ type: 'SKIP_WAITING' });
       });
 
@@ -39,7 +41,7 @@ if ('serviceWorker' in navigator) {
   };
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading) return;
+    if (!expectReload || reloading) return;
     reloading = true;
     location.reload();
   });

@@ -4,48 +4,45 @@ const DATA_CACHE = `inazuma-data-${VERSION}`;
 const PAGE_CACHE = `inazuma-pages-${VERSION}`;
 const KEEP_CACHES = new Set([SHELL_CACHE, DATA_CACHE, PAGE_CACHE]);
 
-const SHELL_URLS = [
-  '/offline.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-192.png',
-  '/icons/icon-maskable-512.png',
-  '/css/tokens.css',
-  '/css/app.css',
-  '/css/pwa.css',
-  '/js/app.js',
-  '/js/pwa.js',
-  '/js/offline.js',
-  '/fonts/archivo.woff2',
-  '/fonts/archivo-ext.woff2',
-];
-
+const SHELL_URLS = /*__SW_SHELL__*/[];
+const SHELL_SET = new Set(SHELL_URLS);
 const PRIVATE_PREFIXES = ['/cuenta', '/entrar', '/registro', '/salir', '/coleccion', '/u/', '/parcial/'];
-const STATIC_PREFIXES = ['/css/', '/js/', '/fonts/', '/icons/'];
 
 function isPrivatePath(pathname) {
   return PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
 }
 
-function isStaticPath(pathname) {
-  return pathname === '/icon.svg' || pathname === '/manifest.webmanifest' || pathname === '/offline.html'
-    || STATIC_PREFIXES.some((p) => pathname.startsWith(p));
-}
-
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const shell = await caches.open(SHELL_CACHE);
-    await shell.addAll(SHELL_URLS);
     try {
-      const res = await fetch('/api/cartas.json', { credentials: 'omit' });
-      if (res.ok) {
-        const data = await caches.open(DATA_CACHE);
-        await data.put('/api/cartas.json', res);
+      const shell = await caches.open(SHELL_CACHE);
+      const fetched = await Promise.all(SHELL_URLS.map(async (u) => {
+        const res = await fetch(u, { credentials: 'omit', cache: 'reload' });
+        if (!res.ok || res.status !== 200) throw new Error(`No se pudo instalar ${u} (${res.status})`);
+        return [u, res];
+      }));
+      await Promise.all(fetched.map(([u, res]) => shell.put(u, res)));
+
+      const cardsRes = await fetch('/api/cartas.json', { credentials: 'omit', cache: 'reload' });
+      if (!cardsRes.ok || cardsRes.status !== 200) throw new Error(`No se pudo instalar /api/cartas.json (${cardsRes.status})`);
+      const data = await caches.open(DATA_CACHE);
+      await data.put('/api/cartas.json', cardsRes);
+
+      try {
+        const scanRes = await fetch('/escanear', { credentials: 'omit', cache: 'reload' });
+        if (scanRes.ok && scanRes.status === 200 && (scanRes.headers.get('content-type') || '').includes('text/html')) {
+          const html = await scanRes.clone().text();
+          if (!html.includes('data-user=')) {
+            const pages = await caches.open(PAGE_CACHE);
+            await pages.put('/escanear', scanRes);
+          }
+        }
+      } catch {
+        /* /escanear puede no existir todavía en esta rama */
       }
-    } catch {
-      /* si falla en la instalación, se guardará cuando haya red */
+    } catch (err) {
+      await Promise.all([...KEEP_CACHES].map((n) => caches.delete(n)));
+      throw err;
     }
   })());
 });
@@ -75,28 +72,11 @@ async function handleCardsJson(req) {
   }
 }
 
-async function handleStatic(req, url) {
+async function handleShellAsset(req, url) {
   const shell = await caches.open(SHELL_CACHE);
-  if (url.pathname === '/manifest.webmanifest') {
-    try {
-      const res = await fetch(req);
-      if (res.ok && res.status === 200) await shell.put(url.pathname, res.clone());
-      return res;
-    } catch {
-      return (await shell.match(url.pathname)) || Response.error();
-    }
-  }
-  const hit = await shell.match(req);
+  const hit = await shell.match(url.pathname);
   if (hit) return hit;
-  try {
-    const res = await fetch(req);
-    if (res.ok && res.status === 200 && !res.headers.has('set-cookie')) {
-      await shell.put(req, res.clone());
-    }
-    return res;
-  } catch {
-    return (await shell.match(url.pathname)) || Response.error();
-  }
+  return fetch(req);
 }
 
 async function handleNavigation(req, url) {
@@ -110,7 +90,8 @@ async function handleNavigation(req, url) {
         const html = await res.clone().text();
         if (!html.includes('data-user=')) {
           const pages = await caches.open(PAGE_CACHE);
-          await pages.put(req, res.clone());
+          const key = url.pathname === '/escanear' && !url.search ? '/escanear' : req;
+          await pages.put(key, res.clone());
         }
       }
     }
@@ -118,7 +99,7 @@ async function handleNavigation(req, url) {
   } catch {
     if (!isPrivate) {
       const pages = await caches.open(PAGE_CACHE);
-      const cached = await pages.match(req);
+      const cached = (await pages.match(req)) || (url.pathname === '/escanear' ? await pages.match('/escanear') : null);
       if (cached) return cached;
     }
     const shell = await caches.open(SHELL_CACHE);
@@ -138,8 +119,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (isStaticPath(url.pathname)) {
-    event.respondWith(handleStatic(req, url));
+  if (SHELL_SET.has(url.pathname)) {
+    event.respondWith(handleShellAsset(req, url));
     return;
   }
 

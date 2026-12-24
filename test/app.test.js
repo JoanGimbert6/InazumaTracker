@@ -447,16 +447,47 @@ test('PWA: manifest, iconos PNG 192/512/maskable, sw.js versionado y offline.htm
     assert.equal(buf.readUInt32BE(16), w, `${ic.src} width`);
     assert.equal(buf.readUInt32BE(20), h, `${ic.src} height`);
   }
-  // Service Worker versionado y no-cache
+  // Service Worker versionado, lista dinámica desde public/ y no-cache + ETag
   const rsw = await get('/sw.js');
   assert.equal(rsw.status, 200);
   assert.match(rsw.headers.get('content-type'), /text\/javascript/);
   assert.equal(rsw.headers.get('cache-control'), 'no-cache');
+  const swEtag = rsw.headers.get('etag');
+  assert.ok(swEtag);
+  assert.equal((await fetch(base + '/sw.js', { headers: { 'if-none-match': swEtag } })).status, 304);
   const swText = await rsw.text();
-  assert.doesNotMatch(swText, /__SW_VERSION__/);
+  assert.doesNotMatch(swText, /__SW_VERSION__|__SW_SHELL__/);
   assert.match(swText, /inazuma-shell-/);
   assert.match(swText, /SKIP_WAITING/);
+  const shellMatch = /const SHELL_URLS = (\[.*?\]);/.exec(swText);
+  assert.ok(shellMatch, 'SHELL_URLS debe generarse desde public/');
+  const shellUrls = JSON.parse(shellMatch[1]);
+  for (const needed of ['/offline.html', '/manifest.webmanifest', '/js/app.js', '/js/pwa.js', '/js/offline.js', '/js/escaner.js', '/js/lector.js', '/js/red.js', '/js/lector-worker.js', '/css/app.css', '/fonts/archivo.woff2']) {
+    assert.ok(shellUrls.includes(needed), `Falta ${needed} en SHELL_URLS`);
+  }
+  assert.ok(!shellUrls.includes('/sw.js'));
+  assert.ok(shellUrls.every((u) => !u.includes('?v=')), 'SHELL_URLS no debe incluir ?v=');
   assert.equal((await fetch(base + '/sw.js', { method: 'POST' })).status, 405);
+  // Estáticos sin ?v= llevan ETag + no-cache + 304; immutable solo con ?v= correcta
+  const rApp = await get('/js/app.js');
+  assert.equal(rApp.status, 200);
+  assert.equal(rApp.headers.get('cache-control'), 'no-cache');
+  const appEtag = rApp.headers.get('etag');
+  assert.ok(appEtag && /^"[0-9a-f]{8}"$/.test(appEtag));
+  assert.equal((await fetch(base + '/js/app.js', { headers: { 'if-none-match': appEtag } })).status, 304);
+  const appHash = appEtag.slice(1, -1);
+  const rWrongV = await get('/js/app.js?v=incorrecta');
+  assert.equal(rWrongV.status, 200);
+  assert.equal(rWrongV.headers.get('cache-control'), 'no-cache');
+  const rGoodV = await get(`/js/app.js?v=${appHash}`);
+  assert.equal(rGoodV.status, 200);
+  assert.equal(rGoodV.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  const rFont = await get('/fonts/archivo.woff2');
+  assert.equal(rFont.status, 200);
+  assert.equal(rFont.headers.get('cache-control'), 'no-cache');
+  assert.ok(rFont.headers.get('etag'));
+  // /escanear ausente en esta rama devuelve 404 limpio en vez de 500
+  assert.equal((await get('/escanear')).status, 404);
   // Página sin conexión con CSP estricta y sin scripts inline
   const roff = await get('/offline.html');
   assert.equal(roff.status, 200);
@@ -464,12 +495,15 @@ test('PWA: manifest, iconos PNG 192/512/maskable, sw.js versionado y offline.htm
   const offHtml = await roff.text();
   assert.doesNotMatch(offHtml, /<script(?![^>]*\bsrc=)/i);
   assert.match(offHtml, /\/js\/offline\.js/);
-  // La portada enlaza manifest y pwa.js sin scripts inline
+  // La portada enlaza manifest y carga /js/app.js y /js/pwa.js SIN ?v=, CSS con ?v= correcta
   const homeHtml = await (await get('/')).text();
   assert.match(homeHtml, /rel="manifest" href="\/manifest\.webmanifest"/);
-  assert.match(homeHtml, /\/js\/pwa\.js/);
+  assert.match(homeHtml, /<script src="\/js\/app\.js" type="module"><\/script>/);
+  assert.match(homeHtml, /<script src="\/js\/pwa\.js" type="module"><\/script>/);
+  assert.doesNotMatch(homeHtml, /\/js\/app\.js\?v=/);
+  assert.match(homeHtml, /\/css\/app\.css\?v=[0-9a-f]{8}/);
   assert.doesNotMatch(homeHtml, /<script(?![^>]*\bsrc=)/i);
-  // Recarga en modo dev de archivos estáticos al cambiar en disco (usando SW_VERSION / mtime)
+  // Recarga en modo dev de archivos estáticos al cambiar en disco (usando SW_VERSION)
   process.env.SW_VERSION = 'test-v2';
   try {
     const sw2 = await (await get('/sw.js')).text();
