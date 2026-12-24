@@ -1,4 +1,6 @@
 import http from 'node:http';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +9,7 @@ import path from 'node:path';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inazumatracker-'));
 process.env.DB_PATH = path.join(dir, 't.db');
-const { server, resetLimits } = await import('../server.js');
+const { server, resetLimits, hitsSize, MAX_HITS } = await import('../server.js');
 const { db } = await import('../lib/db.js');
 const D = await import('../lib/data.js');
 const { chart, csv } = await import('../lib/views.js');
@@ -51,8 +53,10 @@ test('cuenta: alta, guardado, cambio parcial, fusión, CSV y privacidad', async 
   assert.match(await (await get('/cartas?tengo=repe', ck)).text(), />1 carta</);
   for (const bad of [{ card: 'x', qty: 1 }, { card: '1-1-001', qty: -1 }, { card: '1-1-001', qty: 1.5 }, { card: '1-1-001', qty: 1, paid: 'x' }]) assert.equal((await api('/api/coleccion', bad, ck)).status, 400);
   await api('/api/coleccion', { card: '1-1-002', qty: 0 }, ck); assert.equal((await (await get('/api/coleccion', ck)).json()).items.length, 1);
-  assert.equal((await form('/cuenta/borrar', { confirmar: 'otro' }, { cookie: ck })).status, 422);
-  assert.equal((await form('/cuenta/borrar', { confirmar: 'Endou' }, { cookie: ck })).status, 303); assert.equal((await get('/api/coleccion', ck)).status, 401);
+  assert.equal((await form('/cuenta/borrar', { confirmar: 'otro', clave: 'contrasena-larga' }, { cookie: ck })).status, 422);
+  assert.equal((await form('/cuenta/borrar', { confirmar: 'Endou', clave: 'incorrecta' }, { cookie: ck })).status, 422);
+  assert.equal((await form('/cuenta/borrar', { confirmar: 'Endou' }, { cookie: ck })).status, 422);
+  assert.equal((await form('/cuenta/borrar', { confirmar: 'Endou', clave: 'contrasena-larga' }, { cookie: ck })).status, 303); assert.equal((await get('/api/coleccion', ck)).status, 401);
   assert.equal(db.prepare('SELECT count(*) n FROM items').get().n, 0);
 });
 test('no se aceptan cambios desde otra web ni sin sesión', async () => {
@@ -177,4 +181,144 @@ test('JSON null, no objeto, tipos incorrectos y qty:"" dan 400 sin modificar nad
   assert.equal((await api('/parcial/coleccion', { items: 'no-array' }, ck)).status, 400);
   const { items } = await (await get('/api/coleccion', ck)).json();
   assert.deepEqual({ ...items[0] }, { card: '1-1-001', qty: 2, cond: 'NM', paid: 300, note: 'ok' });
+});
+test('CSRF exige Host, Origin válido y mismo esquema; HSTS solo en producción', async () => {
+  resetLimits();
+  const ck = await signup('CsrfUser');
+  const { port } = server.address();
+  // HTTP localhost y Wi-Fi funcionan en dev
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck, base)).status, 200);
+  const wifiRes = await new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/api/coleccion', method: 'POST', headers: { host: '192.168.1.50:4311', origin: 'http://192.168.1.50:4311', 'content-type': 'application/json', cookie: ck } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    req.on('error', reject); req.end(JSON.stringify({ card: '1-1-001', qty: 1 }));
+  });
+  assert.equal(wifiRes, 200);
+  // Esquema distinto, Origin null o inválido -> 403
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck, `https://127.0.0.1:${port}`)).status, 403);
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck, 'null')).status, 403);
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck, `${base}/extra`)).status, 403);
+  // Sin cabecera Host (HTTP/1.0 crudo con Origin inválido, antes saltaba CSRF por undefined === undefined) -> 403
+  const noHost = await new Promise((resolve, reject) => {
+    const s = net.connect(port, '127.0.0.1', () => s.end('POST /salir HTTP/1.0\r\nOrigin: no-es-url\r\nContent-Length: 0\r\n\r\n'));
+    let raw = ''; s.on('data', (d) => { raw += d; }); s.on('end', () => resolve(Number(raw.split(' ')[1]))); s.on('error', reject);
+  });
+  assert.equal(noHost, 403);
+  // Detrás de proxy HTTPS con TRUST_PROXY=1
+  process.env.TRUST_PROXY = '1';
+  try {
+    const proxyOk = await new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port, path: '/api/coleccion', method: 'POST', headers: { host: 'inazuma.example', origin: 'https://inazuma.example', 'x-forwarded-proto': 'https', 'content-type': 'application/json', cookie: ck } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+      req.on('error', reject); req.end(JSON.stringify({ card: '1-1-001', qty: 1 }));
+    });
+    assert.equal(proxyOk, 200);
+    const proxyHttpBad = await new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port, path: '/api/coleccion', method: 'POST', headers: { host: 'inazuma.example', origin: 'http://inazuma.example', 'x-forwarded-proto': 'https', 'content-type': 'application/json', cookie: ck } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+      req.on('error', reject); req.end(JSON.stringify({ card: '1-1-001', qty: 1 }));
+    });
+    assert.equal(proxyHttpBad, 403);
+  } finally { delete process.env.TRUST_PROXY; }
+  // HSTS solo en producción
+  assert.equal((await get('/')).headers.get('strict-transport-security'), null);
+  process.env.NODE_ENV = 'production';
+  try {
+    assert.match((await get('/')).headers.get('strict-transport-security') ?? '', /max-age=/);
+    assert.match((await get('/icon.svg')).headers.get('strict-transport-security') ?? '', /max-age=/);
+  } finally { delete process.env.NODE_ENV; }
+});
+test('límite de intentos por IP+nombre, TRUST_PROXY=1, mapa acotado y /parcial/*', async () => {
+  resetLimits();
+  await signup('LimiteUser');
+  const postLogin = (ip, clave) => fetch(base + '/entrar', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: base, ...(ip ? { 'x-forwarded-for': ip } : {}) }, body: new URLSearchParams({ nombre: 'LimiteUser', clave }) });
+  // Sin TRUST_PROXY=1, X-Forwarded-For se ignora
+  for (let i = 0; i < 8; i++) assert.equal((await postLogin(`10.0.0.${i}`, 'mal')).status, 401);
+  assert.equal((await postLogin('10.0.0.99', 'contrasena-larga')).status, 429);
+  // Con TRUST_PROXY=1, 8 fallos de una IP no bloquean a otra IP
+  resetLimits();
+  process.env.TRUST_PROXY = '1';
+  try {
+    for (let i = 0; i < 8; i++) assert.equal((await postLogin('203.0.113.1', 'mal')).status, 401);
+    assert.equal((await postLogin('203.0.113.1', 'contrasena-larga')).status, 429);
+    assert.equal((await postLogin('203.0.113.2', 'contrasena-larga')).status, 303);
+    // Tope global más alto por nombre (40 intentos repartidos en varias IPs)
+    resetLimits();
+    for (let ip = 1; ip <= 5; ip++) {
+      for (let k = 0; k < 8; k++) assert.equal((await postLogin(`198.51.100.${ip}`, 'mal')).status, 401);
+    }
+    assert.equal((await postLogin('198.51.100.99', 'contrasena-larga')).status, 429);
+  } finally { delete process.env.TRUST_PROXY; }
+  // /parcial/* limitado
+  resetLimits();
+  for (let i = 0; i < 60; i++) assert.equal((await api('/parcial/resumen', { items: [] })).status, 200);
+  assert.equal((await api('/parcial/resumen', { items: [] })).status, 429);
+  assert.ok(hitsSize() <= MAX_HITS);
+  resetLimits();
+});
+test('sesiones: entrar revoca cookie previa y cerrar todas las sesiones', async () => {
+  resetLimits();
+  const ck1 = await signup('SesUser');
+  const r2 = await form('/entrar', { nombre: 'SesUser', clave: 'contrasena-larga' });
+  assert.equal(r2.status, 303);
+  const ck2 = r2.headers.get('set-cookie').split(';')[0];
+  // Re-entrar enviando ck1 revoca ck1 pero mantiene ck2
+  const r3 = await form('/entrar', { nombre: 'SesUser', clave: 'contrasena-larga' }, { cookie: ck1 });
+  assert.equal(r3.status, 303);
+  const ck3 = r3.headers.get('set-cookie').split(';')[0];
+  assert.equal((await get('/api/coleccion', ck1)).status, 401);
+  assert.equal((await get('/api/coleccion', ck2)).status, 200);
+  assert.equal((await get('/api/coleccion', ck3)).status, 200);
+  // Cerrar todas las sesiones revoca ck2 y ck3
+  assert.equal((await form('/cuenta/salir-todas', {}, { cookie: ck3 })).status, 303);
+  assert.equal((await get('/api/coleccion', ck2)).status, 401);
+  assert.equal((await get('/api/coleccion', ck3)).status, 401);
+});
+test('SQLite: busy_timeout, índice items(user_id, updated) y cierre limpio', async () => {
+  const bt = db.prepare('PRAGMA busy_timeout').get();
+  assert.ok(bt.timeout >= 5000);
+  const idxs = db.prepare('PRAGMA index_list(items)').all();
+  assert.ok(idxs.some((i) => i.name === 'items_user_updated'));
+  const cols = db.prepare('PRAGMA index_info(items_user_updated)').all().map((c) => c.name);
+  assert.deepEqual(cols, ['user_id', 'updated']);
+  // Arranque y cierre limpio en proceso hijo con DB temporal
+  const subDir = fs.mkdtempSync(path.join(os.tmpdir(), 'inazuma-sig-'));
+  try {
+    const child = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js')], {
+      env: { ...process.env, PORT: '0', DB_PATH: path.join(subDir, 'sig.db') },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    await new Promise((resolve, reject) => {
+      child.stdout.on('data', (d) => { if (String(d).includes('InazumaTracker')) resolve(); });
+      child.once('error', reject);
+      child.once('exit', (c) => reject(new Error(`Salió antes: ${c}`)));
+    });
+    child.kill('SIGTERM');
+    const code = await new Promise((resolve) => child.once('exit', (c, sig) => resolve(c ?? sig)));
+    assert.ok(code === 0 || code === 'SIGTERM');
+  } finally { fs.rmSync(subDir, { recursive: true, force: true }); }
+});
+test('estáticos: solo GET/HEAD, HEAD sin cuerpo, gzip y tablas sin prototipo', async () => {
+  assert.equal((await fetch(base + '/icon.svg', { method: 'POST' })).status, 405);
+  assert.equal((await fetch(base + '/icon.svg', { method: 'DELETE' })).status, 405);
+  const { port } = server.address();
+  const head = await new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/css/app.css', method: 'HEAD', headers: { 'accept-encoding': 'gzip' } }, (res) => {
+      let bytes = 0; res.on('data', (d) => { bytes += d.length; });
+      res.on('end', () => resolve({ status: res.statusCode, bytes, ce: res.headers['content-encoding'], cl: Number(res.headers['content-length']) }));
+    });
+    req.on('error', reject); req.end();
+  });
+  assert.equal(head.status, 200); assert.equal(head.bytes, 0); assert.equal(head.ce, 'gzip'); assert.ok(head.cl > 0);
+  // Prototipos en rutas y filtros
+  assert.equal((await get('/toString')).status, 404);
+  assert.equal((await get('/constructor')).status, 404);
+  assert.equal((await get('/cartas?orden=constructor&tengo=toString&serie=__proto__')).status, 200);
+  // Ordenación por nombre con Collator
+  const byName = D.search(new URLSearchParams('orden=nombre')).found;
+  assert.equal(byName.length, D.cards.length);
+  // Lazy items: /metodo con sesión no incrusta data-mine
+  resetLimits();
+  const ck = await signup('PerfUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 2 }, ck)).status, 200);
+  const metHtml = await (await get('/metodo', ck)).text();
+  assert.match(metHtml, /data-user="PerfUser"/);
+  assert.doesNotMatch(metHtml, /data-mine=/);
 });

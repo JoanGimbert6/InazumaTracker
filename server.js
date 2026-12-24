@@ -8,32 +8,105 @@ import * as db from './lib/db.js';
 import * as V from './lib/views.js';
 
 const PORT = Number(process.env.PORT || 4311);
-const PROD = process.env.NODE_ENV === 'production';
+const isProd = () => process.env.NODE_ENV === 'production';
+const trustProxy = () => process.env.TRUST_PROXY === '1';
 const PUB = path.join(import.meta.dirname, 'public');
-const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json; charset=utf-8' };
+const MIME = Object.assign(Object.create(null), {
+  '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png',
+  '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8',
+});
+const COMPRESSIBLE = /css|javascript|svg|json|manifest|text|html/;
 const files = new Map();
+function loadStatic(entry) {
+  if (!entry.raw || !isProd()) {
+    const st = fs.statSync(entry.path);
+    if (!entry.raw || st.mtimeMs !== entry.mtimeMs || st.size !== entry.size) {
+      entry.raw = fs.readFileSync(entry.path);
+      entry.gz = COMPRESSIBLE.test(entry.type) ? gzipSync(entry.raw, { level: 6 }) : null;
+      entry.hash = createHash('sha1').update(entry.raw).digest('hex').slice(0, 8);
+      entry.mtimeMs = st.mtimeMs;
+      entry.size = st.size;
+    }
+  }
+  return entry;
+}
 (function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
-    if (e.isDirectory()) walk(p); else files.set('/' + path.relative(PUB, p).replaceAll('\\', '/'), p);
+    if (e.isDirectory()) walk(p);
+    else {
+      const url = '/' + path.relative(PUB, p).replaceAll('\\', '/');
+      const entry = { path: p, type: MIME[path.extname(p)] ?? 'application/octet-stream', raw: null, gz: null, hash: '', mtimeMs: 0, size: 0 };
+      loadStatic(entry);
+      files.set(url, entry);
+    }
   }
 })(PUB);
-V.setAssets((u) => `${u}?v=${createHash('sha1').update(fs.readFileSync(files.get(u))).digest('hex').slice(0, 8)}`);
+V.setAssets((u) => { const e = files.get(u); return e ? `${u}?v=${loadStatic(e).hash}` : u; });
 
 const SEC = {
   'content-security-policy': "default-src 'none'; img-src 'self' data: blob: https://static.wikia.nocookie.net; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; manifest-src 'self'; worker-src 'self'; media-src 'self' blob:",
   'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(self), microphone=(), geolocation=()',
 };
+const secHeaders = () => (isProd() ? { ...SEC, 'strict-transport-security': 'max-age=31536000' } : SEC);
 class Bad extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
+export const MAX_HITS = 10_000;
 const hits = new Map();
 function limit(key, max, ms) {
   const now = Date.now(); const h = hits.get(key);
-  if (!h || h.until < now) { hits.set(key, { n: 1, until: now + ms }); return; }
+  if (!h || h.until < now) {
+    if (!h && hits.size >= MAX_HITS) {
+      for (const [k, v] of hits) if (v.until < now) hits.delete(k);
+      while (hits.size >= MAX_HITS) hits.delete(hits.keys().next().value);
+    }
+    hits.set(key, { n: 1, until: now + ms });
+    return;
+  }
   if (++h.n > max) throw new Bad(429, 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.');
 }
 export const resetLimits = () => hits.clear();
+export const hitsSize = () => hits.size;
 setInterval(() => { const n = Date.now(); for (const [k, h] of hits) if (h.until < n) hits.delete(k); }, 60000).unref();
+
+function clientIp(req) {
+  if (trustProxy()) {
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+      const ip = xff.split(',').at(-1).trim();
+      if (ip) return ip;
+    }
+  }
+  return req.socket.remoteAddress ?? 'unknown';
+}
+function reqProto(req) {
+  if (req.socket?.encrypted) return 'https:';
+  if (trustProxy()) {
+    const xf = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim().toLowerCase();
+    if (xf === 'https' || xf === 'http') return `${xf}:`;
+  }
+  if (isProd()) return 'https:';
+  return 'http:';
+}
+function checkCsrf(req) {
+  const host = req.headers.host;
+  if (!host || /[\s/@\\]/.test(host)) throw new Bad(403, 'Petición de otro sitio.');
+  const expected = URL.parse(`${reqProto(req)}//${host}`);
+  const origin = req.headers.origin ? URL.parse(req.headers.origin) : null;
+  if (!expected || !origin || origin.origin === 'null' || (origin.protocol !== 'http:' && origin.protocol !== 'https:')
+    || origin.pathname !== '/' || origin.search || origin.hash || origin.username || origin.password
+    || origin.origin !== expected.origin) {
+    throw new Bad(403, 'Petición de otro sitio.');
+  }
+}
+function loadMine(c) {
+  if (c.items) return c;
+  c.items = c.user ? db.itemsOf(c.user.id) : [];
+  c.mine = new Map(c.items.map((i) => [i.card, i.qty]));
+  return c;
+}
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const str = (v) => {
@@ -89,16 +162,17 @@ function cleanItems(l) {
 }
 const MAX_COLLECTION_BODY = 2 * 1024 * 1024;
 
-const get = {
-  '/': (c) => V.home(c),
+const get = Object.assign(Object.create(null), {
+  '/': (c) => V.home(loadMine(c)),
   '/cartas': (c) => {
+    loadMine(c);
     const r = D.search(c.q, c.mine); const page = Math.max(1, Math.min(200, Number(c.q.get('p')) || 1));
     return c.q.get('parcial') ? V.results(c, r, page) : V.catalog(c, r, page);
   },
-  '/sets': (c) => V.setsPage(c),
-  '/coleccion': (c) => V.collection(c),
+  '/sets': (c) => V.setsPage(loadMine(c)),
+  '/coleccion': (c) => V.collection(loadMine(c)),
   '/escanear': (c) => V.scanner(c),
-  '/api/cartas.json': (c) => { c.res.setHeader('etag', D.etiqueta); if (c.req.headers['if-none-match'] === D.etiqueta) { c.res.writeHead(304, SEC); return c.res.end(); } return send(c, 200, D.escaneables, 'application/json; charset=utf-8'); },
+  '/api/cartas.json': (c) => { c.res.setHeader('etag', D.etiqueta); if (c.req.headers['if-none-match'] === D.etiqueta) { c.res.writeHead(304, secHeaders()); return c.res.end(); } return send(c, 200, D.escaneables, 'application/json; charset=utf-8'); },
   '/metodo': (c) => V.method(c),
   '/entrar': (c) => (c.user ? redirect(c, '/coleccion') : V.login(c, {})),
   '/registro': (c) => (c.user ? redirect(c, '/coleccion') : V.register(c, {})),
@@ -110,16 +184,18 @@ const get = {
   },
   '/api/coleccion': (c) => json(c, { items: db.itemsOf(need(c).id) }),
   '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /*parcial=\n', 'text/plain; charset=utf-8'),
-};
+});
 const need = (c) => { if (!c.user) throw new Bad(401, 'Entra en tu cuenta para guardar esto.'); return c.user; };
 const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
 
-const post = {
+const post = Object.assign(Object.create(null), {
   '/entrar': async (c) => {
     const b = await body(c.req, 5000); const name = str(b.nombre).trim(); const pass = str(b.clave).slice(0, 200);
-    limit(`l:${c.ip}`, 20, 6e5); limit(`l:${name.toLowerCase()}`, 8, 6e5);
+    const key = db.nameKey(name);
+    limit(`l:ip:${c.ip}`, 20, 6e5); limit(`l:pair:${c.ip}:${key}`, 8, 6e5); limit(`l:user:${key}`, 40, 6e5);
     const u = await db.checkLogin(name, pass);
     if (!u) return V.login(c, { name, error: 'El nombre o la contraseña no coinciden.' }, 401);
+    if (c.token) db.closeSession(c.token);
     cookie(c, db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
   },
   '/registro': async (c) => {
@@ -131,21 +207,26 @@ const post = {
     if (Object.keys(err).length) return V.register(c, { name, err }, 422);
     const u = await db.createUser(name, pass);
     if (!u) return V.register(c, { name, err: { nombre: 'Ese nombre ya está cogido. Prueba con otro.' } }, 422);
+    if (c.token) db.closeSession(c.token);
     cookie(c, db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
   },
   '/salir': (c) => { db.closeSession(c.token); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
+  '/cuenta/salir-todas': (c) => { db.closeAllSessions(need(c).id); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
   '/cuenta/publica': async (c) => { const b = await body(c.req, 1000); db.setPublic(need(c).id, str(b.publica) === '1'); return redirect(c, '/cuenta'); },
   '/cuenta/borrar': async (c) => {
-    const u = need(c); const b = await body(c.req, 1000);
-    if (str(b.confirmar).trim().toLowerCase() !== u.name.toLowerCase()) return V.account(c, { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
+    const u = need(c); const b = await body(c.req, 2000);
+    limit(`d:${c.ip}:${u.id}`, 8, 6e5);
+    if (db.nameKey(str(b.confirmar).trim()) !== db.nameKey(u.name)) return V.account(c, { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
+    if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return V.account(c, { error: 'La contraseña no coincide.' }, 422);
     db.deleteUser(u.id); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
   },
   '/parcial/cartas': async (c) => {
+    limit(`p:${c.ip}`, 60, 6e4);
     const { valid: i } = cleanItems((await body(c.req)).items); c.mine = new Map(i.map((x) => [x.card, x.qty]));
     return V.results(c, D.search(c.q, c.mine), Math.max(1, Number(c.q.get('p')) || 1));
   },
-  '/parcial/resumen': async (c) => send(c, 200, V.mini(D.summary(cleanItems((await body(c.req)).items).valid))),
-  '/parcial/coleccion': async (c) => { const b = await body(c.req, MAX_COLLECTION_BODY); return send(c, 200, V.collectionBody(c, D.summary(cleanItems(b.items).valid))); },
+  '/parcial/resumen': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return send(c, 200, V.mini(D.summary(cleanItems((await body(c.req)).items).valid))); },
+  '/parcial/coleccion': async (c) => { limit(`p:${c.ip}`, 60, 6e4); const b = await body(c.req, MAX_COLLECTION_BODY); return send(c, 200, V.collectionBody(c, D.summary(cleanItems(b.items).valid))); },
   '/api/coleccion': async (c) => {
     const u = need(c); const b = await body(c.req, 5000);
     if (typeof b.card !== 'string' || !D.cardById.has(b.card)) throw new Bad(400, 'Esa carta no existe.');
@@ -163,7 +244,7 @@ const post = {
   '/api/precio': async (c) => {
     const u = need(c); const b = await body(c.req, 5000); const card = D.cardById.get(str(b.card)); if (!card) throw new Bad(400, 'Esa carta no existe.');
     const precio = str(b.precio), tipo = str(b.tipo), sitio = str(b.sitio), fecha = str(b.fecha), enlace = str(b.enlace);
-    const back = (error) => V.card(c, card, { error, form: { precio, tipo, sitio, fecha, enlace } }, 422);
+    const back = (error) => V.card(loadMine(c), card, { error, form: { precio, tipo, sitio, fecha, enlace } }, 422);
     const cents = Math.round(Number(precio.replace(',', '.')) * 100);
     if (!Number.isFinite(cents) || cents < 1 || cents > 1e7) return back('Escribe el precio en euros, por ejemplo 12,50.');
     if (!['venta', 'oferta'].includes(tipo)) return back('Elige si se vendió o si seguía en venta.');
@@ -180,47 +261,57 @@ const post = {
     return redirect(c, `/carta/${card.id}#precios`);
   },
   '/api/precio/borrar': async (c) => { const u = need(c); const b = await body(c.req, 1000); db.deleteReport(Number(str(b.id)) || 0, u.id); const k = D.cardById.get(str(b.card)); return redirect(c, k ? `/carta/${k.id}#precios` : '/'); },
-};
+});
 
 function send(c, code, text, type = 'text/html; charset=utf-8') {
-  const h = { ...SEC, 'content-type': type, 'cache-control': 'private, no-cache', vary: 'accept-encoding, cookie' };
+  const h = { ...secHeaders(), 'content-type': type, 'cache-control': 'private, no-cache', vary: 'accept-encoding, cookie' };
   let b = Buffer.from(text);
   if (b.length > 1200 && /\bgzip\b/.test(c.req.headers['accept-encoding'] ?? '')) { b = gzipSync(b, { level: 5 }); h['content-encoding'] = 'gzip'; }
+  h['content-length'] = b.length;
   c.res.writeHead(code, h); c.res.end(c.req.method === 'HEAD' ? undefined : b);
 }
 const json = (c, o, code = 200) => send(c, code, JSON.stringify(o), 'application/json; charset=utf-8');
-const redirect = (c, to) => { c.res.writeHead(303, { ...SEC, location: to, 'cache-control': 'no-store' }); c.res.end(); };
-const cookie = (c, { token, maxAge }) => c.res.setHeader('set-cookie', `s=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${PROD ? '; Secure' : ''}`);
+const redirect = (c, to) => { c.res.writeHead(303, { ...secHeaders(), location: to, 'cache-control': 'no-store' }); c.res.end(); };
+const cookie = (c, { token, maxAge }) => c.res.setHeader('set-cookie', `s=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isProd() ? '; Secure' : ''}`);
 V.wire(send, db);
 
-function serveFile(c, p) {
-  const b = fs.readFileSync(p); const type = MIME[path.extname(p)] ?? 'application/octet-stream';
-  const h = { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': c.url.searchParams.has('v') || p.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding' };
-  if (/css|javascript|svg/.test(type) && /\bgzip\b/.test(c.req.headers['accept-encoding'] ?? '')) { h['content-encoding'] = 'gzip'; c.res.writeHead(200, h); return c.res.end(gzipSync(b)); }
-  c.res.writeHead(200, h); c.res.end(b);
+function serveFile(c, entry) {
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+    c.res.setHeader('allow', 'GET, HEAD');
+    throw new Bad(405, 'Método no permitido.');
+  }
+  const e = loadStatic(entry);
+  const useGz = Boolean(e.gz) && /\bgzip\b/.test(c.req.headers['accept-encoding'] ?? '');
+  const payload = useGz ? e.gz : e.raw;
+  const h = {
+    'content-type': e.type, 'content-length': payload.length, 'x-content-type-options': 'nosniff',
+    'cache-control': c.url.searchParams.has('v') || e.path.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    vary: 'accept-encoding',
+  };
+  if (isProd()) h['strict-transport-security'] = 'max-age=31536000';
+  if (useGz) h['content-encoding'] = 'gzip';
+  c.res.writeHead(200, h);
+  c.res.end(c.req.method === 'HEAD' ? undefined : payload);
 }
 
 export const server = http.createServer(async (req, res) => {
-  const c = { req, res, ip: req.socket.remoteAddress };
+  const c = { req, res, ip: clientIp(req) };
   try {
     c.url = new URL(req.url, 'http://x'); c.q = c.url.searchParams;
     const p = decodeURIComponent(c.url.pathname);
     if (files.has(p)) return serveFile(c, files.get(p));
     c.token = /(?:^|;\s*)s=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
     c.user = db.sessionUser(c.token);
-    c.items = c.user ? db.itemsOf(c.user.id) : [];
-    c.mine = new Map(c.items.map((i) => [i.card, i.qty]));
     if (req.method === 'POST') {
-      const o = req.headers.origin; // sin Origin propio no se acepta ningún cambio (CSRF)
-      if (!o || URL.parse(o)?.host !== req.headers.host) throw new Bad(403, 'Petición de otro sitio.');
+      checkCsrf(req);
       if (!post[p]) throw new Bad(404, 'No existe.');
       return await post[p](c);
     }
     if (!['GET', 'HEAD'].includes(req.method)) throw new Bad(405, 'Método no permitido.');
     if (get[p]) return await get[p](c);
     let m;
-    if ((m = /^\/carta\/([\w-]+)$/.exec(p)) && D.cardById.has(m[1])) return V.card(c, D.cardById.get(m[1]), {});
-    if ((m = /^\/set\/([\w-]+)$/.exec(p)) && D.setByCode.has(m[1])) return V.set(c, D.setByCode.get(m[1]));
+    if ((m = /^\/carta\/([\w-]+)$/.exec(p)) && D.cardById.has(m[1])) return V.card(loadMine(c), D.cardById.get(m[1]), {});
+    if ((m = /^\/set\/([\w-]+)$/.exec(p)) && D.setByCode.has(m[1])) return V.set(loadMine(c), D.setByCode.get(m[1]));
     if ((m = /^\/u\/([^/]+)$/.exec(p))) { const u = db.userByName(m[1]); if (u?.public) return V.profile(c, u, D.summary(db.itemsOf(u.id))); }
     throw new Bad(404, 'Esta página no existe.');
   } catch (e) {
@@ -229,9 +320,22 @@ export const server = http.createServer(async (req, res) => {
     const code = e instanceof Bad ? e.code : e instanceof URIError || e.code === 'ERR_INVALID_URL' ? 400 : 500;
     if (code === 500) console.error(e);
     const msg = code === 500 ? 'Algo ha fallado en el servidor. Vuelve a intentarlo.' : code === 400 && !(e instanceof Bad) ? 'Dirección no válida.' : e.message;
-    c.q ??= new URLSearchParams(); c.mine ??= new Map(); c.items ??= [];
+    c.q ??= new URLSearchParams(); c.mine ??= new Map();
     if (c.url?.pathname.startsWith('/api/')) return json(c, { error: msg }, code);
     V.error(c, code, msg);
   }
 });
-if (import.meta.main) server.listen(PORT, () => console.log(`InazumaTracker en http://localhost:${PORT}`));
+let closing = false;
+export function shutdown(code = 0) {
+  if (closing) return;
+  closing = true;
+  const timer = setTimeout(() => { server.closeAllConnections?.(); db.closeDb(); process.exit(code); }, 5000);
+  timer.unref();
+  server.close(() => { clearTimeout(timer); db.closeDb(); process.exit(code); });
+  server.closeIdleConnections?.();
+}
+if (import.meta.main) {
+  process.once('SIGINT', () => shutdown(0));
+  process.once('SIGTERM', () => shutdown(0));
+  server.listen(PORT, () => console.log(`InazumaTracker en http://localhost:${PORT}`));
+}
