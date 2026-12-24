@@ -12,6 +12,7 @@
 4. `data/vistos_eu.txt` y `data/lecturas/*.json` son lecturas manuales (formato antiguo o nuevo con tipo/edicion/seguridad/espejo_de).
 5. Un lote se reparte con escala unificada (sin suelo de 300 JPY), usando comunes europeas en lotes europeos y descartando
    lotes con objetos ajenos o relacion precio/suma absurda.
+   Los pesos y limites de ese reparto se guardan en `data/app/reparto.json` para que la app (lib/buzon.js) use los mismos.
 6. No modifica `data/app/cards.json`. Guarda cambios de divisa por fecha en `data/fx_rates.json` y admite `--offline`.
 Solo usa la libreria estandar.
 """
@@ -328,6 +329,24 @@ def build_monotonic_refs(pool: dict, jp_common: dict) -> dict:
     return refs
 
 
+def repartir_lote(eur: float, ids: list, pesos: dict, n: int | None, tipos: dict, resto: dict | None = None, copias: bool = False):
+    """Parte del precio de un lote que toca a cada carta reconocida, o None si el precio no encaja con las cartas.
+
+    `pesos` es el valor comparable de cada carta: un numero, o una clase de `tipos` si no hay ninguno suyo.
+    Las cartas sin reconocer cuentan como comunes. lib/buzon.js hace la misma cuenta y test/reparto_casos.json comprueba las dos.
+    """
+    w = {i: tipos[pesos[i]] if isinstance(pesos[i], str) else pesos[i] for i in ids}
+    n = max(n or len(ids), len(ids))
+    if copias:
+        total = sum(w.values()) * (n / len(ids))
+    else:
+        total = sum(w.values()) + sum(tipos[k] * q for k, q in (resto or {"comun": n - len(ids)}).items())
+    ratio = eur / total if total > 0 else 0
+    if total <= 0 or ratio < LOT_RATIO_MIN or ratio > LOT_RATIO_MAX:
+        return None
+    return {i: round(eur * w[i] / total, 2) for i in ids}
+
+
 def parse_lecturas_entries(j, default_seen=None):
     """Acepta tanto {"visto": ..., "lotes": [...]} como una lista JSON directa [...]."""
     if isinstance(j, list):
@@ -384,6 +403,13 @@ def build_prices(
         if u:
             key = (card_id, u)
             if key in seen_card_urls:
+                # El mismo anuncio leido otra vez: manda la venta y, si no, la lectura mas nueva
+                vendida = lambda x: x["k"] == "venta" or bool(x.get("vend"))
+                i, prev = next((i, x) for i, x in enumerate(obs[card_id]) if norm_url(x.get("url")) == u)
+                if (vendida(o), o.get("seen") or "") > (vendida(prev), prev.get("seen") or ""):
+                    obs[card_id][i] = o
+                    drop["lectura anterior"] += 1
+                    return True
                 drop["duplicado url"] += 1
                 return False
             seen_card_urls.add(key)
@@ -722,9 +748,8 @@ def build_prices(
             return "plateada"
         return "comun"
 
-    def alone(c, is_eu_lot: bool) -> float:
-        """Valor comparable de la carta para repartir un lote (misma escala, sin suelo de Mercari)."""
-        T = TIPO_EU if is_eu_lot else TIPO_JP
+    def alone(c) -> float | str:
+        """Valor comparable de la carta para repartir un lote (misma escala, sin suelo de Mercari), o su clase si no hay ninguno."""
         v = [o for o in obs.get(c["id"], []) if is_usable(o) and not o.get("suelo") and o["k"] != "lote"]
         s = [o for o in v if o["k"] == "venta"]
         if len(s) == 2:
@@ -739,8 +764,12 @@ def build_prices(
             return min(a)
         if r:
             return r["v"]
-        return T[clase(c)]
+        return clase(c)
 
+    REPARTO = {
+        "min": LOT_RATIO_MIN, "max": LOT_RATIO_MAX, "ajeno": AJENO.pattern, "danada": DMG.pattern,
+        "tipos": {"jp": TIPO_JP, "eu": TIPO_EU}, "pesos": {c["id"]: alone(c) for c in cards},
+    }
     used_lots = 0
     lot_card_ids = set()
     for l, o, ids, all_txt, ed in lots:
@@ -757,22 +786,14 @@ def build_prices(
         if any(is_wrong_edition(sets[byid[i]["set"]]["eu"], ed) for i in ids):
             drop["lote otra edición"] += 1
             continue
-        T = TIPO_EU if is_eu_lot else TIPO_JP
-        w = {i: alone(byid[i], is_eu_lot) for i in ids}
         n = max(l.get("n") or len(ids), len(ids))
-        rest = l.get("resto") or {"comun": n - len(ids)}
-        if l.get("copias"):
-            total = sum(w.values()) * (n / len(ids))
-        else:
-            total = sum(w.values()) + sum(T[k] * q for k, q in rest.items())
-        ratio = o["eur"] / total if total > 0 else 0
-        if total <= 0 or ratio < LOT_RATIO_MIN or ratio > LOT_RATIO_MAX:
+        partes = repartir_lote(o["eur"], ids, {i: alone(byid[i]) for i in ids}, n, TIPO_EU if is_eu_lot else TIPO_JP, l.get("resto"), bool(l.get("copias")))
+        if partes is None:
             drop["lote relación absurda"] += 1
             continue
         used_lots += 1
         for i in ids:
-            share = round(o["eur"] * w[i] / total, 2)
-            lote_obs = {**o, "k": "lote", "eur": share, "lote": [o["eur"], n], "vend": o["k"] == "venta"}
+            lote_obs = {**o, "k": "lote", "eur": partes[i], "lote": [o["eur"], n], "vend": o["k"] == "venta"}
             if add_obs(i, lote_obs):
                 lot_card_ids.add(i)
 
@@ -868,6 +889,7 @@ def build_prices(
     if write_outputs:
         dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
         atomic_write(OUT / "prices.json", dump(out))
+        atomic_write(OUT / "reparto.json", dump(REPARTO))
         atomic_write(OUT / "stats.json", json.dumps(stats, ensure_ascii=False, indent=1) + "\n")
         # Punto 7: NO se escribe cards.json
         h = D / "historial" if out_dir is None else (OUT / "historial")
