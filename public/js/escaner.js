@@ -48,7 +48,9 @@ const AJUSTES = [[1, 0, 0], [.95, 0, 0], [1.05, 0, 0], [1, 0, .02], [1, 0, -.02]
 const mueve = (m, [k, dx, dy]) => { const W = Math.min(m.w, m.h); return { x: m.x + m.w * (1 - k) / 2 + dx * W, y: m.y + m.h * (1 - k) / 2 + dy * W, w: m.w * k, h: m.h * k }; };
 
 /* ---------- cámara ---------- */
-let stream, vivo = false, votos = new Votos(), desde = 0, vuelta = 0, ajuste = 0, dejada = '', sin = 0;
+let stream, vivo = false, votos = new Votos(), desde = 0, vuelta = 0, dejada = '', vista = 0;
+// Se repite la postura que funciona; mientras no se lee nada, una mirada de cada dos va probando otras: [ajuste, giro]
+const PRUEBAS = [[0, 0], [1, 0], [2, 0], [0, 1], [3, 0], [4, 0], [0, -1], [5, 0], [6, 0]]; let postura = PRUEBAS[0], malas = 0;
 const pista = () => stream?.getVideoTracks()[0];
 async function abre() {
   if (!navigator.mediaDevices?.getUserMedia) return sinCamara('Aquí no se puede abrir la cámara en directo. Haz una foto.');
@@ -78,18 +80,20 @@ async function bucle() {
   while (vivo) {
     const t = performance.now();
     if (caja.dataset.estado === 'buscando' && video.videoWidth && !document.hidden) {
-      const m = marcoDe(video, video.videoWidth, video.videoHeight, true), de = vuelta % 5 === 3 ? 1 : vuelta % 5 === 4 ? -1 : 0, a = AJUSTES[ajuste % AJUSTES.length], mio = votos; vuelta++;
+      const m = marcoDe(video, video.videoWidth, video.videoHeight, true), fija = !malas || vuelta % 2 === 0, p = fija ? postura : PRUEBAS[(vuelta >> 1) % PRUEBAS.length], mio = votos; vuelta++;
       try {
-        const o = await identifica(video, mueve(m, a), de); if (!de && (!o.length || o[0].lp < -3)) ajuste++;
-        if (vivo && mio === votos && caja.dataset.estado === 'buscando') cuenta(o, de);
+        const o = await identifica(video, mueve(m, AJUSTES[p[0]]), p[1]); if (o[0]?.lp > -2) { postura = p; malas = 0; } else malas++;
+        if (vivo && mio === votos && caja.dataset.estado === 'buscando') cuenta(o);
       } catch (e) { if (!w) { sinCamara('El lector no funciona en este navegador. Busca la carta por su código.'); return; } console.warn(e); }
     }
     await new Promise((r) => setTimeout(r, Math.max(30, 180 - (performance.now() - t))));
   }
 }
-function cuenta(orden, girada) {
-  // La carta que se acaba de apuntar no vuelve a contar hasta que deja de verse
-  if (dejada) { if (orden[0]?.clave === dejada && orden[0].lp > -6) { sin = 0; votos = new Votos(); desde = performance.now(); return di('Apuntada. Pon la siguiente carta'); } if (!girada && ++sin > 3) { dejada = ''; empieza(); } }
+function cuenta(orden) {
+  if (dejada) { // la que se acaba de apuntar no vuelve a contar hasta que lleva un rato sin verse
+    const t = performance.now(); if (orden[0]?.clave === dejada) { vista = t; empieza(); return di('Pon la siguiente carta'); }
+    if (t - vista > 2500) { dejada = ''; empieza(); } else if (!orden.length) return;
+  }
   const o = votos.suma(orden); if (o) return encontrada(o.ids);
   const va = performance.now() - desde; if (va < 5000) return di(orden[0]?.lp > -6 ? 'La tengo casi. No la muevas' : 'Encaja la carta en el marco');
   di('Acércala un poco y evita los reflejos');
@@ -143,16 +147,16 @@ const grande = (c) => { const alt = `Carta ${c[4]}, ${codigo(c)}`; return hacer3
 const muestra = (e, ...h) => { estado(e); hoja.replaceChildren(...h); const t = $('h2', hoja); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } hoja.scrollIntoView({ block: 'nearest' }); };
 
 function encontrada(ids) {
-  if (ids.length > 1) return duda(ids, 'Esta carta tiene varias versiones. ¿Cuál es la tuya?', true);
+  if (ids.length > 1) return duda(ids, 'Esta carta tiene varias versiones. ¿Cuál es la tuya?');
   const c = cartas.get(ids[0]); navigator.vibrate?.(30);
   if ($('[data-directo]').checked && stream) { apunta(c); return sigue(); }
   di(`${c[4]}, ${codigo(c)}`); const t = qty(c[0]);
   muestra('hallada', el('div', { className: 'esc-hallada' }, grande(c), el('div', { className: 'esc-datos' }, el('h2', {}, el('a', { href: `/carta/${c[0]}`, textContent: c[4] })), el('p', { className: 'where', textContent: codigo(c) }), precio(c), el('p', { className: 'esc-tengo', textContent: t ? `Ya tienes ${t}` : 'Te falta' }))),
-    el('div', { className: 'esc-act' }, boton(t ? 'Añadir otra' : 'Añadir a mi colección', 'btn-bolt', () => { apunta(c); vuelve(); }), boton('No es esta', 'btn-quiet', () => { dejada = `${c[1]}|${c[2]}`; aMano(); })));
+    el('div', { className: 'esc-act' }, boton(t ? 'Añadir otra' : 'Añadir a mi colección', 'btn-bolt', () => { apunta(c); vuelve(); }), boton('No es esta', 'btn-quiet', () => { dejada = `${c[1]}|${c[2]}`; vista = performance.now(); aMano(); })));
 }
 const opciones = (ids, elige) => el('ul', { className: 'esc-op' }, ...ids.map((id) => { const c = cartas.get(id); return el('li', {}, el('button', { type: 'button', onclick: () => elige(id) }, el('span', { className: 'scan' }, imagen(c, 200)), el('b', { textContent: c[4] }), el('span', { textContent: codigo(c) }))); }));
-function duda(ids, titulo = '¿Es alguna de estas?', version = false) {
-  di(titulo); const elige = (id) => { if (version) { apunta(cartas.get(id)); vuelve(); } else { const k = cartas.get(id), v = [...cartas.values()].filter((c) => c[1] === k[1] && c[2] === k[2]).map((c) => c[0]); if (v.length > 1 && !v.every((x) => ids.includes(x))) duda(v, 'Esta carta tiene varias versiones. ¿Cuál es la tuya?', true); else encontrada([id]); } };
+function duda(ids, titulo = '¿Es alguna de estas?') {
+  di(titulo); const elige = (id) => { const k = cartas.get(id), v = [...cartas.values()].filter((c) => c[1] === k[1] && c[2] === k[2]).map((c) => c[0]); if (v.length > 1 && !v.every((x) => ids.includes(x))) duda(v, 'Esta carta tiene varias versiones. ¿Cuál es la tuya?'); else { apunta(cartas.get(id)); vuelve(); } };
   muestra('duda', el('h2', { textContent: titulo }), opciones([...new Set(ids)].slice(0, 8), elige), el('div', { className: 'esc-act' }, boton('Ninguna, buscar por código', 'btn-quiet', aMano), boton(stream ? 'Volver a escanear' : 'Volver', 'btn-quiet', vuelve)));
 }
 const plano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -173,7 +177,7 @@ function vuelve() { hoja.replaceChildren(); if (stream) { sigue(); return; } qui
 /* ---------- lo añadido en esta tanda ---------- */
 const tanda = new Map();
 function cambia(id, d) { const antes = qty(id), k = (tanda.get(id) ?? 0) + d; setQty(id, antes + d); if (k > 0) tanda.set(id, k); else tanda.delete(id); pintaTanda(); }
-function apunta(c) { cambia(c[0], 1); dejada = `${c[1]}|${c[2]}`; sin = 0; const t = qty(c[0]); say(`${c[4]}, ${codigo(c)}: añadida${t > 1 ? `, tienes ${t}` : ''}.`, () => cambia(c[0], -1)); }
+function apunta(c) { cambia(c[0], 1); dejada = `${c[1]}|${c[2]}`; vista = performance.now(); const t = qty(c[0]); say(`${c[4]}, ${codigo(c)}: añadida${t > 1 ? `, tienes ${t}` : ''}.`, () => cambia(c[0], -1)); }
 function pintaTanda() {
   const s = $('[data-sesion]'), l = [...tanda].reverse(), n2 = l.reduce((a, [, k]) => a + k, 0), v = l.reduce((a, [id, k]) => a + (cartas.get(id)[7] ?? 0) * k, 0); s.hidden = !l.length;
   $('[data-total]').textContent = `${n2 === 1 ? '1 carta' : `${n2} cartas`}, ${eur.format(v)}`;

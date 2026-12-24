@@ -27,10 +27,10 @@ def letras(txt, cap, rng, ancho=1, glifos=None):
     """máscara 0..1 con mayúsculas de cap píxeles y [(letra, x0, x1)]; el centro de la letra cae en el centro de la máscara"""
     sp = rng.uniform(-.03, .12) * cap; hueco = cap * rng.uniform(.28, .6); H = int(cap * 2) | 1; x = 3.; cajas = []
     if glifos:
-        m = np.zeros((H, int(cap * 1.4 * len(txt) + 20)), np.float32)
+        fino = rng.uniform(0, .45); m = np.zeros((H, int(cap * 1.4 * len(txt) + 20)), np.float32)
         for c in txt:
             if c == ' ': x += hueco; continue
-            g = rng.choice(glifos[c]); e = cap / 20; g = cv2.resize(g, (max(2, round(g.shape[1] * e)), max(2, round(g.shape[0] * e))), interpolation=cv2.INTER_AREA if e < 1 else cv2.INTER_CUBIC)
+            g = rng.choice(glifos[c]); e = cap / 20; g = np.clip((g - fino) * (1 + fino), 0, 1); g = cv2.resize(g, (max(2, round(g.shape[1] * e)), max(2, round(g.shape[0] * e))), interpolation=cv2.INTER_AREA if e < 1 else cv2.INTER_CUBIC)
             y = (H - g.shape[0]) // 2; X = round(x); q = m[max(0, y):y + g.shape[0], X:X + g.shape[1]]; np.maximum(q, g[max(0, -y):, :q.shape[1]][:q.shape[0]], out=q); cajas.append((c, X, X + g.shape[1])); x += g.shape[1] + sp + cap * .05
         return np.clip(m[:, :int(x) + 3], 0, 1), cajas
     f, est = fuente(rng); est *= ancho; K = 48 / 64; caja = f.getbbox('0E'); alto = caja[3] - caja[1]; e = cap / alto; px = [(c, f.getlength(c)) for c in txt]
@@ -86,11 +86,11 @@ def cabe(t, lib, rng):  # cambia las letras que no hay en lib
 # ---- tiras inventadas ----
 def inventada(rng, glifos=None):
     """-> tira RGB float, familia, líneas [(cajas, y, pendiente)]"""
-    fam = rng.choices(['clasica', 'go', 'goc', 'playca'], [5.5, 3, .5, 1.6])[0]; glifos = glifos and glifos.get('clasica' if fam == 'goc' else fam); haz = lambda t: cabe(t, glifos, rng) if glifos else t; H, W = 110, 598; im = np.ones((H, W, 3), np.float32) * color(rng); yy, xx = np.mgrid[:H, :W]
+    fam = rng.choices(['clasica', 'go', 'goc', 'playca'], [4.5, 4, .5, 1.5])[0]; glifos = glifos and glifos.get('playca' if fam == 'playca' else 'clasica'); haz = lambda t: cabe(t, glifos, rng) if glifos else t; H, W = 110, 598; im = np.ones((H, W, 3), np.float32) * color(rng); yy, xx = np.mgrid[:H, :W]
     for _ in range(rng.randrange(0, 4)): im[(xx - W * rng.random()) * rng.uniform(-1, 1) + (yy - H * rng.random()) * rng.uniform(-1, 1) > rng.uniform(0, 60)] = color(rng)
     if rng.random() < .2: im += cv2.GaussianBlur(RUIDO[rng.randrange(500):, rng.randrange(800):][:H, :W] * 255, (0, 0), rng.uniform(2, 9)) * rng.uniform(.3, 2)
     im = np.clip(im, 0, 255); oscuro = rng.random() < (.2 if fam != 'playca' else 0); V = rng.uniform(.45, 1)
-    im = 255 - (255 - im) * rng.uniform(.1, .5) if oscuro else im * V; tinta = np.full(3, rng.uniform(0, 70) if oscuro else rng.uniform(190, 255), np.float32); al = rng.uniform(.7, 1); L = []
+    im = 255 - (255 - im) * rng.uniform(.1, .5) if oscuro else im * V; tinta = np.full(3, rng.uniform(0, 70) if oscuro else rng.uniform(190, 255), np.float32); al = rng.uniform(.4 if fam == 'go' else .65, 1); L = []
     def pon(m, cj, x, y, **k): pinta(im, m, x, y, tinta, al, **k); L.append(([(c, x + a, x + b) for c, a, b in cj], y))
     if fam in ('clasica', 'goc'):
         t = haz(texto(rng, fam)); y = rng.uniform(38, 80); cap = rng.uniform(12.5, 16); b = y + rng.uniform(13, 24)
@@ -197,9 +197,9 @@ def lote(a):
     semilla, n, p = a; rng = random.Random(semilla); cv2.setNumThreads(1); prepara(p); X, A, T, G = [], [], [], []
     while len(T) < n:
         q = rng.random(); g = rng.randrange(3); fam = None
-        if q < .45: g = -1; im, fam, L = inventada(rng); land = fam == 'clasicaH'
+        if q < .3: g = -1; im, fam, L = inventada(rng); land = fam == 'clasicaH'
         elif q < .55: im, fam, L = inventada(rng, GL[g]); land = fam == 'clasicaH'
-        else: r = rng.choice(REAL[g]); im, fam, L = real(rng, r[:3], GL[g].get(r[1])); land = r[3]
+        else: r = rng.choices(REAL[g], [6 if x[1] == 'go' else 1 for x in REAL[g]])[0]; im, fam, L = real(rng, r[:3], GL[g].get('playca' if r[1] == 'playca' else 'clasica')); land = r[3]
         im = im.astype(np.float32)
         for _ in range(3):  # tres fotos de cada tira
             for x, w, t in recortes(im, fam, land, L, rng, rng.triangular(.38, 1.15, .7)): X.append(x); A.append(w); T.append(t); G.append(g)

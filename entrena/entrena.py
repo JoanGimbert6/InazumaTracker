@@ -28,7 +28,7 @@ def main():
                 n += len(y)
             lleno = min(n, N)
             if lleno < 8000: time.sleep(.2); t0 = time.time(); continue
-            lr = (1.2e-3 if ini else 3e-3) * min(1, it / 300 + .05) * (.5 * (1 + np.cos(np.pi * min(1, f))) + .01)
+            lr = (1.8e-3 if ini else 3e-3) * min(1, it / 300 + .05) * (.5 * (1 + np.cos(np.pi * min(1, f))) + .01)
             sola = f < .4 and not ini
             if not sola and not copiada:
                 copiada = True; it2 = it

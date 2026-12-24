@@ -21,7 +21,6 @@
 .escaner[data-estado="foto"] [data-abrir], .escaner[data-estado="foto"] .esc-intro { display: none; }
 .esc-act { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .esc-portada .esc-act { display: grid; justify-items: stretch; }
-.esc-escena .btn-claro { background: var(--color-surface); border-color: var(--color-surface); color: var(--color-ink); }
 .esc-subir { position: relative; cursor: pointer; }
 .esc-subir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
 .esc-subir:focus-within { outline: 3px solid var(--color-on-navy); outline-offset: 2px; }
