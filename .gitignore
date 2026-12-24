@@ -1,0 +1,8 @@
+node_modules/
+.venv/
+__pycache__/
+data/*.db*
+data/raw_*.jsonl
+data/*.done.json
+.env
+.claude/

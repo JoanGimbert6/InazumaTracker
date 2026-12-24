@@ -1,0 +1,180 @@
+{
+ "visto": "2026-12-24",
+ "tipos": [
+  {
+   "tipo": "Edición europea, sueltas",
+   "eur": 0.2,
+   "nota": "por carta, más 1 € por lote",
+   "src": "Wallapop",
+   "url": "https://es.wallapop.com/item/cartas-espanolas-inazuma-eleven-tcg-ff-y-s1-1159187452",
+   "comun": true,
+   "grupo": "Comunes europeas"
+  },
+  {
+   "tipo": "Edición europea, lote de 33",
+   "eur": 0.3,
+   "nota": "por carta, a 10 € el lote",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/4615603973",
+   "comun": true,
+   "grupo": "Comunes europeas"
+  },
+  {
+   "tipo": "Plateadas",
+   "eur": 1.0,
+   "nota": "por carta",
+   "src": "Wallapop",
+   "url": "https://es.wallapop.com/item/cartas-plateadas-inazuma-eleven-tcg-1335293766",
+   "grupo": "Plateadas"
+  },
+  {
+   "tipo": "Plateadas",
+   "eur": 1.0,
+   "nota": "por carta",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11238234609",
+   "grupo": "Plateadas"
+  },
+  {
+   "tipo": "Brillantes de borde blanco",
+   "eur": 1.8,
+   "nota": "por carta",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/10661146474",
+   "grupo": "Plateadas"
+  },
+  {
+   "tipo": "Promocionales",
+   "eur": 1.5,
+   "nota": "desde, por carta",
+   "src": "Wallapop",
+   "url": "https://es.wallapop.com/item/cartas-promocionales-inazuma-eleven-tcg-1094283529",
+   "grupo": "Promos"
+  },
+  {
+   "tipo": "Doradas",
+   "eur": 3.0,
+   "nota": "por carta",
+   "src": "Wallapop",
+   "url": "https://es.wallapop.com/item/cartas-doradas-inazuma-eleven-tcg-1335029377",
+   "grupo": "Doradas"
+  },
+  {
+   "tipo": "Doradas",
+   "eur": 4.5,
+   "nota": "por carta",
+   "src": "Wallapop",
+   "url": "https://es.wallapop.com/item/cartas-tcg-doradas-inazuma-eleven-tcg-1094261534",
+   "grupo": "Doradas"
+  },
+  {
+   "tipo": "Superraras",
+   "eur": 9.5,
+   "nota": "por carta",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11228779078",
+   "grupo": "Doradas"
+  },
+  {
+   "tipo": "Edición europea, lote de 40",
+   "eur": 0.5,
+   "nota": "por carta, a 20 € el lote",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11287570235",
+   "comun": true,
+   "grupo": "Comunes europeas"
+  },
+  {
+   "tipo": "Edición francesa, lote de 170",
+   "eur": 0.24,
+   "nota": "por carta, a 40 € el lote",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11188388740",
+   "comun": true,
+   "grupo": "Comunes europeas"
+  },
+  {
+   "tipo": "Edición francesa, lote de 62",
+   "eur": 0.16,
+   "nota": "por carta, a 10 € el lote",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11296361172",
+   "comun": true,
+   "grupo": "Comunes europeas"
+  },
+  {
+   "tipo": "Edición francesa, lote de 40",
+   "eur": 0.75,
+   "nota": "por carta, vendido por 29,90 €",
+   "src": "eBay",
+   "url": "https://www.ebay.es/itm/267810956704",
+   "comun": true,
+   "grupo": "Comunes europeas",
+   "vendido": true
+  },
+  {
+   "tipo": "Mezcla, lote de 120",
+   "eur": 0.15,
+   "nota": "por carta, a 18 € el lote",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11250160520",
+   "grupo": "Comunes japonesas"
+  },
+  {
+   "tipo": "Original y GO, lote de 80",
+   "eur": 0.2,
+   "nota": "por carta, a 16 € el lote",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11294243885",
+   "grupo": "Comunes japonesas"
+  },
+  {
+   "tipo": "GO, lote de 200",
+   "eur": 0.32,
+   "nota": "por carta, a 63 € el lote",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/10901290434",
+   "grupo": "Comunes japonesas"
+  },
+  {
+   "tipo": "GO, lote de 40",
+   "eur": 0.38,
+   "nota": "por carta, a 15 € el lote",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11271145077",
+   "grupo": "Comunes japonesas"
+  },
+  {
+   "tipo": "GO de borde marrón",
+   "eur": 0.5,
+   "nota": "por carta",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11237108709",
+   "grupo": "Comunes japonesas"
+  },
+  {
+   "tipo": "Serie original",
+   "eur": 0.5,
+   "nota": "por carta",
+   "src": "Vinted",
+   "url": "https://www.vinted.es/items/11230421171",
+   "grupo": "Comunes japonesas"
+  },
+  {
+   "tipo": "GO de borde dorado",
+   "eur": 3.0,
+   "nota": "por carta",
+   "src": "Wallapop",
+   "url": "https://es.wallapop.com/item/lote-tcg-inazuma-eleven-1-1336656379",
+   "grupo": "Doradas"
+  },
+  {
+   "tipo": "GO de borde blanco o negro",
+   "eur": 2.0,
+   "nota": "por carta",
+   "src": "Wallapop",
+   "url": "https://es.wallapop.com/item/lote-tcg-inazuma-eleven-3-1336906512",
+   "grupo": "Plateadas"
+  }
+ ]
+}

@@ -1,0 +1,890 @@
+{
+"visto": "2026-12-24",
+"lotes": [
+{
+"w": "ebay",
+"id": "198743580561",
+"eur": 60.99,
+"por": "lote",
+"n": 225,
+"cartas": "IG-09-055 IG-02-041 IG-07-068 IG-08-026 IG-08-020 IG-08-038 IG-08-066 IG-10-058 IGS-06-007 IG-10-065 IGS-09-065",
+"vendida": "2026-11-29",
+"moneda": "USD",
+"nota": "importe en USD (ebay.com); ebay.es muestra 73.80 USD (parece incluir IVA)"
+},
+{
+"w": "ebay",
+"id": "198743580560",
+"eur": 47.99,
+"por": "lote",
+"n": 144,
+"cartas": "IGS-09-038 IG-07-064 IG-08-040 IG-00-039 IG-00-041 IGS-09-017 IGS-08-018 IG-09-059",
+"vendida": "2026-11-29",
+"moneda": "USD",
+"nota": "importe en USD (ebay.com); ebay.es muestra 58.07 USD"
+},
+{
+"w": "ebay",
+"id": "198612401359",
+"eur": 48.0,
+"por": "lote",
+"n": 122,
+"cartas": "3-4-03 3-3-34 3-6-43 3-4-37 3-5-02 3-5-20",
+"vendida": "2026-10-18",
+"moneda": "USD",
+"nota": "importe en USD (ebay.com); ebay.es muestra 58.08 USD"
+},
+{
+"w": "ebay",
+"id": "267810956704",
+"eur": 29.9,
+"por": "lote",
+"n": 40,
+"cartas": "S1-02",
+"vendida": "2026-12-14",
+"nota": "lote FF en francés; solo se ve la carta de arriba"
+},
+{
+"w": "ebay",
+"id": "920252203847",
+"eur": 44.99,
+"por": "lote",
+"n": 8,
+"cartas": "IG-13-059 IG-13-061 IG-12-052 IG-13-053 IG-09-058 IG-09-059 IG-09-064",
+"vendida": "2026-12-14",
+"nota": "importe en USD (ebay.com); el lote incluye además un llavero de otra serie",
+"moneda": "USD"
+},
+{
+"w": "ebay",
+"id": "820145518223",
+"eur": 49.99,
+"por": "lote",
+"n": 4,
+"cartas": "IG-16-071 IG-14-100 IG-12-033",
+"vendida": "2026-10-11",
+"nota": "importe en USD (ebay.com)",
+"moneda": "USD"
+},
+{
+"w": "ebay",
+"id": "237265142429",
+"eur": 72.61,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-003",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "237219722582",
+"eur": 31.26,
+"por": "carta",
+"n": null,
+"cartas": "EP-P-021",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315351523998",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-P-021",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238616157",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-033",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "204671300079",
+"eur": 5.67,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-052",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238608762",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-03-025",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305420124805",
+"eur": 5.67,
+"por": "carta",
+"n": null,
+"cartas": "EP-03-050",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353553430",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-034",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238607104",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-02-014",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353563263",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-038",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238601224",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-003",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238619298",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-036",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238622121",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-059",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315351544802",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-010",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353578880",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-014",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238609494",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-03-058",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "204685179270",
+"eur": 6.8,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-008",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238613346",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-027",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238612665",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-025",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238618345",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-035",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238610271",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-016",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238619850",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-041",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238620989",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-053",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238621448",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-054",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315358337158",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-022",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238620188",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-048",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238621739",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-056",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "204671299670",
+"eur": 5.67,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-057",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315351521644",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-036",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315351520203",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-05-006",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315351534490",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-021",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353551024",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-040",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353541718",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-P-012",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353543565",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-047",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353570024",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-003",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353828220",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-008",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238622885",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-05-001",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238615504",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-032",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315351493879",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-022",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238607899",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-03-022",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315360875835",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-004",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353535547",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-018",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238611810",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-023",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238613934",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-028",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238614887",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-04-029",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315353526039",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-041",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "355238604587",
+"eur": 13.51,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-029",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305420124305",
+"eur": 5.67,
+"por": "carta",
+"n": null,
+"cartas": "EP-03-060",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305420124457",
+"eur": 5.67,
+"por": "carta",
+"n": null,
+"cartas": "EP-03-059",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315358328943",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-039",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "315363096550",
+"eur": 13.59,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-057",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300247",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-02-007",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300350",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EPS-03-006",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300332",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-002",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300309",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-02-040",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300356",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-02-022",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300293",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EPS-03-001",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300297",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EPS-03-016",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300255",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-011",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300242",
+"eur": 8.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-02-030",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300342",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EPS-03-004",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300352",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-03-037",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300250",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-023",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300362",
+"eur": 4.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-01-039",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300314",
+"eur": 7.99,
+"por": "carta",
+"n": null,
+"cartas": "EP-P-001",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305030451056",
+"eur": 4.49,
+"por": "carta",
+"n": null,
+"cartas": "EPS-02-002",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305030451043",
+"eur": 4.49,
+"por": "carta",
+"n": null,
+"cartas": "EPS-02-003",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300276",
+"eur": 18.99,
+"por": "carta",
+"n": null,
+"cartas": "1-1-017",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300327",
+"eur": 22.99,
+"por": "carta",
+"n": null,
+"cartas": "IG-13-071",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "305291300277",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "IG-14-077",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "397676952199",
+"eur": 22.43,
+"por": "carta",
+"n": null,
+"cartas": "2-3-07",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "376261799978",
+"eur": 22.0,
+"por": "carta",
+"n": null,
+"cartas": "IG-A4-015",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "306736682388",
+"eur": 16.99,
+"por": "carta",
+"n": null,
+"cartas": "IG-P4-007",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "306736685034",
+"eur": 20.39,
+"por": "carta",
+"n": null,
+"cartas": "R2-110",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "237225595526",
+"eur": 32.27,
+"por": "carta",
+"n": null,
+"cartas": "Y2-24",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "156621511358",
+"eur": 4.52,
+"por": "carta",
+"n": null,
+"cartas": "2-3-29",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "156621490455",
+"eur": 4.52,
+"por": "carta",
+"n": null,
+"cartas": "2-2-49",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "136411133672",
+"eur": 28.21,
+"por": "carta",
+"n": null,
+"cartas": "P-11",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "136410299837",
+"eur": 23.16,
+"por": "carta",
+"n": null,
+"cartas": "3-3-42",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "136411257980",
+"eur": 23.22,
+"por": "carta",
+"n": null,
+"cartas": "3-3-54",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "335792649770",
+"eur": 11.32,
+"por": "carta",
+"n": null,
+"cartas": "3-6-20",
+"vendida": null,
+"nota": ""
+},
+{
+"w": "ebay",
+"id": "335792660427",
+"eur": 11.32,
+"por": "carta",
+"n": null,
+"cartas": "R2-166",
+"vendida": null,
+"nota": ""
+}
+]
+}

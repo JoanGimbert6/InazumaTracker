@@ -1,0 +1,87 @@
+# Anuncios leidos a mano en el navegador el 2026-12-24. fuente | id | precio EUR | vendida el (vacio = en venta) | titulo
+ebay|358086497570|39.09|2026-12-21|Mark Evans Holo TCG TOMY P4 003
+ebay|396122958614|14.72|2026-06-16|Lanzallamas TCG Holo 2-2 22/65
+ebay|396122957332|14.72|2026-06-16|Pingüino Emperador Nº 2 Holo 2-2 61/65
+ebay|396122219928|19.26|2026-06-16|Axel Blaze Holo P-23
+ebay|358086410986|25.49|2026-11-26|Aphrodi Holo TCG TOMY IG13 078
+ebay|156625487087|16.99|2026-10-08|Goenji Shuya TCG Holo 2-2 05/65
+ebay|305291300320|4.99|2026-11-28|Shuya Goenji Axel Blaze EPS-01-003
+ebay|157104699255|6.79||Frozen & Ignite TCG Holo 2-4 64/69
+ebay|358083485076|20.14||Holo TCG TOMY IG11 033
+ebay|156629393923|4.97||Ichirota Kazemaru TCG Holo 2-2 54/65
+ebay|358086504665|20.14||Mark Evans Holo TCG TOMY IG07 064
+ebay|358089759866|20.14||Holo TCG TOMY IG08 020
+ebay|358083481853|20.14||Ibuki Munemasa Holo TCG TOMY IG14 019
+ebay|358086449352|20.14||Arion Sherwind Holo TCG TOMY A4 012
+ebay|358086487314|20.14||Tezcat Holo TCG TOMY IG07 042
+ebay|358086521889|20.14||Aster Holo TCG TOMY IG10 061
+ebay|396124803138|17.33||Shiro Fubuki Holo P-56
+ebay|396122822823|14.27||Choupaku Kaku Holo 2-3 61/68
+ebay|358086530023|20.14||Nishiki Ryoma Holo TCG TOMY IG11 080
+ebay|358086458338|20.14||Arion Sherwind Holo TCG TOMY IG03 015
+ebay|358086464858|20.14||Holo TCG TOMY Y6 35
+ebay|156629395895|4.97||Kazuya Ichinose TCG Holo 2-3 06/68
+ebay|358086442767|20.14||Arion Sherwind Holo TCG TOMY IG09 013
+ebay|358083479929|20.14||Wonderbot Holo TCG TOMY IG08 019
+ebay|156629400435|4.97||Drill Smasher TCG Holo 3-2 40/64
+ebay|358083475946|20.14||Kazemaru Holo TCG TOMY Y6 31
+ebay|358083478302|20.14||Kidou Yuuto Holo TCG TOMY R1 052
+ebay|396122950335|15.29||Shuya Gouenji Holo 3-1 04/68
+ebay|396120304133|18.35||Final Tornado Holo 2-1 22/58
+ebay|396122829117|14.27||Shiro Fubuki Holo 2-1 23/58
+ebay|396127805893|16.31||Nero Holo 2-3 19/68
+ebay|358089764472|20.14||Holo TCG TOMY IG07 044
+ebay|358086502894|20.14||Mark Evans Holo TCG TOMY Y6 17
+ebay|358086479896|20.14||Urubida Holo TCG TOMY R2 110
+ebay|358086539704|20.14||Holo TCG TOMY IG13 057
+ebay|358086499174|20.14||Mark Evans Holo TCG TOMY IG04 007
+ebay|397676736140|22.43||Austin Hobbes Tomy Holo 3-2 57/64
+ebay|397680985145|22.43||Archer Hawkins Tomy Holo 3-3 19/64
+ebay|358086472043|20.14||Nishiki Ryoma Holo TCG TOMY IG10 010
+ebay|396120299046|18.35||The Phoenix Holo R1 029/108
+ebay|358086520392|20.14||Aster Holo TCG TOMY IG10 061
+ebay|396120231515|22.43||Yuto Kidou Holo R1 052/108
+ebay|358086445206|20.14||Arion Sherwind Holo TCG TOMY A4 012
+ebay|358086523479|20.14||Victor Blade Holo TCG TOMY IG14 040
+ebay|358086533141|20.14||Holo TCG TOMY IG09 062
+ebay|358089757421|20.14||Gran Holo TCG TOMY R2 165
+ebay|358083472334|20.14||Isozaki Kenma Holo TCG TOMY IG01 034
+ebay|358083463637|20.14||Holo TCG TOMY IG05 065
+ebay|358086454734|20.14||Arion Sherwind Holo TCG TOMY IG07 061
+ebay|358086484161|20.14||Tezcat Holo TCG TOMY IG14 074
+ebay|358086502088|20.14||Mark Evans Holo TCG TOMY R1 089
+ebay|358086500423|20.14||Mark Evans Holo TCG TOMY Y6 23
+ebay|358086393663|20.14||Alpha Holo TCG TOMY IG07 053
+ebay|358086511185|20.14||Tsurugi Yuuichi Holo TCG TOMY IGS08 019
+ebay|396121862361|15.29||Mamoru Endo Holo 2-1 01/58
+ebay|358086453137|20.14||Arion Sherwind Holo TCG TOMY IG02 010
+ebay|358086515013|20.14||Victor Blade Holo TCG TOMY IGS08 018
+ebay|396122933552|14.27||Jiro Sakuma Holo 3-1 35/68
+ebay|358086491604|20.14||fortissimo Holo TCG TOMY IG01 011
+ebay|167343271245|15.75||Toko Zaizen Holo 2-4 34/69
+ebay|358089765279|20.14||Holo TCG TOMY R1 101
+ebay|398009145869|14.27||Keave The Genesis 2-3 37/68
+ebay|398009145878|14.27||Clara Eiria Gakuen 2-4 44/69
+ebay|136411366227|30.59||Sutefuda Tsuguru 3-3 63/64
+ebay|398009145832|19.37||Keeb 2-4 31/69
+ebay|860230852271|22.09||Dragon Knight Tedis IG-02 059/065 Rare Holo
+ebay|860230861622|22.09||Wise King Kingburn IG-06 067/068 Rare Holo
+ebay|396122963391|13.24||Wormhole Holo 2-2 39/65
+ebay|396122954724|13.24||Boost Glider Holo 1-2 31/68
+ebay|396122846447|14.27||Earthquake Holo 1-1 069/100
+ebay|396122807954|14.27||Gail Holo 2-3 21/68
+ebay|396122804807|14.27||Toru Harano Holo 1-2 21/68
+ebay|396122811197|14.27||Gakuya Otomura Holo 2-3 44/68
+ebay|396122814948|14.27||Shiro Fubuki Holo 3-1 61/68
+ebay|396122826812|14.27||Toko Zaizen Holo 2-1 44/58
+ebay|396122828091|14.27||Toko Zaizen Holo 2-4 34/69
+ebay|396122830974|14.27||Hideo Muteki Holo 1-2 51/68
+ebay|396122837241|14.27||Mari Tennoji Holo 2-2 14/65
+ebay|396122843379|14.27||Shishio Ko Holo 1-1 027/100
+ebay|396122250752|15.29||Lese Holo 2-1 04/58
+ebay|396121875978|15.29||Toko Zaizen Holo 2-2 52/65
+ebay|396122953070|15.29||Strong Bat Holo 1-2 66/68
+ebay|396122259097|17.33||Kageto Yamino Holo P-14
+wallapop|carta-promo-inazuma-eleven-tcg-shawn-p2-15-1335732874|4.00||Shawn P2-15
+vinted|11252198370|5.00||Inazuma eleven tcg promo P2-15
+vinted|11252229123|5.00||Promo Mark Evans P2-30

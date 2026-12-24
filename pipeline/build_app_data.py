@@ -1,0 +1,89 @@
+"""Junta catalogo + nombres de sets en espanol -> data/app/{cards,sets}.json"""
+import json, pathlib, re
+D = pathlib.Path(__file__).parent.parent / "data"
+raw = json.loads((D / "catalog_raw.json").read_text(encoding="utf8"))
+pages = json.loads((D / "wiki" / "pages.json").read_text(encoding="utf8"))
+M = {m: i for i, m in enumerate("january february march april may june july august september october november december".split(), 1)}
+
+# codigo: (serie, nombre en espanol, tipo, etiqueta del producto)
+S = {
+ "FF": ("ie", "Football Frontier, edición europea", "sobre", "FF"), "S1": ("ie", "Mazo inicial Football Frontier, edición europea", "mazo", "S1"),
+ "1-1": ("ie", "Football Frontier, parte 1", "sobre", "IE-01"), "1-2": ("ie", "Football Frontier, parte 2", "sobre", "IE-02"),
+ "2-1": ("ie", "La amenaza invasora, parte 1", "sobre", "IE-03"), "2-2": ("ie", "La amenaza invasora, parte 2", "sobre", "IE-04"),
+ "2-3": ("ie", "La amenaza invasora, parte 3", "sobre", "IE-05"), "2-4": ("ie", "La amenaza invasora, parte 4", "sobre", "IE-06"),
+ "3-1": ("ie", "Rumbo al mundial 1: Inazuma Japón", "sobre", "IE-07"), "3-2": ("ie", "Rumbo al mundial 2: el FFI", "sobre", "IE-08"),
+ "3-3": ("ie", "Rumbo al mundial 3: Fire Dragon", "sobre", "IE-09"), "3-4": ("ie", "Rumbo al mundial 4: nuevos rivales", "sobre", "IE-10"),
+ "3-5": ("ie", "Rumbo al mundial 5: más allá del tiempo", "sobre", "IE-11"), "3-6": ("ie", "Rumbo al mundial 6: la gran final", "sobre", "IE-12"),
+ "R1": ("ie", "Selection Pack 1: Football Frontier", "sobre", "IER-01"), "R2": ("ie", "Selection Pack 2: la amenaza invasora", "sobre", "IER-02"),
+ "Y1": ("ie", "Kick-Off Starter Set", "mazo", "IES-01"), "Y2": ("ie", "All Stars: Raimon campeón", "mazo", "IES-02"),
+ "Y3": ("ie", "All Stars: los rivales", "mazo", "IES-03"), "Y4": ("ie", "All Stars: el nuevo Raimon", "mazo", "IES-04"),
+ "Y5": ("ie", "All Stars: Academia Alius", "mazo", "IES-05"), "Y6": ("ie", "Reversible: Raimon y Emperadores Oscuros", "mazo", "IES-06"),
+ "Y7": ("ie", "All Stars del FFI: Inazuma Japón", "mazo", "IES-07"), "Y8": ("ie", "Random All Stars: Spark", "mazo", "IES-08"),
+ "Y9": ("ie", "Random All Stars: Bomber", "mazo", "IES-09"),
+ "TE": ("ie", "Técnica definitiva: La Tierra", "pack", "TE"), "FFI-1": ("ie", "Potencias mundiales: fase asiática", "pack", "FFI-1"),
+ "FFI-2": ("ie", "Supertécnicas combinadas de Inazuma Japón", "pack", "FFI-2"),
+ "P": ("ie", "Promos, primera tanda", "promo", "P"), "P2": ("ie", "Promos, segunda tanda", "promo", "P2"),
+ "IG-00": ("go", "Parte 0: aires nuevos en el Raimon", "sobre", "IG-00"), "IG-01": ("go", "Camino Imperial 1: lazos de revolución", "sobre", "IG-01"),
+ "IG-02": ("go", "Camino Imperial 2: doce espíritus", "sobre", "IG-02"), "IG-03": ("go", "Lazos definitivos: Shine", "sobre", "IG-03"),
+ "IG-04": ("go", "Lazos definitivos: Dark", "sobre", "IG-04"), "IG-05": ("go", "Camino Imperial 3: Arion contra Sol", "sobre", "IG-05"),
+ "IG-06": ("go", "Inazuma Generation", "sobre", "IG-06"), "IG-07": ("go", "Chrono Stones 1: Keshin Armed", "sobre", "IG-07"),
+ "IG-08": ("go", "Chrono Stones 2: más allá del tiempo", "sobre", "IG-08"), "IG-09": ("go", "Chrono Stones 3: Neppuu", "sobre", "IG-09"),
+ "IG-10": ("go", "Chrono Stones 4: Raimei", "sobre", "IG-10"), "IG-11": ("go", "Selection Pack: Inazuma Golden V", "sobre", "IG-11"),
+ "IG-12": ("go", "Chrono Stones 5: Ragnarok", "sobre", "IG-12"), "IG-13": ("go", "Inazuma Generation 2", "sobre", "IG-13"),
+ "IG-14": ("go", "Galaxy 1: el nuevo Inazuma Japón", "sobre", "IG-14"), "IG-15": ("go", "Galaxy 2: Earth Eleven", "sobre", "IG-15"),
+ "IG-16": ("go", "Galaxy 3: Soul Strike", "sobre", "IG-16"), "IG-17": ("go", "Galaxy 4: Inazuma Best Eleven", "sobre", "IG-17"),
+ "IGS-01": ("go", "Starter: Arion y Victor", "mazo", "IGS-01"), "IGS-02": ("go", "Starter: Arion y Riccardo", "mazo", "IGS-02"),
+ "IGS-03": ("go", "Best Eleven: Raimon y Royal Academy", "mazo", "IGS-03"), "IGS-04": ("go", "Best Eleven 2: Quinto Sector", "mazo", "IGS-04"),
+ "IGS-05": ("go", "Start Box: Raimon All Stars", "mazo", "IGS-05"), "IGS-06": ("go", "Raimon contra Raimon", "mazo", "IGS-06"),
+ "IGS-07": ("go", "Starter: Mixi Max", "mazo", "IGS-07"), "IGS-08": ("go", "Starter: Keshin Armed", "mazo", "IGS-08"),
+ "IGS-09": ("go", "Triple mazo: gran duelo final", "mazo", "IGS-09"), "IGS-10": ("go", "Memorial Box, 5.º aniversario", "mazo", "IGS-10"),
+ "IGS-11": ("go", "Kick-Off: nuevo Inazuma Japón", "mazo", "IGS-11"), "IGS-12": ("go", "Kick-Off: el Raimon más fuerte", "mazo", "IGS-12"),
+ **{f"IG-P{i}": ("go", f"Promos GO, P{i}", "promo", f"P{i}") for i in (3, 4, 5)}, **{f"IG-A{i}": ("go", f"Promos GO, A{i}", "promo", f"A{i}") for i in (3, 4, 5)},
+ "EP-01": ("ep", "Playca: Balance de Ares 1", "sobre", "EP-01"), "EP-02": ("ep", "Playca: Balance de Ares 2", "sobre", "EP-02"),
+ "EP-03": ("ep", "Playca: Balance de Ares 3", "sobre", "EP-03"), "EP-04": ("ep", "Playca: Sello de Orión 1", "sobre", "EP-04"),
+ "EP-05": ("ep", "Playca: Sello de Orión 2", "sobre", "EP-05"), "EP-06": ("ep", "Playca: Sello de Orión 3", "sobre", "EP-06"),
+ "EPD-01": ("ep", "Playca, mazo 1", "mazo", "EPD-01"), "EPD-02": ("ep", "Playca, mazo 2", "mazo", "EPD-02"),
+ "EPD-03": ("ep", "Playca, mazo 3", "mazo", "EPD-03"), "EPD-04": ("ep", "Playca: Inazuma Japón DX", "mazo", "EPD-04"),
+ "EPS-01": ("ep", "Playca: Inazuma Japón, Bond", "pack", "EPS-01"), "EPS-02": ("ep", "Playca: Inazuma Japón, Zenith", "pack", "EPS-02"),
+ "EPS-03": ("ep", "Playca: 10 VS 10", "pack", "EPS-03"), "EP-P": ("ep", "Playca, promos", "promo", "EP-P"),
+}
+index = "\n".join(pages[k] for k in ("Inazuma Eleven Trading Card Game", "Inazuma Eleven GO Trading Card Game", "Inazuma Eleven: Eleven Playca"))
+dates, jps = {}, {}
+for row in re.split(r"\n\|-", index):
+    code = re.search(r"\n!\s*((?:IES|IER|IE|IGS|IG|EPD|EPS|EP|TE|FFI)-?\d*)", row)
+    d = re.search(r"(" + "|".join(M) + r")\s+(\d+)\w*,?\s+(\d{4})", row, re.I)
+    j = re.search(r"'''<br>\(([^)]*)\)", row)
+    if code:
+        if d: dates[code.group(1)] = f"{d.group(3)}-{M[d.group(1).lower()]:02}-{int(d.group(2)):02}"
+        if j: jps[code.group(1)] = j.group(1)
+sets, order = [], list(S)
+for c in order:
+    n = len({int(x["num"]) for x in raw if x["set"] == c})  # las variantes comparten numero
+    ser, name, kind, prod = S[c]
+    sets.append({"code": c, "serie": ser, "name": name, "kind": kind, "prod": prod, "jp": jps.get(prod, ""), "date": dates.get(prod), "n": n, "eu": c in ("FF", "S1")})
+missing = {x["set"] for x in raw} - set(S)
+assert not missing, missing
+
+RAR = {"LR": "LR", "11R": "11R"}
+clean = lambda s: "" if not s or "{{" in s else re.sub(r"<[^>]+>|\[\[|\]\]", "", s).strip()
+IMG = re.compile(r"images/([0-9a-f]/[0-9a-f]{2}/.+?)/revision/latest\?cb=(\d+)")
+cards = []
+for x in raw:
+    n = x["names"][0] if x["names"] else {}
+    j = lambda k, sep=" / ": sep.join(dict.fromkeys(filter(None, (clean(y.get(k)) for y in x["names"]))))
+    en, jp, eu, es = j("en"), j("jp"), j("eu"), j("es")
+    es, eu, en = (re.sub(r"\s*\((?:anime|games?|manga)[^)]*\)", "", x_ or "") for x_ in (es, eu, en))
+    name = es or eu or en or f"Carta {x['set']} {x['num']}"
+    imgs = []
+    for u, w, h in x["img"]:
+        m = IMG.search(u); imgs.append([m.group(1), int(m.group(2)), w, h])
+    cards.append({"id": x["id"], "set": x["set"], "num": x["num"], "name": name, "romaji": en if en != name else "", "jp": jp, "eu": eu if eu not in (name, en) else "",
+                  "type": x["type"], "pos": x["pos"], "attr": "".join(dict.fromkeys(x["attr"])), "team": x["team"], "rar": RAR.get(x["rar"], x["rar"]), "var": x["var"], "img": imgs})
+(D / "app").mkdir(exist_ok=True)
+dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+(D / "app" / "cards.json").write_text("[" + ",\n".join(map(dump, cards)) + "]", encoding="utf8")
+(D / "app" / "sets.json").write_text("[" + ",\n".join(map(dump, sets)) + "]", encoding="utf8")
+print(len(cards), "cartas,", len(sets), "sets; sin fecha:", [s["code"] for s in sets if not s["date"]])
+for i in (0, 25, 600, 2000, 3900): print(dump(cards[i]))
+bad = [c["id"] for c in cards if re.search(r"[{}\[\]<>]|PAGENAME", c["name"] + c["jp"] + c["eu"] + c["romaji"])]
+print("nombres raros:", len(bad), [(i, next(c for c in cards if c["id"] == i)["name"]) for i in bad[:8]])

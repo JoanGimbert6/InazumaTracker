@@ -1,0 +1,16 @@
+{
+  "name": "inazumatracker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Coleccion y precios de cartas de Inazuma Eleven TCG",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "precios": "python -X utf8 pipeline/collect_mercari.py && python -X utf8 pipeline/build_prices.py && python -X utf8 pipeline/build_art.py"
+  }
+}
