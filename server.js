@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib';
 import * as D from './lib/data.js';
 import * as db from './lib/db.js';
 import * as V from './lib/views.js';
+import { startAutoUpdate } from './lib/actualiza.js';
 
 const PORT = Number(process.env.PORT || 4311);
 const PROD = process.env.NODE_ENV === 'production';
@@ -182,4 +183,7 @@ export const server = http.createServer(async (req, res) => {
     V.error(c, code, msg);
   }
 });
-if (import.meta.main) server.listen(PORT, () => console.log(`InazumaTracker en http://localhost:${PORT}`));
+if (import.meta.main) {
+  server.listen(PORT, () => console.log(`InazumaTracker en http://localhost:${PORT}`));
+  startAutoUpdate({ reload: D.reload });
+}
