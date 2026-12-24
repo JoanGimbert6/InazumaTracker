@@ -32,24 +32,62 @@ function limit(key, max, ms) {
   if (!h || h.until < now) { hits.set(key, { n: 1, until: now + ms }); return; }
   if (++h.n > max) throw new Bad(429, 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.');
 }
+export const resetLimits = () => hits.clear();
 setInterval(() => { const n = Date.now(); for (const [k, h] of hits) if (h.until < n) hits.delete(k); }, 60000).unref();
 
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const str = (v) => {
+  if (v === undefined) return '';
+  if (typeof v !== 'string') throw new Bad(400, 'Los datos enviados no son válidos.');
+  return v;
+};
+function validIsoDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
 async function body(req, max = 400_000) {
   const parts = []; let n = 0;
   for await (const c of req) { n += c.length; if (n > max) throw new Bad(413, 'El envío es demasiado grande.'); parts.push(c); }
   const t = Buffer.concat(parts).toString('utf8');
-  if ((req.headers['content-type'] ?? '').startsWith('application/json')) { try { return JSON.parse(t); } catch { throw new Bad(400, 'El envío no es JSON válido.'); } }
+  if ((req.headers['content-type'] ?? '').startsWith('application/json')) {
+    let parsed;
+    try { parsed = JSON.parse(t); } catch { throw new Bad(400, 'El envío no es JSON válido.'); }
+    if (!isPlainObject(parsed)) throw new Bad(400, 'El envío debe ser un objeto JSON.');
+    return parsed;
+  }
   return Object.fromEntries(new URLSearchParams(t));
 }
 const COND = ['', 'NM', 'EX', 'GD', 'PL'];
 function cleanItem(i) {
-  if (!i || !D.cardById.has(i.card)) throw new Bad(400, 'Esa carta no existe.');
-  const qty = Number(i.qty); if (!Number.isInteger(qty) || qty < 0 || qty > 999) throw new Bad(400, 'La cantidad tiene que ir de 0 a 999.');
-  const paid = i.paid == null || i.paid === '' ? null : Number(i.paid);
-  if (paid != null && (!Number.isInteger(paid) || paid < 0 || paid > 1e8)) throw new Bad(400, 'El precio pagado no es válido.');
-  return { card: i.card, qty, cond: COND.includes(i.cond) ? i.cond : '', paid, note: String(i.note ?? '').slice(0, 200) };
+  if (!isPlainObject(i) || typeof i.card !== 'string' || !D.cardById.has(i.card)) throw new Bad(400, 'Esa carta no existe.');
+  if (typeof i.qty !== 'number' || !Number.isInteger(i.qty) || i.qty < 0 || i.qty > 999) throw new Bad(400, 'La cantidad tiene que ir de 0 a 999.');
+  let paid = null;
+  if (i.paid !== undefined && i.paid !== null) {
+    if (typeof i.paid !== 'number' || !Number.isInteger(i.paid) || i.paid < 0 || i.paid > 1e8) throw new Bad(400, 'El precio pagado no es válido.');
+    paid = i.paid;
+  }
+  let cond = '';
+  if (i.cond !== undefined) {
+    if (typeof i.cond !== 'string' || !COND.includes(i.cond)) throw new Bad(400, 'El estado de la carta no es válido.');
+    cond = i.cond;
+  }
+  let note = '';
+  if (i.note !== undefined) {
+    if (typeof i.note !== 'string') throw new Bad(400, 'La nota no es válida.');
+    note = i.note.replace(/[\r\n]+/g, ' ').slice(0, 200);
+  }
+  return { card: i.card, qty: i.qty, cond, paid, note };
 }
-const cleanItems = (l) => (Array.isArray(l) ? l.slice(0, 5000) : []).flatMap((i) => { try { const x = cleanItem(i); return x.qty ? [x] : []; } catch { return []; } });
+function cleanItems(l) {
+  if (!Array.isArray(l)) throw new Bad(400, 'Falta la lista de cartas.');
+  const valid = []; let rejected = Math.max(0, l.length - 5000);
+  for (const i of l.slice(0, 5000)) {
+    try { const x = cleanItem(i); if (x.qty > 0) valid.push(x); else rejected++; } catch { rejected++; }
+  }
+  return { valid, rejected };
+}
+const MAX_COLLECTION_BODY = 2 * 1024 * 1024;
 
 const get = {
   '/': (c) => V.home(c),
@@ -78,14 +116,14 @@ const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
 
 const post = {
   '/entrar': async (c) => {
-    const b = await body(c.req, 5000); const name = String(b.nombre ?? '').trim();
+    const b = await body(c.req, 5000); const name = str(b.nombre).trim(); const pass = str(b.clave).slice(0, 200);
     limit(`l:${c.ip}`, 20, 6e5); limit(`l:${name.toLowerCase()}`, 8, 6e5);
-    const u = await db.checkLogin(name, String(b.clave ?? '').slice(0, 200));
+    const u = await db.checkLogin(name, pass);
     if (!u) return V.login(c, { name, error: 'El nombre o la contraseña no coinciden.' }, 401);
     cookie(c, db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
   },
   '/registro': async (c) => {
-    const b = await body(c.req, 5000); const name = String(b.nombre ?? '').trim(); const pass = String(b.clave ?? '');
+    const b = await body(c.req, 5000); const name = str(b.nombre).trim(); const pass = str(b.clave);
     limit(`r:${c.ip}`, 10, 36e5);
     const err = {};
     if (!NAME.test(name)) err.nombre = 'Usa de 3 a 20 letras, números, puntos o guiones.';
@@ -96,39 +134,52 @@ const post = {
     cookie(c, db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
   },
   '/salir': (c) => { db.closeSession(c.token); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
-  '/cuenta/publica': async (c) => { const b = await body(c.req, 1000); db.setPublic(need(c).id, b.publica === '1'); return redirect(c, '/cuenta'); },
+  '/cuenta/publica': async (c) => { const b = await body(c.req, 1000); db.setPublic(need(c).id, str(b.publica) === '1'); return redirect(c, '/cuenta'); },
   '/cuenta/borrar': async (c) => {
     const u = need(c); const b = await body(c.req, 1000);
-    if (String(b.confirmar ?? '').trim().toLowerCase() !== u.name.toLowerCase()) return V.account(c, { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
+    if (str(b.confirmar).trim().toLowerCase() !== u.name.toLowerCase()) return V.account(c, { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
     db.deleteUser(u.id); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
   },
   '/parcial/cartas': async (c) => {
-    const i = cleanItems((await body(c.req)).items); c.mine = new Map(i.map((x) => [x.card, x.qty]));
+    const { valid: i } = cleanItems((await body(c.req)).items); c.mine = new Map(i.map((x) => [x.card, x.qty]));
     return V.results(c, D.search(c.q, c.mine), Math.max(1, Number(c.q.get('p')) || 1));
   },
-  '/parcial/resumen': async (c) => send(c, 200, V.mini(D.summary(cleanItems((await body(c.req)).items)))),
-  '/parcial/coleccion': async (c) => { const b = await body(c.req); return send(c, 200, V.collectionBody(c, D.summary(cleanItems(b.items)))); },
-  '/api/coleccion': async (c) => { const u = need(c); const b = await body(c.req, 5000); const i = cleanItem({ ...c.items.find((x) => x.card === b.card), ...b }); db.putItem(u.id, i.card, i); return json(c, { ok: true }); },
-  '/api/coleccion/fusionar': async (c) => { const u = need(c); db.mergeItems(u.id, cleanItems((await body(c.req)).items)); return json(c, { items: db.itemsOf(u.id) }); },
+  '/parcial/resumen': async (c) => send(c, 200, V.mini(D.summary(cleanItems((await body(c.req)).items).valid))),
+  '/parcial/coleccion': async (c) => { const b = await body(c.req, MAX_COLLECTION_BODY); return send(c, 200, V.collectionBody(c, D.summary(cleanItems(b.items).valid))); },
+  '/api/coleccion': async (c) => {
+    const u = need(c); const b = await body(c.req, 5000);
+    if (typeof b.card !== 'string' || !D.cardById.has(b.card)) throw new Bad(400, 'Esa carta no existe.');
+    const cur = db.itemOf(u.id, b.card);
+    const i = cleanItem({ ...(cur ?? {}), ...b });
+    db.putItem(u.id, i.card, i);
+    return json(c, { ok: true });
+  },
+  '/api/coleccion/fusionar': async (c) => {
+    const u = need(c); const b = await body(c.req, MAX_COLLECTION_BODY);
+    const { valid, rejected } = cleanItems(b.items);
+    const merged = db.mergeItems(u.id, valid);
+    return json(c, { items: db.itemsOf(u.id), merged, rejected });
+  },
   '/api/precio': async (c) => {
-    const u = need(c); const b = await body(c.req, 5000); const card = D.cardById.get(b.card); if (!card) throw new Bad(400, 'Esa carta no existe.');
-    const back = (error) => V.card(c, card, { error, form: b }, 422);
-    const cents = Math.round(Number(String(b.precio ?? '').replace(',', '.')) * 100);
+    const u = need(c); const b = await body(c.req, 5000); const card = D.cardById.get(str(b.card)); if (!card) throw new Bad(400, 'Esa carta no existe.');
+    const precio = str(b.precio), tipo = str(b.tipo), sitio = str(b.sitio), fecha = str(b.fecha), enlace = str(b.enlace);
+    const back = (error) => V.card(c, card, { error, form: { precio, tipo, sitio, fecha, enlace } }, 422);
+    const cents = Math.round(Number(precio.replace(',', '.')) * 100);
     if (!Number.isFinite(cents) || cents < 1 || cents > 1e7) return back('Escribe el precio en euros, por ejemplo 12,50.');
-    if (!['venta', 'oferta'].includes(b.tipo)) return back('Elige si se vendió o si seguía en venta.');
-    if (!V.SOURCES.includes(b.sitio)) return back('Elige dónde lo viste.');
+    if (!['venta', 'oferta'].includes(tipo)) return back('Elige si se vendió o si seguía en venta.');
+    if (!V.SOURCES.includes(sitio)) return back('Elige dónde lo viste.');
     const today = new Date().toISOString().slice(0, 10);
-    if (!/^\d{4}-\d\d-\d\d$/.test(b.fecha ?? '') || b.fecha > today || b.fecha < '2008-11-15') return back('La fecha no es válida.');
+    if (!validIsoDate(fecha) || fecha > today || fecha < '2008-11-15') return back('La fecha no es válida.');
     let url = null;
-    if (b.enlace) {
-      try { const x = new URL(b.enlace); if (x.protocol === 'https:' && V.HOSTS.test(x.hostname)) url = x.href.slice(0, 500); } catch { /* se avisa abajo */ }
+    if (enlace) {
+      try { const x = new URL(enlace); if (x.protocol === 'https:' && V.HOSTS.test(x.hostname)) url = x.href.slice(0, 500); } catch { /* se avisa abajo */ }
       if (!url) return back('El enlace tiene que ser de eBay, Vinted, Wallapop, Cardmarket, Todocolección o Mercari.');
     }
     if (db.reportsToday(u.id) >= 30) return back('Has llegado al máximo de 30 precios al día.');
-    db.addReport(u.id, { card: card.id, cents, kind: b.tipo, source: b.sitio, url, seen: b.fecha });
+    db.addReport(u.id, { card: card.id, cents, kind: tipo, source: sitio, url, seen: fecha });
     return redirect(c, `/carta/${card.id}#precios`);
   },
-  '/api/precio/borrar': async (c) => { const u = need(c); const b = await body(c.req, 1000); db.deleteReport(Number(b.id) || 0, u.id); const k = D.cardById.get(b.card); return redirect(c, k ? `/carta/${k.id}#precios` : '/'); },
+  '/api/precio/borrar': async (c) => { const u = need(c); const b = await body(c.req, 1000); db.deleteReport(Number(str(b.id)) || 0, u.id); const k = D.cardById.get(str(b.card)); return redirect(c, k ? `/carta/${k.id}#precios` : '/'); },
 };
 
 function send(c, code, text, type = 'text/html; charset=utf-8') {
@@ -174,6 +225,7 @@ export const server = http.createServer(async (req, res) => {
     throw new Bad(404, 'Esta página no existe.');
   } catch (e) {
     if (res.headersSent) return res.end();
+    if (!req.complete) res.setHeader('connection', 'close');
     const code = e instanceof Bad ? e.code : e instanceof URIError || e.code === 'ERR_INVALID_URL' ? 400 : 500;
     if (code === 500) console.error(e);
     const msg = code === 500 ? 'Algo ha fallado en el servidor. Vuelve a intentarlo.' : code === 400 && !(e instanceof Bad) ? 'Dirección no válida.' : e.message;

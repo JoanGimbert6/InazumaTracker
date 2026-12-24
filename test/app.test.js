@@ -1,3 +1,4 @@
+import http from 'node:http';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,10 +7,10 @@ import path from 'node:path';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inazumatracker-'));
 process.env.DB_PATH = path.join(dir, 't.db');
-const { server } = await import('../server.js');
+const { server, resetLimits } = await import('../server.js');
 const { db } = await import('../lib/db.js');
 const D = await import('../lib/data.js');
-const { chart } = await import('../lib/views.js');
+const { chart, csv } = await import('../lib/views.js');
 let base;
 before(async () => { await new Promise((r) => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => { server.close(); server.closeAllConnections(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -40,8 +41,10 @@ test('cuenta: alta, guardado, cambio parcial, fusión, CSV y privacidad', async 
   await api('/api/coleccion', { card: '1-1-001', qty: 3 }, ck);
   let { items } = await (await get('/api/coleccion', ck)).json();
   assert.deepEqual({ ...items[0] }, { card: '1-1-001', qty: 3, cond: 'NM', paid: 350, note: '=HYPERLINK("x")' });
-  const f = await (await api('/api/coleccion/fusionar', { items: [{ card: '1-1-001', qty: 9 }, { card: '1-1-002', qty: 1 }, { card: 'falsa', qty: 1 }] }, ck)).json();
-  assert.deepEqual(Object.fromEntries(f.items.map((i) => [i.card, i.qty])), { '1-1-001': 3, '1-1-002': 1 });
+  const f = await (await api('/api/coleccion/fusionar', { items: [{ card: '1-1-001', qty: 9, cond: 'PL', paid: 100, note: 'otra' }, { card: '1-1-002', qty: 1 }, { card: 'falsa', qty: 1 }] }, ck)).json();
+  assert.equal(f.merged, 2); assert.equal(f.rejected, 1);
+  assert.deepEqual(Object.fromEntries(f.items.map((i) => [i.card, i.qty])), { '1-1-001': 9, '1-1-002': 1 });
+  assert.deepEqual({ ...f.items.find((i) => i.card === '1-1-001') }, { card: '1-1-001', qty: 9, cond: 'NM', paid: 350, note: '=HYPERLINK("x")' });
   assert.match(await (await get('/coleccion.csv', ck)).text(), /'=HYPERLINK/);
   assert.equal((await get('/u/Endou')).status, 404); await form('/cuenta/publica', { publica: '1' }, { cookie: ck });
   const pub = await (await get('/u/Endou')).text(); assert.match(pub, /Mark Evans/); assert.doesNotMatch(pub, /3,50|HYPERLINK/);
@@ -83,4 +86,95 @@ test('el gráfico solo sale con tres fechas o más', () => {
 test('datos: ids únicos, sets conocidos y precios coherentes', () => {
   assert.equal(new Set(D.cards.map((c) => c.id)).size, D.cards.length);
   for (const c of D.cards) { assert.ok(D.setByCode.has(c.set)); assert.ok(c.img.length, c.id); if (c.price) assert.ok(c.value > 0 && ['v', 'o', 'l', 'r'].includes(c.price.k)); }
+});
+test('fechas imposibles en /api/precio dan 422 y day() protege fechas malas guardadas', async () => {
+  const ck = await signup('FechasUser');
+  const ok = { card: 'FF-002', precio: '9,00', tipo: 'venta', sitio: 'eBay', fecha: '2025-02-30' };
+  for (const fecha of ['2025-02-30', '2025-99-99', '2023-02-29', '2025-04-31']) {
+    assert.equal((await form('/api/precio', { ...ok, fecha }, { cookie: ck })).status, 422, fecha);
+  }
+  const u = db.prepare('SELECT id FROM users WHERE name = ?').get('FechasUser');
+  db.prepare('INSERT INTO reports(user_id, card, cents, kind, source, seen) VALUES(?, ?, ?, ?, ?, ?)').run(u.id, 'FF-002', 500, 'venta', 'eBay', '2025-99-99');
+  const r = await get('/carta/FF-002');
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /2025-99-99/);
+});
+test('guardados solapados en /api/coleccion no pierden campos', async () => {
+  const ck = await signup('SolapaUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1 }, ck)).status, 200);
+  const { port } = server.address();
+  const slow = (payload, ms) => new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/api/coleccion', method: 'POST', headers: { 'content-type': 'application/json', cookie: ck, origin: base } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    req.on('error', reject);
+    req.write(payload.slice(0, 6));
+    setTimeout(() => req.end(payload.slice(6)), ms);
+  });
+  const codes = await Promise.all([
+    slow(JSON.stringify({ card: '1-1-001', qty: 1, cond: 'NM' }), 20),
+    slow(JSON.stringify({ card: '1-1-001', qty: 1, note: 'conservada' }), 70),
+  ]);
+  assert.deepEqual(codes, [200, 200]);
+  const { items } = await (await get('/api/coleccion', ck)).json();
+  assert.deepEqual({ ...items[0] }, { card: '1-1-001', qty: 1, cond: 'NM', paid: null, note: 'conservada' });
+});
+test('fusión conserva mayor cantidad, rellena vacíos, no pisa llenos y acepta hasta 2 MB', async () => {
+  const ck = await signup('FusionUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 4, cond: 'EX', paid: null, note: '' }, ck)).status, 200);
+  const res = await (await api('/api/coleccion/fusionar', {
+    items: [
+      { card: '1-1-001', qty: 2, cond: 'PL', paid: 250, note: 'rellenada' },
+      { card: '1-1-002', qty: 3, cond: 'NM', paid: 0, note: 'nueva' },
+      { card: 'inexistente', qty: 1 },
+    ],
+  }, ck)).json();
+  assert.equal(res.merged, 2); assert.equal(res.rejected, 1);
+  assert.deepEqual({ ...res.items.find((i) => i.card === '1-1-001') }, { card: '1-1-001', qty: 4, cond: 'EX', paid: 250, note: 'rellenada' });
+  assert.deepEqual({ ...res.items.find((i) => i.card === '1-1-002') }, { card: '1-1-002', qty: 3, cond: 'NM', paid: 0, note: 'nueva' });
+  const big = D.cards.slice(0, 2600).map((c) => ({ card: c.id, qty: 1, cond: 'NM', paid: 100, note: 'x'.repeat(180) }));
+  const payload = JSON.stringify({ items: big });
+  assert.ok(payload.length > 500_000 && payload.length < 2 * 1024 * 1024);
+  const rParcial = await fetch(base + '/parcial/coleccion', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: payload });
+  assert.equal(rParcial.status, 200);
+  const rMerge = await fetch(base + '/api/coleccion/fusionar', { method: 'POST', headers: { 'content-type': 'application/json', origin: base, cookie: ck }, body: payload });
+  assert.equal(rMerge.status, 200);
+  const rResumen = await fetch(base + '/parcial/resumen', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: payload });
+  assert.equal(rResumen.status, 413);
+});
+test('CSV neutraliza fórmulas con espacios o \\r, entrecomilla \\r y limpia saltos de nota', async () => {
+  resetLimits();
+  const ck = await signup('CsvUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 1, note: ' =1+1\r\nsegunda' }, ck)).status, 200);
+  const { items } = await (await get('/api/coleccion', ck)).json();
+  assert.equal(items[0].note, ' =1+1 segunda');
+  const text = await (await get('/coleccion.csv', ck)).text();
+  assert.match(text, /;' =1\+1 segunda/);
+  const rawCsv = csv({ rows: [{ c: { ...D.cardById.get('1-1-001'), name: 'A\rB' }, qty: 1, cond: '', paid: null, note: '\r=CMD()' }] });
+  assert.match(rawCsv, /"A\rB"/);
+  assert.match(rawCsv, /;' =CMD\(\)/);
+});
+test('JSON null, no objeto, tipos incorrectos y qty:"" dan 400 sin modificar nada', async () => {
+  const ck = await signup('JsonUser');
+  assert.equal((await api('/api/coleccion', { card: '1-1-001', qty: 2, cond: 'NM', paid: 300, note: 'ok' }, ck)).status, 200);
+  const rawPost = (u, body) => fetch(base + u, { method: 'POST', headers: { 'content-type': 'application/json', origin: base, cookie: ck }, body });
+  for (const raw of ['null', '[]', '123', '"texto"', 'true']) {
+    assert.equal((await rawPost('/api/coleccion', raw)).status, 400, raw);
+    assert.equal((await rawPost('/parcial/coleccion', raw)).status, 400, raw);
+    assert.equal((await rawPost('/api/coleccion/fusionar', raw)).status, 400, raw);
+  }
+  for (const bad of [
+    { card: '1-1-001', qty: '' },
+    { card: '1-1-001', qty: null },
+    { card: '1-1-001', qty: false },
+    { card: '1-1-001', qty: '2' },
+    { card: '1-1-001', qty: 2, cond: 123 },
+    { card: '1-1-001', qty: 2, cond: 'MALA' },
+    { card: '1-1-001', qty: 2, paid: '' },
+    { card: '1-1-001', qty: 2, paid: false },
+    { card: '1-1-001', qty: 2, note: { a: 1 } },
+  ]) {
+    assert.equal((await api('/api/coleccion', bad, ck)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await api('/parcial/coleccion', { items: 'no-array' }, ck)).status, 400);
+  const { items } = await (await get('/api/coleccion', ck)).json();
+  assert.deepEqual({ ...items[0] }, { card: '1-1-001', qty: 2, cond: 'NM', paid: 300, note: 'ok' });
 });
