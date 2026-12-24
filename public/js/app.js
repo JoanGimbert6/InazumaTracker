@@ -189,7 +189,10 @@ async function merge() { // al entrar, sube lo marcado como invitado sin pisar l
   const local = readLocal(); if (!Object.keys(local).length) return;
   const r = await post('/api/coleccion/fusionar', { items: localItems(local) }).catch(() => null);
   if (!r?.ok) return say('No se han podido añadir las cartas de este navegador. Recarga para reintentarlo.');
-  localStorage.removeItem(KEY); mine = Object.fromEntries((await r.json()).items.map((i) => [i.card, { q: i.qty }])); await drawCollection(); say('Hemos añadido lo que tenías marcado en este navegador.');
+  const data = await r.json();
+  if (!data.rejected) localStorage.removeItem(KEY);
+  mine = Object.fromEntries(data.items.map((i) => [i.card, { q: i.qty }])); await drawCollection();
+  say(data.rejected ? 'Algunas cartas no se han podido añadir; las mantenemos en este navegador.' : 'Hemos añadido lo que tenías marcado en este navegador.');
 }
 
 /* ---------- gráfico e imágenes ---------- */
