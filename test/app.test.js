@@ -12,7 +12,7 @@ process.env.DB_PATH = path.join(dir, 't.db');
 const { server, resetLimits, hitsSize, MAX_HITS } = await import('../server.js');
 const { db } = await import('../lib/db.js');
 const D = await import('../lib/data.js');
-const { chart, csv } = await import('../lib/views.js');
+const { chart, csv, collectionBody } = await import('../lib/views.js');
 let base;
 before(async () => { await new Promise((r) => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => { server.close(); server.closeAllConnections(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -74,7 +74,9 @@ test('precios de usuarios: validación, enlace y borrado propio', async () => {
   assert.equal((await form('/api/precio', ok, { cookie: ck })).status, 303);
   assert.match(await (await get('/carta/FF-001')).text(), /12,50\u00a0€[\s\S]*visto por Kidou/);
   const { id } = db.prepare('SELECT id FROM reports').get(); const otro = await signup('Fubuki');
-  await form('/api/precio/borrar', { id, card: 'FF-001' }, { cookie: otro }); assert.equal(db.prepare('SELECT count(*) n FROM reports').get().n, 1);
+  const rOther = await form('/api/precio/borrar', { id, card: 'FF-001' }, { cookie: otro });
+  assert.equal(rOther.status, 404); assert.match(rOther.headers.get('content-type'), /text\/html/);
+  assert.equal(db.prepare('SELECT count(*) n FROM reports').get().n, 1);
   await form('/api/precio/borrar', { id, card: 'FF-001' }, { cookie: ck }); assert.equal(db.prepare('SELECT count(*) n FROM reports').get().n, 0);
 });
 test('invitados: la colección se dibuja con lo que manda el navegador', async () => {
@@ -321,4 +323,105 @@ test('estáticos: solo GET/HEAD, HEAD sin cuerpo, gzip y tablas sin prototipo', 
   const metHtml = await (await get('/metodo', ck)).text();
   assert.match(metHtml, /data-user="PerfUser"/);
   assert.doesNotMatch(metHtml, /data-mine=/);
+});
+test('formularios /api/precio* devuelven HTML en errores y 404 al borrar aviso ajeno', async () => {
+  const noAuth = await form('/api/precio', { card: 'FF-001' });
+  assert.equal(noAuth.status, 401); assert.match(noAuth.headers.get('content-type'), /text\/html/);
+  const noAuthDel = await form('/api/precio/borrar', { id: '999', card: 'FF-001' });
+  assert.equal(noAuthDel.status, 401); assert.match(noAuthDel.headers.get('content-type'), /text\/html/);
+  resetLimits();
+  const ck = await signup('PrecioHtmlUser');
+  const badCard = await form('/api/precio', { card: 'inexistente' }, { cookie: ck });
+  assert.equal(badCard.status, 400); assert.match(badCard.headers.get('content-type'), /text\/html/);
+  const notFoundDel = await form('/api/precio/borrar', { id: '999999', card: 'FF-001' }, { cookie: ck });
+  assert.equal(notFoundDel.status, 404); assert.match(notFoundDel.headers.get('content-type'), /text\/html/);
+});
+test('paginación decimal, sets con variantes, Valen ahora, Mercari en /metodo y Ángel/ángel', async () => {
+  // Paginación decimal
+  const pHtml = await (await get('/cartas?p=1.5')).text();
+  assert.doesNotMatch(pHtml, /Página 1\.5|p=0\.5|p=2\.5/);
+  assert.match(pHtml, /aria-current="page" aria-label="Página 1"/);
+  // Sets con variantes (IG-08 tiene 78 cartas: 68 base + 10 variantes)
+  const ig08 = D.cardsOf.get('IG-08').map((c) => ({ card: c.id, qty: 1, cond: '', paid: null, note: '' }));
+  const colVar = collectionBody({ user: null, items: [], mine: new Map() }, D.summary(ig08));
+  assert.doesNotMatch(colVar, /78 de 68/);
+  assert.match(colVar, /78 de 78/);
+  // Valen ahora no cuenta cartas pagadas sin precio
+  const unpricedId = D.cards.find((c) => c.value == null).id;
+  const pricedCard = D.cards.find((c) => c.value != null);
+  const sumOnlyUnpriced = D.summary([{ card: unpricedId, qty: 1, cond: '', paid: 1000, note: '' }]);
+  assert.equal(sumOnlyUnpriced.paidOn, 1); assert.equal(sumOnlyUnpriced.paidPriced, 0);
+  const htmlOnlyUnpriced = collectionBody({ user: null, items: [], mine: new Map() }, sumOnlyUnpriced);
+  assert.doesNotMatch(htmlOnlyUnpriced, /Valen ahora/);
+  const sumMixed = D.summary([
+    { card: unpricedId, qty: 1, cond: '', paid: 1000, note: '' },
+    { card: pricedCard.id, qty: 1, cond: '', paid: 500, note: '' },
+  ]);
+  assert.equal(sumMixed.paidOn, 2); assert.equal(sumMixed.paidPriced, 1); assert.equal(sumMixed.paidValue, pricedCard.value);
+  const htmlMixed = collectionBody({ user: null, items: [], mine: new Map() }, sumMixed);
+  assert.match(htmlMixed, /Valen ahora \(1 con precio\)/);
+  // Mercari Japón aparece una sola vez en /metodo
+  const mHtml = await (await get('/metodo')).text();
+  assert.equal((mHtml.match(/<th scope="row">Mercari Japón<\/th>/g) ?? []).length, 1);
+  // Nombres con mayúsculas acentuadas (Ángel / ángel)
+  resetLimits();
+  assert.equal((await form('/registro', { nombre: 'Ángel', clave: 'contrasena-larga' })).status, 303);
+  assert.equal((await form('/registro', { nombre: 'ángel', clave: 'contrasena-larga' })).status, 422);
+  assert.equal((await form('/registro', { nombre: 'A\u0301ngel', clave: 'contrasena-larga' })).status, 422);
+  assert.equal((await form('/entrar', { nombre: 'ángel', clave: 'contrasena-larga' })).status, 303);
+});
+test('migración segura de base de datos creada con el esquema antiguo y variable HOST', async () => {
+  const migDir = fs.mkdtempSync(path.join(os.tmpdir(), 'inazuma-mig-'));
+  const migDbPath = path.join(migDir, 'old.db');
+  try {
+    const { DatabaseSync } = await import('node:sqlite');
+    const oldDb = new DatabaseSync(migDbPath);
+    oldDb.exec(`
+      CREATE TABLE users(
+        id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, pass TEXT NOT NULL,
+        public INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL DEFAULT (datetime('now')));
+      CREATE TABLE sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
+      CREATE TABLE items(
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, card TEXT NOT NULL,
+        qty INTEGER NOT NULL CHECK(qty BETWEEN 1 AND 999), cond TEXT NOT NULL DEFAULT '', paid INTEGER, note TEXT NOT NULL DEFAULT '',
+        updated TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id, card));
+      CREATE TABLE reports(
+        id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, card TEXT NOT NULL,
+        cents INTEGER NOT NULL CHECK(cents BETWEEN 1 AND 100000000), kind TEXT NOT NULL CHECK(kind IN ('venta','oferta')),
+        source TEXT NOT NULL, url TEXT, seen TEXT NOT NULL, created TEXT NOT NULL DEFAULT (datetime('now')));
+    `);
+    oldDb.prepare('INSERT INTO users(name, pass) VALUES(?, ?)').run('Ángel', 'dummy.hash');
+    oldDb.prepare('INSERT INTO items(user_id, card, qty) VALUES(1, ?, 2)').run('1-1-001');
+    oldDb.close();
+
+    // Abrir la BD antigua con el código nuevo en un proceso limpio (con HOST=127.0.0.1)
+    const child = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js')], {
+      env: { ...process.env, PORT: '0', HOST: '127.0.0.1', DB_PATH: migDbPath },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const out = await new Promise((resolve, reject) => {
+      let buf = '';
+      child.stdout.on('data', (d) => { buf += d; if (buf.includes('InazumaTracker')) resolve(buf); });
+      child.stderr.on('data', (d) => { buf += d; });
+      child.once('error', reject);
+      child.once('exit', (c) => reject(new Error(`Salió con ${c}: ${buf}`)));
+    });
+    assert.match(out, /http:\/\/127\.0\.0\.1:\d+/);
+    const portMatch = /:(\d+)/.exec(out);
+    const childBase = `http://127.0.0.1:${portMatch[1]}`;
+    const rDup = await fetch(childBase + '/registro', {
+      method: 'POST', redirect: 'manual',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin: childBase },
+      body: new URLSearchParams({ nombre: 'ángel', clave: 'contrasena-larga' }),
+    });
+    assert.equal(rDup.status, 422);
+    child.kill('SIGTERM');
+    await new Promise((resolve) => child.once('exit', resolve));
+
+    const checkDb = new DatabaseSync(migDbPath);
+    assert.equal(checkDb.prepare('SELECT name_key FROM users WHERE name = ?').get('Ángel').name_key, 'ángel');
+    assert.equal(checkDb.prepare('SELECT qty FROM items WHERE user_id = 1 AND card = ?').get('1-1-001').qty, 2);
+    assert.ok(checkDb.prepare('PRAGMA index_list(items)').all().some((i) => i.name === 'items_user_updated'));
+    checkDb.close();
+  } finally { fs.rmSync(migDir, { recursive: true, force: true }); }
 });

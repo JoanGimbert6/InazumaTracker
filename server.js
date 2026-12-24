@@ -8,6 +8,7 @@ import * as db from './lib/db.js';
 import * as V from './lib/views.js';
 
 const PORT = Number(process.env.PORT || 4311);
+const HOST = process.env.HOST || undefined;
 const isProd = () => process.env.NODE_ENV === 'production';
 const trustProxy = () => process.env.TRUST_PROXY === '1';
 const PUB = path.join(import.meta.dirname, 'public');
@@ -162,11 +163,12 @@ function cleanItems(l) {
 }
 const MAX_COLLECTION_BODY = 2 * 1024 * 1024;
 
+const parsePage = (v) => Math.max(1, Math.min(200, Math.trunc(Number(v)) || 1));
 const get = Object.assign(Object.create(null), {
   '/': (c) => V.home(loadMine(c)),
   '/cartas': (c) => {
     loadMine(c);
-    const r = D.search(c.q, c.mine); const page = Math.max(1, Math.min(200, Number(c.q.get('p')) || 1));
+    const r = D.search(c.q, c.mine); const page = parsePage(c.q.get('p'));
     return c.q.get('parcial') ? V.results(c, r, page) : V.catalog(c, r, page);
   },
   '/sets': (c) => V.setsPage(loadMine(c)),
@@ -223,7 +225,7 @@ const post = Object.assign(Object.create(null), {
   '/parcial/cartas': async (c) => {
     limit(`p:${c.ip}`, 60, 6e4);
     const { valid: i } = cleanItems((await body(c.req)).items); c.mine = new Map(i.map((x) => [x.card, x.qty]));
-    return V.results(c, D.search(c.q, c.mine), Math.max(1, Number(c.q.get('p')) || 1));
+    return V.results(c, D.search(c.q, c.mine), parsePage(c.q.get('p')));
   },
   '/parcial/resumen': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return send(c, 200, V.mini(D.summary(cleanItems((await body(c.req)).items).valid))); },
   '/parcial/coleccion': async (c) => { limit(`p:${c.ip}`, 60, 6e4); const b = await body(c.req, MAX_COLLECTION_BODY); return send(c, 200, V.collectionBody(c, D.summary(cleanItems(b.items).valid))); },
@@ -260,7 +262,11 @@ const post = Object.assign(Object.create(null), {
     db.addReport(u.id, { card: card.id, cents, kind: tipo, source: sitio, url, seen: fecha });
     return redirect(c, `/carta/${card.id}#precios`);
   },
-  '/api/precio/borrar': async (c) => { const u = need(c); const b = await body(c.req, 1000); db.deleteReport(Number(str(b.id)) || 0, u.id); const k = D.cardById.get(str(b.card)); return redirect(c, k ? `/carta/${k.id}#precios` : '/'); },
+  '/api/precio/borrar': async (c) => {
+    const u = need(c); const b = await body(c.req, 1000);
+    if (!db.deleteReport(Number(str(b.id)) || 0, u.id)) throw new Bad(404, 'Ese precio no existe o no es tuyo.');
+    const k = D.cardById.get(str(b.card)); return redirect(c, k ? `/carta/${k.id}#precios` : '/');
+  },
 });
 
 function send(c, code, text, type = 'text/html; charset=utf-8') {
@@ -321,7 +327,9 @@ export const server = http.createServer(async (req, res) => {
     if (code === 500) console.error(e);
     const msg = code === 500 ? 'Algo ha fallado en el servidor. Vuelve a intentarlo.' : code === 400 && !(e instanceof Bad) ? 'Dirección no válida.' : e.message;
     c.q ??= new URLSearchParams(); c.mine ??= new Map();
-    if (c.url?.pathname.startsWith('/api/')) return json(c, { error: msg }, code);
+    const isJsonReq = (req.headers['content-type'] ?? '').startsWith('application/json') || (req.headers.accept ?? '').includes('application/json');
+    const wantsJson = c.url?.pathname.startsWith('/api/') && (!c.url?.pathname.startsWith('/api/precio') || isJsonReq);
+    if (wantsJson) return json(c, { error: msg }, code);
     V.error(c, code, msg);
   }
 });
@@ -337,5 +345,7 @@ export function shutdown(code = 0) {
 if (import.meta.main) {
   process.once('SIGINT', () => shutdown(0));
   process.once('SIGTERM', () => shutdown(0));
-  server.listen(PORT, () => console.log(`InazumaTracker en http://localhost:${PORT}`));
+  const onListen = () => console.log(`InazumaTracker en http://${HOST || 'localhost'}:${server.address().port}`);
+  if (HOST) server.listen(PORT, HOST, onListen);
+  else server.listen(PORT, onListen);
 }

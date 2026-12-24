@@ -9,7 +9,7 @@ Hace falta Node 24 o superior. No hay dependencias que instalar.
     npm start        # http://localhost:4311
     npm test
 
-Variables opcionales: `PORT`, `DB_PATH` (por defecto `data/inazumatracker.db`) y `NODE_ENV=production`, que marca la cookie como segura (hace falta HTTPS).
+Variables opcionales: `PORT`, `HOST` (si no se indica, escucha en toda la red local para poder abrirla desde el móvil; usa `HOST=127.0.0.1` para limitarla a este equipo), `DB_PATH` (por defecto `data/inazumatracker.db`), `TRUST_PROXY=1` (si va detrás de un proxy inverso, para leer la IP y el esquema reales) y `NODE_ENV=production`, que marca la cookie como segura y activa HSTS (hace falta HTTPS).
 
 ## Actualizar precios
 
