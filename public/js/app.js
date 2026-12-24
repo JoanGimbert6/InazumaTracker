@@ -216,7 +216,7 @@ const vit = $('[data-vitrina]'); const c3d = $('.c3d') ? import('./carta3d.js') 
 async function ponVitrina(b, seco) {
   const { activa } = await c3d; const d = JSON.parse(b.dataset.vit); const caja = $('.c3d', vit); const carta = activa(caja);
   for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b);
-  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = '(max-width: 860px) 72vw, 380px'; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
+  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = '(max-width: 960px) 72vw, 380px'; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
   await Promise.race([pre.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
   if (b.getAttribute('aria-pressed') !== 'true') return; // ya se ha elegido otra
   const pinta = () => {
