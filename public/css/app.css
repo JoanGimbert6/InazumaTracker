@@ -117,12 +117,15 @@ progress::-webkit-progress-value { background: var(--color-ink); }
 progress::-moz-progress-bar { background: var(--color-ink); }
 
 /* precios: cuanto mas seguro, mas peso. Cada clase cambia de forma, de grosor y de icono, no solo de color */
-.pk { --i: none; display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 1px 7px 1px 6px; border: 1.5px solid var(--pk, var(--color-ink)); border-radius: 3px; transform: var(--slant); color: var(--pk, var(--color-ink)); font-size: 0.8125rem; font-weight: 650; font-stretch: 88%; line-height: 1.2; white-space: nowrap; }
+.pk { --i: none; display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 1px 7px 1px 6px; border: 1.5px solid var(--pk, var(--color-ink)); border-radius: 3px; margin-inline: 2px; transform: var(--slant); color: var(--pk, var(--color-ink)); font-size: 0.8125rem; font-weight: 650; font-stretch: 88%; line-height: 1.2; white-space: nowrap; }
 .pk::before { content: ""; flex: none; width: 12px; height: 12px; background: currentColor; mask: var(--i) center / contain no-repeat; }
 .pk-v { background: var(--pk, var(--color-ink)); color: var(--pk-no, var(--color-on-navy)); --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m1.5 6.5 3 3 6-7' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3C/svg%3E"); }
 .pk-o { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 1h5l5.5 5.5-5 5L1 6zM3.7 2.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4' fill-rule='evenodd'/%3E%3C/svg%3E"); }
 .pk-l { border-style: dashed; font-weight: 560; --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 1h7v8M1 3.5h7V11H1z' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E"); }
 .pk-r { padding-inline: 0; border-width: 0 0 2px; border-bottom-style: dotted; border-radius: 0; font-weight: 500; --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 4.5c2-3 3.5-2 5-.8s3 1.8 5-1M1 9.3c2-3 3.5-2 5-.8s3 1.8 5-1' fill='none' stroke='%23000' stroke-width='1.7'/%3E%3C/svg%3E"); }
+.pk-t { border-radius: 3px 3px 0 0; border-bottom-width: 4px; --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 1h9l1 4H.5zM1.5 6h9v5h-9z'/%3E%3C/svg%3E"); }
+.pk-s { border-style: double; border-width: 3px; --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1a5 5 0 1 0 .01 0M6 3.2V6l2 1.5' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E"); }
+.pk-h { border-color: transparent; padding-inline: 0; font-weight: 500; --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 2h10v2H1zM2 5h8v6H2z'/%3E%3C/svg%3E"); }
 .price { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-xs); min-height: 26px; }
 .price b { font-size: 1.1875rem; font-stretch: 92%; line-height: 1.2; white-space: nowrap; }
 .price-v b, b.price-v { font-weight: 860; }
@@ -203,7 +206,7 @@ h1 + .lead { margin-top: var(--space-xs); }
 
 /* abanico de tres cartas */
 .abanico { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 3 / 2; }
-.abanico .scan { position: absolute; left: 50%; bottom: 0; width: 41cqw; border-radius: var(--radius-carta); background: var(--color-carta); transform-origin: 50% 100%; transition: transform var(--dur-short) var(--ease-out); }
+.abanico .scan { position: absolute; left: 50%; bottom: 0; width: 44cqw; border-radius: var(--radius-carta); background: var(--color-carta); transform-origin: 50% 100%; transition: transform var(--dur-short) var(--ease-out); }
 .abanico .scan:nth-child(1) { z-index: 3; transform: translate(-50%, 0); }
 .abanico .scan:nth-child(2) { z-index: 2; transform: translate(-93%, 3%) rotate(-10deg); }
 .abanico .scan:nth-child(3) { z-index: 1; transform: translate(-7%, 3%) rotate(10deg); }
@@ -214,7 +217,7 @@ h1 + .lead { margin-top: var(--space-xs); }
 .packs-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .pack { min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 330px; }
 .pack > a { display: block; text-decoration: none; }
-.cartel { position: relative; overflow: hidden; margin-bottom: var(--space-sm); padding: 14% 5% 0; background: var(--cunas) var(--tone); border-radius: var(--radius-card); --fy: 70%; }
+.cartel { position: relative; overflow: hidden; margin-bottom: var(--space-sm); padding: 13% 3% 0; background: var(--cunas) var(--tone); border-radius: var(--radius-card); --fy: 70%; }
 .cartel .abanico { margin-bottom: -11%; }
 .cartel-sobre { border-radius: 0 0 var(--radius-card) var(--radius-card); mask: conic-gradient(from 135deg at 50% 0, transparent 90deg, black 0) 0 0 / 12px 7px repeat-x, linear-gradient(black 0 0) 0 6px / 100% 100% no-repeat; }
 .cartel-sobre::before { content: ""; position: absolute; inset: 0 0 auto; height: 18px; background: var(--color-luz); opacity: 0.35; }
@@ -393,6 +396,7 @@ tbody th a, .mine-name a { font-weight: 700; }
 .mine-name a:hover { text-decoration: underline; }
 .mine-name > span, .obs td > span:not(.pk, .vh) { display: block; font-size: var(--text-sm); color: var(--color-ink-2); }
 .obs td b { font-size: 1.0625rem; font-weight: 760; }
+.obs .no-cuenta b { font-weight: 430; }
 .mine tbody th { display: flex; align-items: center; gap: var(--space-sm); }
 .mine .scan { width: 52px; flex: none; }
 .mine .step { width: 148px; }
@@ -417,7 +421,7 @@ tbody th a, .mine-name a { font-weight: 700; }
 .alias { display: flex; flex-wrap: wrap; gap: 0 var(--space-md); margin-top: var(--space-xs); }
 .alias span:first-child { font-weight: 700; }
 .card-info .value { margin-top: var(--space-lg); }
-.card-info .why { margin-top: var(--space-sm); font-size: var(--text-md); }
+.card-info .why { margin-top: var(--space-md); font-size: var(--text-md); }
 .own { margin-top: var(--space-lg); max-width: 340px; }
 .own .step { height: 54px; grid-template-columns: 58px minmax(0, 1fr) 58px; }
 .own .step button { height: 54px; }
