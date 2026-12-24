@@ -7,6 +7,7 @@ import * as D from './lib/data.js';
 import * as db from './lib/db.js';
 import * as V from './lib/views.js';
 import { startAutoUpdate } from './lib/actualiza.js';
+import * as B from './lib/buzon.js';
 
 const PORT = Number(process.env.PORT || 4311);
 const HOST = process.env.HOST || undefined;
@@ -239,7 +240,7 @@ const get = Object.assign(Object.create(null), {
     return send(c, 200, V.csv(D.summary(db.itemsOf(c.user.id))), 'text/csv; charset=utf-8');
   },
   '/api/coleccion': (c) => json(c, { items: db.itemsOf(need(c).id) }),
-  '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /*parcial=\n', 'text/plain; charset=utf-8'),
+  '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /buzon\nDisallow: /*parcial=\n', 'text/plain; charset=utf-8'),
 });
 const need = (c) => { if (!c.user) throw new Bad(401, 'Entra en tu cuenta para guardar esto.'); return c.user; };
 const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
@@ -274,7 +275,7 @@ const post = Object.assign(Object.create(null), {
     limit(`d:${c.ip}:${u.id}`, 8, 6e5);
     if (db.nameKey(str(b.confirmar).trim()) !== db.nameKey(u.name)) return V.account(c, { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
     if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return V.account(c, { error: 'La contraseña no coincide.' }, 422);
-    db.deleteUser(u.id); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
+    B.borraTodo(u.id); db.deleteUser(u.id); B.publica(); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
   },
   '/parcial/cartas': async (c) => {
     limit(`p:${c.ip}`, 60, 6e4);
@@ -334,6 +335,8 @@ const json = (c, o, code = 200) => send(c, code, JSON.stringify(o), 'application
 const redirect = (c, to) => { c.res.writeHead(303, { ...secHeaders(), location: to, 'cache-control': 'no-store' }); c.res.end(); };
 const cookie = (c, { token, maxAge }) => c.res.setHeader('set-cookie', `s=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isProd() ? '; Secure' : ''}`);
 V.wire(send, db);
+const kit = { Bad, body, json, redirect, limit, secHeaders };
+const delBuzon = (p) => /^\/(?:api\/)?buzon(?:\/|$)/.test(p);
 
 function serveFile(c, entry) {
   if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
@@ -371,13 +374,16 @@ export const server = http.createServer(async (req, res) => {
     if (files.has(p)) return serveFile(c, files.get(p));
     c.token = /(?:^|;\s*)s=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
     c.user = db.sessionUser(c.token);
+    if (req.method === 'POST' && p === '/buzon/compartir') return await B.compartirSinApp(c, kit); // viene de fuera: no guarda nada
     if (req.method === 'POST') {
       checkCsrf(req);
+      if (delBuzon(p)) return await B.atiende(c, p, kit);
       if (!post[p]) throw new Bad(404, 'No existe.');
       return await post[p](c);
     }
     if (!['GET', 'HEAD'].includes(req.method)) throw new Bad(405, 'Método no permitido.');
     if (get[p]) return await get[p](c);
+    if (delBuzon(p)) return await B.atiende(c, p, kit);
     let m;
     if ((m = /^\/carta\/([\w-]+)$/.exec(p)) && D.cardById.has(m[1])) return V.card(loadMine(c), D.cardById.get(m[1]), {});
     if ((m = /^\/set\/([\w-]+)$/.exec(p)) && D.setByCode.has(m[1])) return V.set(loadMine(c), D.setByCode.get(m[1]));
