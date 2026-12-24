@@ -136,6 +136,24 @@ if (own) {
   own.addEventListener('submit', (e) => { e.preventDefault(); guarda(); }); own.addEventListener('change', guarda);
 }
 
+/* ---------- fotos propias ---------- */
+const modFotos = import('./fotos.js');
+const fotos = (raiz) => modFotos.then((m) => m.pintaFotos(raiz)).catch(() => {});
+fotos(document);
+const mifoto = $('[data-mifoto]');
+if (mifoto) {
+  const id = mifoto.dataset.mifoto; const txt = $('[data-mifoto-txt]', mifoto), quitar = $('[data-mifoto-quita]', mifoto), file = $('input', mifoto); mifoto.hidden = false;
+  const estado = (si) => { txt.textContent = si ? 'Cambiar mi foto' : 'Usar mi foto'; quitar.hidden = !si; };
+  modFotos.then(async (m) => {
+    estado((await m.conFoto()).has(id));
+    file.addEventListener('change', async () => {
+      const f = file.files[0]; file.value = ''; if (!f) return;
+      try { const c = await m.recorta(f, { apaisada: !!mifoto.dataset.apaisada }); if (!c) return; await m.guardaFoto(id, c); await m.pintaFotos(); estado(true); say('Tu foto ya sustituye al escaneo en este navegador.'); } catch { say('No se ha podido usar esa foto. Prueba con otra en JPG o PNG.'); }
+    });
+    quitar.addEventListener('click', async () => { await m.quitaFoto(id); location.reload(); });
+  }).catch(() => { mifoto.hidden = true; });
+}
+
 /* ---------- filtros sin recargar ---------- */
 const filters = $('[data-filters]'); const results = $('[data-results]'); let ctl;
 async function load(url, push) {
@@ -146,7 +164,7 @@ async function load(url, push) {
     if (!user && u.searchParams.get('tengo')) r = await fetch(`/parcial/cartas${u.search}`, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: localItems() }) });
     else { const p = new URL(u); p.searchParams.set('parcial', '1'); r = await fetch(p, { signal: ctl.signal }); }
     if (!r.ok) throw new Error(r.status);
-    results.innerHTML = await r.text(); paint(results); results.setAttribute('aria-busy', 'false');
+    results.innerHTML = await r.text(); paint(results); fotos(results); results.setAttribute('aria-busy', 'false');
     cuentaFiltros(u.searchParams); if (toast.hidden) { $('.live').textContent = $('.count', results)?.textContent ?? 'Ninguna carta coincide'; }
   } catch (e) {
     if (e.name === 'AbortError') return;
@@ -173,6 +191,7 @@ async function drawCollection() {
     if (!r.ok) throw new Error(r.status);
     const html = await r.text(); const only = $('[data-only-repes]', box)?.checked;
     if (user) box.innerHTML = $('[data-collection]', new DOMParser().parseFromString(html, 'text/html')).innerHTML; else box.innerHTML = html;
+    ordena(orden); fotos(box); graficos(box);
     if (only && $('[data-only-repes]', box)) { $('[data-only-repes]', box).checked = true; onlyRepes(); }
     if (foco) { const fila = $(`[data-card="${CSS.escape(foco[0])}"]`, box); (fila ? $(`[data-step="${foco[1]}"]`, fila) : $('.mine [data-step="1"]', box))?.focus({ preventScroll: true }); }
   } catch { if ($('[data-skeleton]', box)) box.innerHTML = '<div class="empty"><h2>No se ha podido cargar</h2><p>Comprueba la conexión y recarga la página. Tus cartas siguen guardadas en este navegador.</p></div>'; }
@@ -182,7 +201,16 @@ function refreshTotals() {
   if (filters && new URLSearchParams(location.search).get('tengo')) { clearTimeout(tf); tf = setTimeout(() => queue.then(() => load(location.href)), 1600); }
   if (box) { clearTimeout(tt); tt = setTimeout(() => queue.then(drawCollection), 700); }
 }
-function onlyRepes() { const on = $('[data-only-repes]', box)?.checked; for (const tr of $$('.mine tbody tr', box)) tr.hidden = on && Number(tr.dataset.qty) < 2; }
+/* Orden de la lista: por valor, como llega, o por expansión con una cabecera en cada una */
+const ORDEN = 'inazumatracker:orden'; let orden = 'valor'; try { orden = localStorage.getItem(ORDEN) === 'set' ? 'set' : 'valor'; } catch { /* sin permiso */ }
+function ordena(modo) {
+  const cuerpo = $('.mine tbody', box ?? document); if (!cuerpo) return; for (const x of $$('.corte', cuerpo)) x.remove(); const filas = $$('tr', cuerpo); filas.forEach((f, i) => { f.dataset.puesto ??= i; });
+  filas.sort((a, b) => (modo === 'set' ? a.dataset.rank - b.dataset.rank : a.dataset.puesto - b.dataset.puesto)); let ultima = '';
+  for (const f of filas) { if (modo === 'set' && f.dataset.code !== ultima) { ultima = f.dataset.code; const c = document.createElement('tr'), t = document.createElement('th'), n = filas.filter((x) => x.dataset.code === ultima).length; c.className = 'corte'; t.scope = 'colgroup'; t.colSpan = 5; t.textContent = f.dataset.nom; const s = document.createElement('span'); s.textContent = n === 1 ? '1 carta' : `${n} cartas`; t.append(s); c.append(t); cuerpo.append(c); } cuerpo.append(f); }
+  for (const b of $$('[data-ordena]')) b.setAttribute('aria-pressed', b.dataset.ordena === modo); onlyRepes();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-ordena]'); if (!b) return; orden = b.dataset.ordena; try { localStorage.setItem(ORDEN, orden); } catch { /* sin permiso */ } ordena(orden); });
+function onlyRepes() { const on = $('[data-only-repes]', box)?.checked; for (const tr of $$('.mine tbody tr:not(.corte)', box ?? document)) tr.hidden = !!on && Number(tr.dataset.qty) < 2; for (const c of $$('.mine .corte', box ?? document)) { let f = c.nextElementSibling, ve = false; while (f && !f.classList.contains('corte')) { ve ||= !f.hidden; f = f.nextElementSibling; } c.hidden = !ve; } }
 box?.addEventListener('change', (e) => { if (e.target.matches('[data-only-repes]')) onlyRepes(); });
 
 async function merge() { // al entrar, sube lo marcado como invitado sin pisar lo que ya hay en la cuenta
@@ -196,12 +224,13 @@ async function merge() { // al entrar, sube lo marcado como invitado sin pisar l
 }
 
 /* ---------- gráfico e imágenes ---------- */
-for (const fig of $$('[data-chart]')) {
+function graficos(raiz) { for (const fig of $$('[data-chart]', raiz)) {
   const tip = $('.tip', fig);
-  const show = (e) => { const g = e.target.closest('.pt'); if (!g) { tip.hidden = true; return; } tip.textContent = g.dataset.tip; tip.hidden = false; const a = g.getBoundingClientRect(), b = fig.getBoundingClientRect(); tip.style.transform = `translate(${Math.max(0, Math.min(b.width - tip.offsetWidth, a.x - b.x + a.width / 2 - tip.offsetWidth / 2))}px, ${Math.max(0, a.y - b.y - tip.offsetHeight - 4)}px)`; };
-  const cerca = (e) => { let g, d = 1e9; for (const p of $$('.pt', fig)) { const r = p.lastElementChild.getBoundingClientRect(); const x = Math.hypot(r.x + r.width / 2 - e.clientX, (r.y + r.height / 2 - e.clientY) / 3); if (x < d) { d = x; g = p; } } show({ target: g }); };
-  $('svg', fig).addEventListener('pointermove', cerca); $('svg', fig).addEventListener('pointerdown', cerca); fig.addEventListener('focusin', show); fig.addEventListener('pointerleave', () => { tip.hidden = true; }); fig.addEventListener('focusout', () => { tip.hidden = true; });
-}
+  const show = (e) => { const g = e.target.closest('.pt'); if (!g) { tip.hidden = true; return; } tip.textContent = g.dataset.tip; tip.hidden = false; const a = $('.hit', g).getBoundingClientRect(), b = fig.getBoundingClientRect(); tip.style.transform = `translate(${Math.max(0, Math.min(b.width - tip.offsetWidth, a.x - b.x + a.width / 2 - tip.offsetWidth / 2))}px, ${Math.max(0, a.y - b.y - tip.offsetHeight - 4)}px)`; };
+const cerca = (e) => { let g, d = 1e9; for (const p of $$('.pt', fig)) { const r = $('.hit', p).getBoundingClientRect(); const x = Math.hypot(r.x + r.width / 2 - e.clientX, (r.y + r.height / 2 - e.clientY) / 3); if (x < d) { d = x; g = p; } } show({ target: g }); };
+  const plano = $('.chart-p', fig); plano.addEventListener('pointermove', cerca); plano.addEventListener('pointerdown', cerca); plano.addEventListener('pointerleave', () => { tip.hidden = true; }); fig.addEventListener('focusin', show); fig.addEventListener('focusout', () => { tip.hidden = true; });
+} }
+graficos(document); if (!box || user) ordena(orden);
 const broken = (img) => { img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
 for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
@@ -216,14 +245,14 @@ const vit = $('[data-vitrina]'); const c3d = $('.c3d') ? import('./carta3d.js') 
 async function ponVitrina(b, seco) {
   const { activa } = await c3d; const d = JSON.parse(b.dataset.vit); const caja = $('.c3d', vit); const carta = activa(caja);
   for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b);
-  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = '(max-width: 960px) 72vw, 380px'; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
+  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = '380px'; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
   await Promise.race([pre.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
   if (b.getAttribute('aria-pressed') !== 'true') return; // ya se ha elegido otra
   const pinta = () => {
     $('.c3d-talla', caja).setAttribute('viewBox', `0 0 ${d.w} ${d.h}`); $('.c3d-sin b', caja).textContent = d.n; $('.c3d-sin span', caja).textContent = d.c; caja.classList.remove('is-broken');
-    const img = $('.c3d-frente img', caja); img.hidden = false; img.alt = `Carta ${d.n}, ${d.c}`; if (d.ss) img.srcset = d.ss; else img.removeAttribute('srcset'); img.src = d.s; img.dataset.grande = d.g;
+    const img = $('.c3d-frente img', caja); img.hidden = false; img.alt = `Carta ${d.n}, ${d.c}`; if (d.ss) img.srcset = d.ss; else img.removeAttribute('srcset'); img.src = d.s; caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = 'g'; fotos(vit);
     caja.dataset.brillo = d.b; caja.setAttribute('aria-label', `Carta ${d.n}, ${d.c}. Flechas izquierda y derecha para girarla, Intro para ampliarla.`);
-    vit.className = vit.className.replace(/tone-\w+/, d.t); const pie = $('[data-vit-pie]', vit); const a = $('a', pie); a.href = `/carta/${d.id}`; a.textContent = d.n; $('.vit-nom span', pie).textContent = [d.c, d.r].filter(Boolean).join(', ');
+    const pie = $('[data-vit-pie]', vit); const a = $('a', pie); a.href = `/carta/${d.id}`; a.textContent = d.n; $('.vit-nom span', pie).textContent = [d.c, d.r].filter(Boolean).join(', ');
     const p = $('.price', pie); p.className = `price price-${d.k}`; const n = document.createElement('b'), t = document.createElement('span'); n.textContent = (d.k === 'l' || d.k === 'r' ? '~' : '') + d.p; t.className = `pk pk-${d.k}`; t.textContent = d.kt; p.replaceChildren(n, ' ', t);
   };
   caja.dataset.serie = d.e; $('.c3d-dorso img', caja).src = d.d || `/img/dorso-${d.e}.svg`; if (d.d) caja.dataset.dorso = d.d; else delete caja.dataset.dorso;

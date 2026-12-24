@@ -2,24 +2,23 @@
 @font-face { font-family: "Archivo"; src: url("/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Archivo"; src: url("/fonts/archivo-ext.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0; }
 :root {
-  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
-  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.1875rem; --text-xl: 1.4375rem; --text-2xl: 2rem; --text-3xl: 2.75rem; --text-cover: 4.25rem; --text-huge: 5.5rem;
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.375rem; --text-2xl: 1.625rem; --text-3xl: 2.5rem; --text-cover: 3.5rem; --text-huge: 4rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-micro: 120ms; --dur-short: 200ms;
-  --container: 1200px; --gutter: clamp(16px, 4vw, 40px);
+  --container: 1200px; --gutter: clamp(16px, 4vw, 40px); --tabs-h: 0px;
   --z-sticky: 10; --z-toast: 50;
-  --color-paper: oklch(98% 0.004 250); --color-paper-2: oklch(94.5% 0.01 252); --color-surface: oklch(99.2% 0.003 250);
-  --color-ink: oklch(24% 0.06 265); --color-ink-2: oklch(41% 0.045 263); --color-rule: oklch(86% 0.014 255); --color-control: oklch(62% 0.03 258);
-  --color-navy: oklch(21% 0.075 266); --color-navy-2: oklch(29% 0.09 266); --color-navy-rule: oklch(52% 0.075 265); --color-blue: oklch(47% 0.21 262);
-  --color-on-navy: oklch(98% 0.005 250); --color-on-navy-2: oklch(89% 0.025 258);
-  --color-sile: oklch(86% 0.175 92); --color-sile-deep: oklch(80% 0.17 88); --color-bar: oklch(70% 0.045 258);
-  --color-focus: oklch(52% 0.21 262); --color-error: oklch(49% 0.19 27);
-  --t-azul: oklch(47% 0.21 262); --t-azul-2: oklch(58% 0.2 256); --t-marino: oklch(29% 0.11 266); --t-marino-2: oklch(42% 0.15 263);
-  --t-rojo: oklch(49% 0.19 27); --t-rojo-2: oklch(60% 0.21 31); --t-granate: oklch(35% 0.13 18); --t-granate-2: oklch(48% 0.17 21);
-  --t-naranja: oklch(52% 0.16 42); --t-naranja-2: oklch(69% 0.18 54); --t-verde: oklch(43% 0.11 153); --t-verde-2: oklch(56% 0.14 151);
-  --t-cian: oklch(46% 0.09 226); --t-cian-2: oklch(63% 0.115 219); --t-negro: oklch(23% 0.02 268); --t-negro-2: oklch(37% 0.03 266);
-  --t-amarillo: oklch(86% 0.175 92); --t-amarillo-2: oklch(92% 0.15 98); --t-oro: oklch(74% 0.135 80); --t-oro-2: oklch(85% 0.14 87);
+  /* blanco, tinta y un solo acento: el verde del campo. El resto del color lo ponen las cartas */
+  --color-paper: oklch(100% 0 0); --color-paper-2: oklch(96.6% 0.004 155); --color-surface: oklch(100% 0 0);
+  --color-ink: oklch(22% 0.012 160); --color-ink-2: oklch(45% 0.012 160); --color-rule: oklch(91% 0.005 155); --color-control: oklch(63% 0.01 158);
+  --color-accent: oklch(47% 0.102 156); --color-accent-2: oklch(39% 0.09 156);
+  --color-sile: oklch(93% 0.045 156); --color-sile-deep: oklch(87% 0.07 156); --color-bar: oklch(80% 0.018 157);
+  --color-focus: oklch(52% 0.17 255); --color-error: oklch(49% 0.19 27);
+  /* nombres de antes, que usan otras hojas de estilo: superficies oscuras neutras y sus textos */
+  --color-navy: oklch(22% 0.012 160); --color-navy-2: oklch(32% 0.014 160); --color-navy-rule: oklch(50% 0.012 160); --color-blue: var(--color-accent);
+  --color-on-navy: oklch(100% 0 0); --color-on-navy-2: oklch(87% 0.008 158);
   --font-body: "Archivo", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
-  --radius-control: 4px; --radius-card: 8px; --radius-cell: 4px; --radius-carta: 4.6% / 3.3%; --slant: skewX(-8deg); --tabs-h: 0px;
-  --color-carta: oklch(17% 0.03 266); --color-canto: oklch(90% 0.012 90); --color-luz: oklch(100% 0 0 / 0.75); --color-sombra: oklch(12% 0.06 266 / 0.55); --color-velo: oklch(16% 0.06 266 / 0.96);
+  --radius-control: 8px; --radius-card: 10px; --radius-cell: 5px; --radius-carta: 4.6% / 3.3%;
+  /* la carta en 3D */
+  --color-canto: oklch(90% 0.008 90); --color-luz: oklch(100% 0 0 / 0.75); --color-sombra: oklch(20% 0.02 160 / 0.5); --color-sombra-2: oklch(20% 0.02 160 / 0.18); --color-sombra-3: oklch(20% 0.02 160 / 0.14);
   --foil-1: oklch(48% 0.15 20); --foil-2: oklch(52% 0.11 85); --foil-3: oklch(50% 0.12 150); --foil-4: oklch(49% 0.11 230); --foil-5: oklch(46% 0.15 320);
 }
