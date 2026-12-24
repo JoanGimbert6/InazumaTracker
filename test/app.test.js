@@ -84,3 +84,14 @@ test('datos: ids únicos, sets conocidos y precios coherentes', () => {
   assert.equal(new Set(D.cards.map((c) => c.id)).size, D.cards.length);
   for (const c of D.cards) { assert.ok(D.setByCode.has(c.set)); assert.ok(c.img.length, c.id); if (c.price) assert.ok(c.value > 0 && ['v', 'o', 'l', 'r'].includes(c.price.k)); }
 });
+test('las estimaciones no parecen ventas: llevan ~ y su etiqueta', async () => {
+  for (const [k, tag, est] of [['v', 'vendida', false], ['o', 'en venta', false], ['l', 'estimado por lote', true], ['r', 'orientativo', true]]) {
+    const c = D.cards.find((x) => x.price?.k === k && !x.price.tope_oferta); const t = await (await get(`/carta/${c.id}`)).text(); const box = t.slice(t.indexOf('<p class="value'), t.indexOf('</p>', t.indexOf('<p class="value')));
+    assert.match(box, new RegExp(`pk-${k}">${tag}<`)); assert.equal(box.includes('~'), est, c.id);
+  }
+});
+test('la portada y la ficha llevan la carta en 3D y ya no hay retratos', async () => {
+  for (const u of ['/', '/carta/1-1-001', '/sets', '/set/1-1']) { const t = await (await get(u)).text(); assert.doesNotMatch(t, /sprite|transparent/); if (!u.startsWith('/set')) assert.match(t, /class="c3d /); }
+  assert.match(await (await get('/carta/2-4-01')).text(), /data-dorso="https:/); // con dos caras escaneadas, detras va la segunda
+  for (const s of ['ie', 'go', 'ep']) assert.equal((await get(`/img/dorso-${s}.svg`)).status, 200);
+});
