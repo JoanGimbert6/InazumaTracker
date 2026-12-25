@@ -13,9 +13,10 @@ export function abre(b) { // ArrayBuffer de lector.bin -> capas
 export const cargar = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`lector ${r.status}`); return abre(await r.arrayBuffer()); };
 
 function conv(x, l) { // x: {d, c, h, w}
-  const [o, ni, kh, kw] = l.k, [ph, pw] = l.p, hp = x.h + 2 * ph, wp = x.w + 2 * pw, H = hp - kh + 1, W = wp - kw + 1, out = new Float32Array(o * H * W);
+  const [o, ni, kh, kw] = l.k, [ph, pw] = l.p, S = l.s ?? 1, hp = x.h + 2 * ph, wp = x.w + 2 * pw, H = ((hp - kh) / S | 0) + 1, W = ((wp - kw) / S | 0) + 1, out = new Float32Array(o * H * W);
   let e = x.d;
   if (ph || pw) { e = new Float32Array(ni * hp * wp); for (let c = 0; c < ni; c++) for (let y = 0; y < x.h; y++) e.set(x.d.subarray((c * x.h + y) * x.w, (c * x.h + y + 1) * x.w), (c * hp + y + ph) * wp + pw); }
+  if (S > 1 || (H === 1 && W === 1)) return salto(e, l, hp, wp, H, W, S, out);
   const w = l.w, F = kh * kw, P = hp * wp;
   for (let c = 0; c < o; c++) {
     const O = c * H * W; let i = 0, j = c * ni * F;
@@ -32,6 +33,20 @@ function conv(x, l) { // x: {d, c, h, w}
   }
   return { d: out, c: o, h: H, w: W };
 }
+// Con paso mayor que 1 (o una sola posición) se suma ventana a ventana
+function salto(e, l, hp, wp, H, W, S, out) {
+  const [o, ni, kh, kw] = l.k, w = l.w, P = hp * wp;
+  for (let c = 0, j = 0; c < o; c++) {
+    const O = c * H * W;
+    for (let i = 0; i < ni; i++) for (let a = 0; a < kh; a++, j += kw) for (let y = 0; y < H; y++) {
+      const s = i * P + (y * S + a) * wp, t = O + y * W;
+      if (kw === 3) { const u = w[j], v = w[j + 1], z = w[j + 2]; for (let q = 0, k = s; q < W; q++, k += S) out[t + q] += u * e[k] + v * e[k + 1] + z * e[k + 2]; }
+      else for (let q = 0, k = s; q < W; q++, k += S) { let v = 0; for (let b = 0; b < kw; b++) v += w[j + b] * e[k + b]; out[t + q] += v; }
+    }
+    const b = l.b[c]; for (let q = O; q < O + H * W; q++) { const v = out[q] + b; out[q] = l.relu && v < 0 ? 0 : v; }
+  }
+  return { d: out, c: o, h: H, w: W };
+}
 function maximo(x, [kh, kw]) {
   const H = (x.h / kh) | 0, W = (x.w / kw) | 0, out = new Float32Array(x.c * H * W);
   for (let c = 0, t = 0; c < x.c; c++) for (let y = 0; y < H; y++) for (let q = 0; q < W; q++, t++) {
@@ -41,10 +56,12 @@ function maximo(x, [kh, kw]) {
   return { d: out, c: x.c, h: H, w: W };
 }
 
+/** Pasa x = {d, c, h, w} por todas las capas */
+export const pasa = (red, x) => { for (const l of red) x = l.t === 'conv' ? conv(x, l) : maximo(x, l.k); return x; };
+
 // linea: Float32Array de 32 x ancho, tinta = 1. Devuelve la probabilidad de cada letra en cada columna: {T, C, d}
 export function leer(red, linea, ancho) {
-  let x = { d: linea, c: 1, h: 32, w: ancho };
-  for (const l of red) x = l.t === 'conv' ? conv(x, l) : maximo(x, l.k);
+  const x = pasa(red, { d: linea, c: 1, h: 32, w: ancho });
   const T = x.w, C = x.c, d = new Float32Array(T * C);
   for (let t = 0; t < T; t++) {
     let m = -Infinity, s = 0; for (let c = 0; c < C; c++) m = Math.max(m, x.d[c * T + t]);
