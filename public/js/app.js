@@ -165,11 +165,10 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- vista previa del cartón ---------- */
-const IMG = 'https://static.wikia.nocookie.net/inazuma-eleven/images';
 function peek(cell) {
   const p = $('[data-peek]', cell.closest('[data-board]')); const d = cell.dataset; if (p.dataset.now === d.card) return;
-  p.dataset.now = d.card; const [path, cb] = d.img.split('?'); const href = `/carta/${d.card}`;
-  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = `${IMG}/${path}/revision/latest/scale-to-width-down/300?${cb}`;
+  p.dataset.now = d.card; const href = `/carta/${d.card}`;
+  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = d.img;
   const s = $('.scan', p); s.classList.remove('is-broken'); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
   const a = $('.peek-name a', p); a.href = href; a.textContent = d.name;
   $('.peek-meta', p).textContent = [cell.textContent.trim(), d.rar].filter(Boolean).join(', ');
@@ -216,7 +215,9 @@ if (own) {
 
 /* ---------- fotos propias ---------- */
 const modFotos = import('./fotos.js');
-const fotos = (raiz) => modFotos.then((m) => m.pintaFotos(raiz)).catch(() => {});
+/** El hueco toma el color medio de su carta hasta que llega la imagen. */
+const tonos = (raiz) => { for (const e of $$('[data-tono]', raiz)) { e.style.setProperty('--tono', e.dataset.tono); delete e.dataset.tono; } };
+const fotos = (raiz) => tonos(raiz) ?? modFotos.then((m) => m.pintaFotos(raiz)).catch(() => {});
 fotos(document);
 const mifoto = $('[data-mifoto]');
 if (mifoto) {
@@ -447,7 +448,7 @@ function espera(ms = 5200) {
 if (vit) { new IntersectionObserver((l) => { vitVista = l[0].isIntersecting; }, { threshold: 0.3 }).observe($('.vit-escena', vit)); espera(); }
 vit?.addEventListener('click', (e) => { const b = e.target.closest('[data-vit]'); if (b && b.getAttribute('aria-pressed') !== 'true') { $('[data-vit-pie]', vit).setAttribute('aria-live', 'polite'); ponVitrina(b); espera(14000); } });
 /** Quien ya tiene cartas ve las expansiones que tiene más cerca de completar. */
-function cercanas() { const t = $('[data-cerca]', vit); const casa = $('[data-casa]'); if (!t || !casa) return; casa.replaceChildren(...t.content.children); t.remove(); encola(casa); $('[data-casa-t]').textContent = 'Las que tienes más cerca'; prepara(casa); }
+function cercanas() { const t = $('[data-cerca]', vit); const casa = $('[data-casa]'); if (!t || !casa) return; casa.replaceChildren(...t.content.children); t.remove(); encola(casa); tonos(casa); $('[data-casa-t]').textContent = 'Las que tienes más cerca'; prepara(casa); }
 /** La mejor carta de quien ya tiene colección va la primera de la tira. */
 function mejor() {
   const t = $('[data-mejor]', vit); if (!t) return; const nueva = t.content.firstElementChild; const id = JSON.parse(nueva.dataset.vit).id; const tira = $('.vit-tira', vit); t.remove();

@@ -442,7 +442,7 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
 .peek-meta { color: var(--color-ink-2); font-size: var(--text-sm); }
 
 /* escaneos */
-.scan { isolation: isolate; position: relative; text-decoration: none; display: grid; place-items: center; aspect-ratio: 272 / 384; min-width: 0; overflow: hidden; border-radius: var(--radius-carta); background: var(--color-paper-2); }
+.scan { isolation: isolate; position: relative; text-decoration: none; display: grid; place-items: center; aspect-ratio: 272 / 384; min-width: 0; overflow: hidden; border-radius: var(--radius-carta); background: var(--tono, var(--color-paper-2)); }
 .js .scan img { opacity: 0; transition: opacity 240ms ease-out; }
 .js .scan img.is-lista { opacity: 1; }
 .scan img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

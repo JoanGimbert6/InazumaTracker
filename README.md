@@ -58,7 +58,7 @@ En `/buzon` cada usuario guarda los anuncios de Vinted y Wallapop que comparte: 
 
 ## Imágenes
 
-Los escaneos vienen del servidor de Fandom. `SITIO` (en `lib/views.js`) dice cuánto mide una carta en cada sitio, y de ahí salen `sizes` y `srcset`. En pantallas de 3x se pide como en 2x. Las cartas de las expansiones llevan `data-src`: `app.js` las pide al acercarse, seis a la vez y primero lo que se ve. No se guardan en el service worker: son respuestas opacas y Chrome las cuenta como varios MB cada una.
+Los escaneos vienen del servidor de Fandom. Toda imagen de carta pasa por `foto()`, `juego()`, `talla()` y `scan()`, en `lib/views.js`; en el navegador, solo `src()` de `escaner.js` monta la dirección por su cuenta, a partir de `/api/cartas.json`. `SITIO` dice cuánto mide una carta en cada sitio, y de ahí salen `sizes` y `srcset`. En pantallas de 3x se pide como en 2x. Las cartas de las expansiones llevan `data-src`: `app.js` las pide al acercarse, seis a la vez y primero lo que se ve. No se guardan en el service worker: son respuestas opacas y Chrome las cuenta como varios MB cada una.
 
 ## La carta en 3D
 

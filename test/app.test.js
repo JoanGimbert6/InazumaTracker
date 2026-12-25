@@ -612,3 +612,9 @@ test('Cartas: se encuentra por nombre español, japonés, romaji y código, y di
   const [x] = D.quien('gouenji'); assert.equal(x.name, 'Axel Blaze'); assert.deepEqual(D.quien('a'), []); assert.deepEqual(D.quien(''), []); assert.deepEqual(D.quien('IG-15 043'), []);
   resetLimits(); const t = await (await api('/parcial/cartas?q=gouenji', { items: x.cards.slice(0, 3).map((c) => ({ card: c.id, qty: 2 })) })).text(); assert.match(t, new RegExp(`<b>Axel Blaze</b><span>${x.cards.length} cartas suyas`)); assert.match(t, />tienes 3</);
 });
+
+test('ninguna página monta direcciones de imagen por su cuenta y el color del hueco sale de la carta', async () => {
+  for (const f of ['app.js', 'buzon.js', 'fotos.js', 'vt.js']) assert.doesNotMatch(fs.readFileSync(path.join(import.meta.dirname, '../public/js', f), 'utf8'), /wikia|scale-to-width/, f);
+  const v = fs.readFileSync(path.join(import.meta.dirname, '../lib/views.js'), 'utf8'); assert.equal((v.match(/revision\/latest/g) ?? []).length, 1, 'solo en foto()');
+  const c = D.cardById.get('1-1-001'); try { c.color = '#c0ffee'; assert.match(await (await get('/cartas?q=1-1 001')).text(), /data-foto="1-1-001" data-tono="#c0ffee"/); c.color = '"><b>'; assert.doesNotMatch(await (await get('/cartas?q=1-1 001')).text(), /data-foto="1-1-001" data-tono/); } finally { delete c.color; }
+});

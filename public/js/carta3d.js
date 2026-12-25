@@ -117,7 +117,7 @@ let visor;
 function amplia(caja) {
   const i = caja.querySelector('.c3d-frente img'); const [w, h] = caja.querySelector('.c3d-talla').getAttribute('viewBox').split(' ').slice(2).map(Number); const { serie, dorso } = caja.dataset;
   const pantalla = Math.min(innerWidth * (w > h ? 0.94 : 0.9), (innerHeight - 120) * (w / h)); const ancho = Math.round(Math.min(pantalla, Math.max(w > h ? 360 : 260, w * 1.25))); // nunca mucho más que los píxeles que hay
-  const grande = carta3d({ src: i.src, sizes: `${ancho}px`, w, h, alt: i.alt, nombre: caja.querySelector('.c3d-sin b')?.textContent, codigo: caja.querySelector('.c3d-sin span')?.textContent, serie, detras: dorso, libre: true, entra: true });
+  const grande = carta3d({ src: i.src, srcset: i.srcset || juego(i.src, w), sizes: `${ancho}px`, w, h, alt: i.alt, nombre: caja.querySelector('.c3d-sin b')?.textContent, codigo: caja.querySelector('.c3d-sin span')?.textContent, serie, detras: dorso, libre: true, entra: true });
   grande.dataset.brillo = caja.dataset.brillo; grande.style.setProperty('--ancho', `${ancho}px`);
   if (!visor) {
     visor = el('dialog', 'visor'); const b = el('div', 'visor-mandos'); const g = el('button', 'btn btn-quiet', { type: 'button', textContent: 'Dar la vuelta' }), x = el('button', 'btn', { type: 'button', textContent: 'Cerrar' });
