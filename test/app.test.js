@@ -530,9 +530,11 @@ test('la app dice de cuándo es la última lectura y que Mercari no se lee solo'
   process.env.PRECIOS_AUTO = '1'; try { const on = await (await get('/metodo')).text(); assert.match(on, /Con programa y a mano/); assert.doesNotMatch(on, /no entra sola/); } finally { delete process.env.PRECIOS_AUTO; }
 });
 
-test('la portada enseña jugadores de las rarezas más altas y cada expansión su carta más especial', async () => {
+test('la portada enseña europeas especiales delante y cada expansión su carta más especial', async () => {
   const t = await (await get('/')).text(); const ids = [...t.matchAll(/data-vit="([^"]+)"/g)].map((m) => JSON.parse(m[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))).id);
-  assert.ok(ids.length >= 5); for (const id of ids) { const c = D.cardById.get(id); assert.ok(D.esJugador(c) && D.especial(c) === 3 && D.fiable(c) > 0, id); }
+  assert.ok(ids.length >= 5); assert.ok(D.setByCode.get(D.cardById.get(ids[0]).set).eu, 'la portada abre con una europea');
+  for (const id of ids) { const c = D.cardById.get(id); const eu = D.setByCode.get(c.set).eu; assert.ok(D.esJugador(c) && D.especial(c) >= (eu ? 2 : 3) && D.fiable(c) > 0, id); }
+  const casa = [...t.slice(t.indexOf('data-casa>')).matchAll(/data-set="([^"]+)"/g)].map((m) => m[1]); assert.deepEqual(casa.slice(0, 2), ['FF', 'S1']);
   for (const s of D.sets) { const l = D.elenco.get(s.code); assert.ok(l.length >= 1 && l.length <= 5, s.code); 
     const forma = (c) => Math.max(c.img[0][2], c.img[0][3]) / Math.min(c.img[0][2], c.img[0][3]); const posibles = D.cardsOf.get(s.code).filter((c) => !c.var && forma(c) > 1.25 && forma(c) < 1.55); assert.ok(l.slice(1).every((c) => !posibles.includes(c) || c.img[0][3] > c.img[0][2]), `${s.code}: detrás, solo de pie`); if (!posibles.length) continue; const tope = Math.max(...posibles.map(D.especial)); assert.equal(D.especial(l[0]), tope, `${s.code} ${l[0].id}`);
     assert.equal(D.fiable(l[0]), Math.max(...posibles.filter((c) => D.especial(c) === tope).map(D.fiable)), `${s.code}: de esa rareza, la de más valor`); assert.equal(new Set(l.map((c) => c.who)).size, l.length); }
@@ -541,9 +543,12 @@ test('la portada enseña jugadores de las rarezas más altas y cada expansión s
   assert.doesNotMatch(t.slice(t.indexOf('<nav class="top-nav"'), t.indexOf('</nav>')), /metodo/, 'los precios ya no tienen apartado'); assert.match(t, /<a href="\/metodo" data-precios>/); assert.match(t, /data-panel/);
 });
 
-test('las expansiones salen una vez, en su familia', async () => {
+test('las expansiones salen una vez, en orden de serie con la europea primero', async () => {
+  assert.deepEqual(D.SERIES_ORDEN.map((x) => x.id), ['eu', 'ie', 'go', 'ep', 'el']);
   const t = await (await get('/sets')).text(); const codes = [...t.matchAll(/<li class="exp [^>]*data-set="([^"]+)"/g)].map((m) => m[1]); assert.equal(codes.length, D.sets.length); assert.equal(new Set(codes).size, D.sets.length);
-  const i = t.indexOf('id="eu"'), eu = t.slice(i, t.indexOf('</section>', i)); assert.deepEqual([...eu.matchAll(/data-set="([^"]+)"/g)].map((m) => m[1]).sort(), D.sets.filter((s) => s.eu).map((s) => s.code).sort());
+  const fams = [...t.matchAll(/<section class="familia" id="(\w+)"/g)].map((m) => m[1]); assert.deepEqual(fams, ['eu', 'ie', 'go', 'ep', 'el']);
+  const eu = t.slice(t.indexOf('id="eu"'), t.indexOf('</section>', t.indexOf('id="eu"')));
+  assert.deepEqual([...eu.matchAll(/data-set="([^"]+)"/g)].map((m) => m[1]).sort(), D.sets.filter((s) => s.eu).map((s) => s.code).sort());
 });
 
 test('la colección se pide por partes: orden, búsqueda, repes, más cartas, álbum y solo el valor', async () => {
@@ -593,12 +598,36 @@ test('las miniaturas piden lo justo y lo que asoma detrás espera su turno', asy
   for (const u of ['/sets', '/cartas', '/set/2-1']) for (const x of [...(await (await get(u)).text()).matchAll(/<img ([^>]+)>/g)].map((m) => m[1])) { if (/srcset=/.test(x)) assert.match(x, /sizes=/); for (const [, w] of x.matchAll(/scale-to-width-down\/(\d+)/g)) assert.ok(Number(w) <= 640, `${u}: ${w}`); }
 });
 
-test('Cartas: de más cara a más barata, sin precio al final y en una sola cuadrícula; el orden por expansión sigue estando', async () => {
-  const s = (q) => D.search(new URLSearchParams(q)).found; const baja = (l) => l.every((c, i) => !i || (l[i - 1].value ?? -1) >= (c.value ?? -1));
-  for (const q of ['', 'q=axel blaze', 'serie=go&rareza=SR', 'orden=caras', 'orden=noexiste']) { const l = s(q); assert.ok(l.length > 5 && baja(l), q); }
-  assert.equal(s('').at(-1).value, null); const b = s('orden=baratas'); assert.equal(b.at(-1).value, null); assert.ok(b[0].value <= b[1].value); assert.ok(s('orden=set').every((c, i, l) => !i || l[i - 1].rank <= c.rank));
-  const t = await (await get('/cartas?q=axel')).text(); assert.doesNotMatch(t, /data-grupo/); assert.equal((t.match(/<ul class="tiles">/g) ?? []).length, 1); assert.match(t, /value="" checked/); assert.match(t, /class="price price-[lr]"><b><span class="vh">unos /);
-  const g = await (await get('/cartas?orden=set')).text(); assert.match(g, /data-grupo="1-1"/); assert.match(g, /value="set" checked/); assert.match(g, /data-have/);
+test('Cartas: primero las europeas y luego las demás en cualquier orden, con separadores solo si hay de las dos', async () => {
+  const s = (q) => D.search(new URLSearchParams(q)).found;
+  const esEu = (c) => D.setByCode.get(c.set).eu;
+  const baja = (l) => l.every((c, i) => !i || (l[i - 1].value ?? -1) >= (c.value ?? -1));
+  for (const q of ['', 'q=axel blaze', 'serie=go&rareza=SR', 'orden=caras', 'orden=noexiste']) {
+    const l = s(q), eu = l.filter(esEu), jp = l.filter((c) => !esEu(c));
+    assert.ok(l.length > 5 && l.slice(0, eu.length).every(esEu) && baja(eu) && baja(jp), q);
+  }
+  assert.equal(s('').at(-1).value, null);
+  for (const orden of ['caras', 'baratas', 'set', 'nombre']) {
+    const l = s(`q=mark evans&orden=${orden}`), eu = l.filter(esEu);
+    assert.ok(eu.length > 0 && l.length > eu.length && l.slice(0, eu.length).every(esEu), orden);
+  }
+  const b = s('orden=baratas&serie=go'); assert.equal(b.at(-1).value, null); assert.ok(b[0].value <= b[1].value);
+  assert.ok(s('orden=set').every((c, i, l) => !i || l[i - 1].rank <= c.rank));
+  const t = await (await get('/cartas?q=axel')).text();
+  assert.doesNotMatch(t, /data-grupo/); assert.match(t, /data-edicion="eu"[\s\S]*Edición europea[\s\S]*data-edicion="jp"[\s\S]*Ediciones japonesas/);
+  assert.match(t, /value="" checked/); assert.match(t, /class="price price-[lr]"><b><span class="vh">unos /);
+  const soloGo = await (await get('/cartas?serie=go')).text(); assert.doesNotMatch(soloGo, /data-edicion=/);
+  const soloEu = await (await get('/cartas?serie=eu')).text(); assert.doesNotMatch(soloEu, /data-edicion=/); assert.match(soloEu, /data-card="FF-/);
+  const g = await (await get('/cartas?orden=set')).text(); assert.match(g, /data-grupo="FF"/); assert.match(g, /value="set" checked/); assert.match(g, /data-have/);
+  const cat = await (await get('/cartas')).text();
+  assert.match(cat, /id="f-serie"[^>]*><option value="">Serie<\/option><option value="eu" >Edición europea/);
+  assert.match(cat, /id="f-set"[^>]*><option value="">Expansión<\/option><optgroup label="Edición europea">/);
+  // Mi colección: Por expansión pone las europeas delante; Por valor sigue por valor
+  const items = [{ card: 'FF-002', qty: 1 }, { card: 'IG-08-005', qty: 1 }, { card: 'IG-08-001', qty: 1 }, { card: 'IG-08-002', qty: 1 }];
+  const colSet = collectionBody({ user: null, items: [], mine: new Map() }, D.summary(items), { orden: 'set' });
+  assert.ok(colSet.indexOf('data-set="FF"') < colSet.indexOf('data-set="IG-08"'), 'Por expansión pone la europea primero');
+  const colVal = collectionBody({ user: null, items: [], mine: new Map() }, D.summary(items), { orden: 'valor' });
+  assert.ok(colVal.indexOf('data-card="IG-08-005"') < colVal.indexOf('data-card="FF-002"'), 'Por valor sigue por valor');
 });
 
 test('Cartas: los filtros se combinan con la búsqueda y con cualquier orden, y se ven y se quitan', async () => {
@@ -619,9 +648,9 @@ test('ninguna página monta direcciones de imagen por su cuenta y el color del h
   const raiz = path.join(import.meta.dirname, '..'); for (const f of ['lib/views.js', 'lib/imagenes.js', 'lib/vista-buzon.js', 'public/js/escaner.js', 'public/js/carta3d.js']) assert.doesNotMatch(fs.readFileSync(path.join(raiz, f), 'utf8'), /revision\/latest/, `${f}: solo en public/js/imagen.js`);
   const c = D.cardById.get('1-1-001'); try { c.color = '#c0ffee'; assert.match(await (await get('/cartas?q=1-1 001')).text(), /data-foto="1-1-001" data-tono="#c0ffee"/); c.color = '"><b>'; assert.doesNotMatch(await (await get('/cartas?q=1-1 001')).text(), /data-foto="1-1-001" data-tono/); } finally { delete c.color; }
 });
-test('la portada solo enseña cartas especiales con una venta o con dos anuncios distintos', async () => {
+test('la portada enseña europeas con precio delante y japonesas especiales contrastadas después', async () => {
   const t = await (await get('/')).text(); const ids = [...t.matchAll(/data-vit="\{&#34;id&#34;:&#34;([\w-]+)/g)].map((m) => m[1]); assert.ok(ids.length >= 3);
-  for (const id of ids) { const c = D.cardById.get(id); assert.equal(D.especial(c), 3, id); assert.ok(D.contrastada(c), id); }
+  for (const id of ids) { const c = D.cardById.get(id); if (D.setByCode.get(c.set).eu) { assert.ok(D.especial(c) >= 2 && D.fiable(c) > 0, id); } else { assert.equal(D.especial(c), 3, id); assert.ok(D.contrastada(c), id); } }
   const o = (url, k = 'oferta') => ({ k, url, eur: 1 }); const c = (obs) => ({ price: { k: 'o', v: 100 }, obs }); assert.ok(!D.contrastada(c([o('a')]))); assert.ok(!D.contrastada(c([o('a'), o('a')]))); assert.ok(D.contrastada(c([o('a'), o('b')]))); assert.ok(D.contrastada(c([o('a', 'venta')])));
 });
 
@@ -687,4 +716,13 @@ test('la mejor carta de la portada es la de más valor, con cualquier escaneo, y
 test('las barras de progreso se distinguen de su fondo: 3:1', () => {
   const css = fs.readFileSync(path.join(import.meta.dirname, '../public/css/tokens.css'), 'utf8'); const luz = (v) => { const [r, g, b] = /#([0-9a-f]{6})/.exec(css.slice(css.indexOf(`${v}:`)))[1].match(/../g).map((x) => { const c = parseInt(x, 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const k = (luz('--color-paper-2') + 0.05) / (luz('--color-progreso') + 0.05); assert.ok(k >= 3, k.toFixed(2)); assert.match(fs.readFileSync(path.join(import.meta.dirname, '../public/css/app.css'), 'utf8'), /progress::-webkit-progress-bar \{ background: var\(--color-paper-2\)/);
+});
+
+test('una expansión enseña primero todas las cartas con foto y deja abajo marcar por número', async () => {
+  const t = await (await get('/set/R2')).text();
+  const iCartas = t.indexOf('<h2>Todas las cartas</h2>');
+  const iSalto = t.indexOf('href="#marcar">Marcar por número</a>');
+  const iBoard = t.indexOf('id="marcar"><h2>Toca los números que tengas</h2>');
+  assert.ok(iCartas > 0 && iSalto > iCartas && iBoard > iSalto);
+  assert.equal((t.match(/class="tile" data-card="/g) ?? []).length, D.cardsOf.get('R2').length);
 });

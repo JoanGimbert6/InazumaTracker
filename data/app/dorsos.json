@@ -1,0 +1,52 @@
+{
+ "tipos": {
+  "japones": [
+   "/img/carta/dorso-japones-0",
+   "977a3b13",
+   756,
+   1056
+  ],
+  "europeo": [
+   "/img/carta/dorso-europeo-0",
+   "32c78700",
+   756,
+   1056
+  ],
+  "go": [
+   "/img/carta/dorso-go-0",
+   "5faf71d9",
+   756,
+   1056
+  ],
+  "playca": [
+   "/img/carta/dorso-playca-0",
+   "14aebbb1",
+   756,
+   1056
+  ],
+  "playca-tecnica": [
+   "/img/carta/dorso-playca-tecnica-0",
+   "cc183e23",
+   756,
+   1056
+  ],
+  "promo-2009": [
+   "/img/carta/dorso-promo-2009-0",
+   "3ef8953a",
+   480,
+   670
+  ]
+ },
+ "series": {
+  "eu": "europeo",
+  "ie": "japones",
+  "go": "go",
+  "ep": "playca"
+ },
+ "tecnicas": {
+  "ep": "playca-tecnica"
+ },
+ "cartas": {
+  "P-25": "promo-2009"
+ }
+}
