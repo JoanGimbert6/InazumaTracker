@@ -30,7 +30,7 @@ test('todas las páginas responden y no dejan huecos en la plantilla', async () 
 test('búsqueda por nombre español, japonés, sin acentos y por código impreso', () => {
   const s = (q) => D.search(new URLSearchParams(q)).found.map((c) => c.id);
   assert.ok(s('q=mark evans').includes('1-1-001')); assert.ok(s('q=円堂').includes('1-1-001')); assert.ok(s('q=ade kebe').includes('IGS-05-008'));
-  assert.deepEqual(s('q=IG-15 043/080'), []); assert.ok(s('q=IG-15 043').includes('IG-15-043')); assert.ok(s('q=001/100').includes('1-1-001'));
+  assert.deepEqual(s('q=IG-15 043/080'), ['IG-15-043']); assert.ok(s('q=IG-15 043').includes('IG-15-043')); assert.ok(s('q=001/100').includes('1-1-001'));
   const caras = D.search(new URLSearchParams('orden=caras&precio=real')).found; assert.ok(caras[0].value >= caras[1].value); assert.ok(caras.every((c) => c.price.k !== 'r'));
 });
 test('la entrada del usuario se escapa', async () => {
@@ -590,4 +590,25 @@ test('la colección dice a cuánto sale cada copia, deja cambiarlas en el álbum
 test('las miniaturas piden lo justo y lo que asoma detrás espera su turno', async () => {
   const t = await (await get('/sets')).text(); const imgs = [...t.matchAll(/<img ([^>]+)>/g)].map((m) => m[1]); const ya = imgs.filter((x) => /(^| )src=/.test(x)); assert.ok(ya.length <= 5, `${ya.length} imágenes de entrada`); // solo la primera expansión, que es la que se ve assert.ok(imgs.filter((x) => x.includes('data-src=')).length > 300); assert.match(ya[0], /fetchpriority="high"/);
   for (const u of ['/sets', '/cartas', '/set/2-1']) for (const x of [...(await (await get(u)).text()).matchAll(/<img ([^>]+)>/g)].map((m) => m[1])) { if (/srcset=/.test(x)) assert.match(x, /sizes=/); for (const [, w] of x.matchAll(/scale-to-width-down\/(\d+)/g)) assert.ok(Number(w) <= 640, `${u}: ${w}`); }
+});
+
+test('Cartas: de más cara a más barata, sin precio al final y en una sola cuadrícula; el orden por expansión sigue estando', async () => {
+  const s = (q) => D.search(new URLSearchParams(q)).found; const baja = (l) => l.every((c, i) => !i || (l[i - 1].value ?? -1) >= (c.value ?? -1));
+  for (const q of ['', 'q=axel blaze', 'serie=go&rareza=SR', 'orden=caras', 'orden=noexiste']) { const l = s(q); assert.ok(l.length > 5 && baja(l), q); }
+  assert.equal(s('').at(-1).value, null); const b = s('orden=baratas'); assert.equal(b.at(-1).value, null); assert.ok(b[0].value <= b[1].value); assert.ok(s('orden=set').every((c, i, l) => !i || l[i - 1].rank <= c.rank));
+  const t = await (await get('/cartas?q=axel')).text(); assert.doesNotMatch(t, /data-grupo/); assert.equal((t.match(/<ul class="tiles">/g) ?? []).length, 1); assert.match(t, /value="" checked/); assert.match(t, /class="price price-[lr]"><b><span class="vh">unos /);
+  const g = await (await get('/cartas?orden=set')).text(); assert.match(g, /data-grupo="1-1"/); assert.match(g, /value="set" checked/); assert.match(g, /data-have/);
+});
+
+test('Cartas: los filtros se combinan con la búsqueda y con cualquier orden, y se ven y se quitan', async () => {
+  const mine = new Map([['1-1-001', 1]]); for (const orden of ['', 'baratas', 'set', 'nombre']) { const l = D.search(new URLSearchParams({ q: 'mark evans', serie: 'ie', precio: 'real', tengo: 'nole', orden }), mine).found; assert.ok(l.length > 3, orden); for (const c of l) { assert.equal(D.setByCode.get(c.set).serie, 'ie'); assert.ok(c.price && c.price.k !== 'r'); assert.notEqual(c.id, '1-1-001'); assert.match(c.hay, /mark/); } }
+  const t = await (await get('/cartas?q=mark&serie=go&rareza=SR&orden=baratas')).text(); const quita = [...t.matchAll(/<a href="([^"]+)" data-quita="(\w+)"/g)].map((m) => [m[2], m[1].replaceAll('&#38;', '&').replaceAll('&amp;', '&')]); assert.deepEqual(quita.map((x) => x[0]), ['serie', 'rareza']); assert.equal(quita[0][1], '/cartas?q=mark&rareza=SR&orden=baratas');
+  assert.match(await (await get('/cartas?q=zzzz&serie=go')).text(), /data-quita="serie"/);
+});
+
+test('Cartas: se encuentra por nombre español, japonés, romaji y código, y dice cuántas hay de un jugador', async () => {
+  const s = (q) => D.search(new URLSearchParams({ q })).found; const axel = (c) => /Axel Blaze/.test(c.name); for (const q of ['axel blaze', 'gouenji', '豪炎寺']) { const l = s(q); assert.ok(l.length > 20 && l.filter(axel).length > l.length * 0.8, q); } assert.ok(s('axel').some(axel));
+  for (const q of ['IG-15 043', 'ig-15-043', 'IG-15 043/080']) assert.equal(s(q)[0].id, 'IG-15-043', q); assert.equal(s('1-1 001')[0].id, '1-1-001'); assert.equal(D.search(new URLSearchParams({ q: '1-1 001', orden: 'nombre' })).found[0].id, '1-1-001');
+  const [x] = D.quien('gouenji'); assert.equal(x.name, 'Axel Blaze'); assert.deepEqual(D.quien('a'), []); assert.deepEqual(D.quien(''), []); assert.deepEqual(D.quien('IG-15 043'), []);
+  resetLimits(); const t = await (await api('/parcial/cartas?q=gouenji', { items: x.cards.slice(0, 3).map((c) => ({ card: c.id, qty: 2 })) })).text(); assert.match(t, new RegExp(`<b>Axel Blaze</b><span>${x.cards.length} cartas suyas`)); assert.match(t, />tienes 3</);
 });

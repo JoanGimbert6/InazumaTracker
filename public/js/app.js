@@ -69,6 +69,7 @@ function paint(root = document) {
     if (el.matches('.ranura')) ranura(el, n); if (el.dataset.u && n) importe(el, n);
     const f = $('[data-item]', el); if (f) { f.hidden = !n; if (!n) for (const x of f.elements) if (x.name) x.value = ''; }
   }
+  for (const x of $$('[data-tuyas]')) { const n = JSON.parse(x.dataset.tuyas).filter((id) => qty(id)).length; x.textContent = n ? `tienes ${n}` : 'no tienes ninguna'; }
   $$('[data-board]', root).forEach(paintBoard);
 }
 function paintBoard(b) {
@@ -233,28 +234,50 @@ if (mifoto) {
 
 /* ---------- filtros sin recargar ---------- */
 const filters = $('[data-filters]'); const results = $('[data-results]'); let ctl;
+/** Pide una página de resultados: solo el trozo, no la web entera. */
+async function trae(u, signal) {
+  let r; if (!user && u.searchParams.get('tengo')) r = await fetch(`/parcial/cartas${u.search}`, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: soloCopias() }) });
+  else { const p = new URL(u); p.searchParams.set('parcial', '1'); r = await fetch(p, { signal }); }
+  if (!r.ok) throw new Error(r.status); return r.text();
+}
 async function load(url, push) {
   ctl?.abort(); ctl = new AbortController(); results.setAttribute('aria-busy', 'true');
   const u = new URL(url, location.href); if (push) history.pushState(null, '', u);
   try {
-    let r;
-    if (!user && u.searchParams.get('tengo')) r = await fetch(`/parcial/cartas${u.search}`, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: soloCopias() }) });
-    else { const p = new URL(u); p.searchParams.set('parcial', '1'); r = await fetch(p, { signal: ctl.signal }); }
-    if (!r.ok) throw new Error(r.status);
-    results.innerHTML = await r.text(); paint(results); progreso(); fotos(results); results.setAttribute('aria-busy', 'false');
+    results.innerHTML = await trae(u, ctl.signal); paint(results); progreso(); fotos(results); results.setAttribute('aria-busy', 'false'); tramos();
     cuentaFiltros(u.searchParams); if (toast.hidden) { $('.live').textContent = $('.count', results)?.textContent ?? 'Ninguna carta coincide'; }
   } catch (e) {
     if (e.name === 'AbortError') return;
     results.setAttribute('aria-busy', 'false'); say('No se han podido cargar las cartas. Comprueba la conexión.');
   }
 }
+/* Las páginas se añaden al llegar abajo. Cada cinco se espera a que lo pidan, para que se pueda llegar al pie */
+let seguidas = 0; const abajo = new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) anade(); }, { rootMargin: '1100px' });
+function tramos() { seguidas = 0; prepaMas(); }
+function prepaMas() {
+  abajo.disconnect(); const nav = $('.pager', results); if (!nav) return; const sig = $('[rel="next"]', nav); nav.classList.add('is-tramos'); if (!sig) { nav.hidden = true; return; }
+  sig.className = 'btn btn-quiet'; sig.textContent = 'Ver más cartas'; if (seguidas < 5) abajo.observe(sig);
+}
+async function anade(aMano) {
+  const nav = $('.pager', results), sig = nav && $('[rel="next"]', nav); if (!sig || nav.dataset.va) return; nav.dataset.va = 1; const mio = ctl; abajo.disconnect(); seguidas = aMano ? 1 : seguidas + 1;
+  try {
+    const t = document.createElement('template'); t.innerHTML = await trae(new URL(sig.href)); if (!nav.isConnected || mio !== ctl) return; const nuevas = $$('.tile', t.content);
+    for (const g of $$('[data-grupo]', t.content)) { const u = $$('[data-grupo]', results).at(-1); if (u?.dataset.grupo === g.dataset.grupo) { $('.tiles', u).append(...$('.tiles', g).children); g.remove(); } else nav.before(g); }
+    const sueltas = $(':scope > .tiles', t.content) ?? [...t.content.children].find((x) => x.matches('.tiles')); if (sueltas) $$('.tiles', results).at(-1).append(...sueltas.children);
+    const otro = $('.pager', t.content); if (otro) nav.replaceWith(otro); else nav.remove(); for (const x of nuevas) paint(x); progreso(); fotos(results); if (aMano) $('h3 a', nuevas[0])?.focus({ preventScroll: true }); prepaMas();
+  } catch { delete nav.dataset.va; say('No se han podido cargar más cartas. Comprueba la conexión.'); }
+}
 const cuentaFiltros = (q) => { $('[data-limpia]').hidden = !['serie', 'set', 'rareza', 'tipo', 'atributo', 'tengo', 'precio'].some((k) => q.get(k)); };
 if (filters) {
   const go = () => { const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); load(`/cartas${q.size ? `?${q}` : ''}`, true); };
   let t; filters.addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(go, e.target.type === 'search' ? 220 : 0); });
   filters.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(t); go(); });
-  results.addEventListener('click', (e) => { const a = e.target.closest('.pager a'); if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); load(a.href, true).then(() => { scrollTo(0, 0); $('.count')?.focus(); }); } });
-  addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.name) el.value = q.get(el.name) ?? ''; load(location.href); });
+  results.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; const a = e.target.closest('.pager a'); if (a) { e.preventDefault(); anade(true); return; }
+    const x = e.target.closest('[data-quita]'); if (x) { e.preventDefault(); filters.elements[x.dataset.quita].value = ''; go(); $('.count', results)?.focus(); }
+  });
+  tramos();
+  addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.type === 'radio') el.checked = el.value === (q.get('orden') === 'caras' ? '' : q.get('orden') ?? ''); else if (el.name) el.value = q.get(el.name) ?? ''; load(location.href); });
   $('[data-limpia]').addEventListener('click', (e) => { e.preventDefault(); for (const x of filters.elements) if (x.name && x.name !== 'q' && x.name !== 'orden') x.value = ''; go(); $('#f-tengo').focus(); });
   if (!user && new URLSearchParams(location.search).get('tengo')) load(location.href);
 }
