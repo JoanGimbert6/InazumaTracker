@@ -424,7 +424,7 @@ encola(document);
 /* Al señalar una expansión se adelantan sus cartas, las de la siguiente y su página */
 const adelantadas = new Set();
 document.addEventListener('pointerover', (e) => { const li = e.target.closest?.('.exp'); if (!li || adelantadas.has(li)) return; adelantadas.add(li); pideYa($$('img[data-src]', li)); if (li.nextElementSibling) pideYa($$('img[data-src]', li.nextElementSibling)); if (navigator.connection?.saveData) return; const p = document.createElement('link'); p.rel = 'prefetch'; p.href = $('a', li).href; document.head.append(p); });
-const broken = (img) => { img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
+const broken = (img) => { const { respaldo } = img.dataset; if (respaldo) { if (!img.src.endsWith(respaldo)) { img.src = respaldo; } return; } img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
 for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
 
@@ -451,7 +451,7 @@ async function ponVitrina(b, { seco = false, sola = false } = {}) {
   const pinta = () => {
     $('.c3d-talla', caja).setAttribute('viewBox', d.w > d.h ? '0 0 880 630' : '0 0 630 880'); caja.classList.toggle('is-wide', d.w > d.h); $('.c3d-sin b', caja).textContent = d.n; $('.c3d-sin span', caja).textContent = d.c; caja.classList.toggle('is-broken', !lista);
     const vieja = $('.c3d-frente img:not(.previa)', caja), img = lista ? lista.cloneNode() : vieja; img.alt = `Carta ${d.n}, ${d.c}`; if (lista) { vieja.replaceWith(lista); lista.alt = img.alt; lista.hidden = false; traidas.set(d.id, Promise.resolve(lista)); } else vieja.hidden = true;
-    caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = d.t; caja.dataset.px = Math.min(d.w, d.h); caja.dataset.serie = d.e; $('.c3d-dorso img', caja).src = d.d || `/img/dorso-${d.e}.svg`; if (d.d) caja.dataset.dorso = d.d; else delete caja.dataset.dorso; fotos(vit);
+    caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = d.t; caja.dataset.px = Math.min(d.w, d.h); caja.dataset.serie = d.e; if (d.d) caja.dataset.dorso = d.d; else delete caja.dataset.dorso; if (d.dg) caja.dataset.gira = ''; else delete caja.dataset.gira; carta.dorso(); fotos(vit);
     caja.dataset.brillo = d.b; caja.setAttribute('aria-label', `Carta ${d.n}, ${d.c}. Flechas izquierda y derecha para girarla, Intro para ampliarla.`);
     const pie = $('[data-vit-pie]', vit); const a = $('a', pie); a.href = `/carta/${d.id}`; a.textContent = d.n; $('.vit-nom span', pie).textContent = [d.c, d.r].filter(Boolean).join(', ');
     const p = $('.price', pie); p.className = `price price-${d.k}`; const n = document.createElement('b'), t = document.createElement('span'); n.textContent = (d.k === 'l' || d.k === 'r' ? '~' : '') + d.p; t.className = `pk pk-${d.k}`; t.textContent = d.kt; p.replaceChildren(n, ' ', t);

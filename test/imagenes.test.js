@@ -10,7 +10,7 @@ process.env.DB_PATH = path.join(dir, 't.db'); process.env.ESCANEOS = path.join(d
 const { server } = await import('../server.js');
 const { db } = await import('../lib/db.js');
 const D = await import('../lib/data.js');
-const { compensa } = await import('../lib/imagenes.js');
+const { compensa, dorsoDe, tipoDorso } = await import('../lib/imagenes.js');
 const { deUrl, foto, juego, propia } = await import('../public/js/imagen.js');
 let base;
 before(async () => { await new Promise((r) => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`; });
@@ -79,4 +79,33 @@ test('las miniaturas de la wiki pueden pedirse a 100 px; las propias, solo a los
   const wiki = ['a/ab/X.jpg', '1', 800, 1120], mia = ['/img/carta/1-1-001-0', 'aaaa0000', 800, 1120];
   assert.match(foto(wiki, 60), /scale-to-width-down\/100\?/); assert.match(juego(wiki, 160), /down\/100\?cb=1 100w, .*down\/160\?cb=1 160w$/); assert.doesNotMatch(juego(wiki), / 100w/);
   assert.match(foto(mia, 60), /-160\.webp/); assert.doesNotMatch(juego(mia, 160), /100w/);
+});
+
+test('dorsos reales: reparto por serie, técnica, promo y respaldo si faltan los archivos', async () => {
+  const d = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'data', 'app', 'dorsos.json'), 'utf8'));
+  const dDir = path.join(carpeta, 'dorsos'); fs.mkdirSync(dDir, { recursive: true });
+  for (const [, im] of Object.entries(d.tipos)) {
+    const baseN = im[0].split('/').at(-1);
+    for (const a of [160, 240, 320, 480, 640, 960].filter((x) => x < im[2] * 0.9).concat(im[2])) fs.writeFileSync(path.join(dDir, `${baseN}-${a}.webp`), webp(a));
+  }
+  fs.utimesSync(dDir, new Date(), new Date(Date.now() + 8000)); D.repasaEscaneos();
+  const tipo = (id) => tipoDorso(de(id), D.setByCode.get(de(id).set));
+  assert.equal(tipo('FF-001'), 'europeo'); assert.equal(tipo('S1-01'), 'europeo');
+  assert.equal(tipo('1-1-001'), 'japones'); assert.equal(tipo('P2-26'), 'japones');
+  assert.equal(tipo('IG-08-005'), 'go'); assert.equal(tipo('IG-A4-016'), 'go');
+  assert.equal(tipo('EP-01-001'), 'playca');
+  const epTec = D.cards.find((c) => D.setByCode.get(c.set).serie === 'ep' && c.type === 'Supertécnica');
+  const epSin = D.cards.find((c) => D.setByCode.get(c.set).serie === 'ep' && !c.type);
+  assert.equal(tipo(epTec.id), 'playca-tecnica'); assert.equal(tipo(epSin.id), null); assert.equal(dorsoDe(epSin, D.setByCode.get(epSin.set)), null);
+  assert.equal(tipo('P-25'), 'promo-2009');
+  // En la ficha: europeo lleva su dorso, dos caras conserva su segunda cara, sin prueba no pone data-dorso
+  const euHtml = await (await fetch(`${base}/carta/FF-001`)).text(); assert.match(euHtml, /data-dorso="\/img\/carta\/dorso-europeo-0-756\.webp\?v=/);
+  const tecHtml = await (await fetch(`${base}/carta/${epTec.id}`)).text(); assert.match(tecHtml, /data-dorso="\/img\/carta\/dorso-playca-tecnica-0-756\.webp\?v=/); assert.match(tecHtml, /data-gira/);
+  const dosHtml = await (await fetch(`${base}/carta/2-4-01`)).text(); assert.doesNotMatch(dosHtml, /dorso-japones/); assert.doesNotMatch(dosHtml, /data-gira/);
+  const sinHtml = await (await fetch(`${base}/carta/${epSin.id}`)).text(); assert.doesNotMatch(sinHtml, /data-dorso=/);
+  const r = await fetch(`${base}${foto(d.tipos.europeo, 756)}`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp');
+  // Si falta la carpeta de dorsos, se vuelve al SVG de respaldo sin errores
+  fs.rmSync(dDir, { recursive: true, force: true }); D.repasaEscaneos();
+  assert.equal(dorsoDe(de('FF-001'), D.setByCode.get('FF')), null);
+  assert.doesNotMatch(await (await fetch(`${base}/carta/FF-001`)).text(), /data-dorso=/);
 });

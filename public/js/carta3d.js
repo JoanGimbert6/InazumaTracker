@@ -22,8 +22,7 @@ class Carta {
     this.caja = caja; const c = this.carta = caja.querySelector('.c3d-carta'); const f = this.frente = c.querySelector('.c3d-frente');
     this.img = f.querySelector('img:not(.previa)');
     for (let i = 0; i < 4; i++) c.prepend(el('span', `c3d-canto c3d-canto-${i}`));
-    const d = el('div', 'c3d-cara c3d-dorso'); const { dorso, serie } = caja.dataset;
-    d.append(el('img', '', { src: dorso || `/img/dorso-${serie || 'ie'}.svg`, alt: '', draggable: false, referrerPolicy: 'no-referrer' })); c.append(d);
+    const d = el('div', 'c3d-cara c3d-dorso'); d.append(el('img', '', { alt: '', draggable: false, referrerPolicy: 'no-referrer' })); c.append(d); this.dorso();
     this.foil = el('span', 'c3d-foil'); this.luz = el('span', 'c3d-luz'); f.append(this.foil, this.luz); this.luzD = el('span', 'c3d-luz'); d.append(this.luzD);
     this.suelo = caja.querySelector('.c3d-suelo'); if (this.img) this.img.draggable = false;
     // Las caras se pintan a varias veces su tamaño y se reducen: al girar, el navegador las aplana a 1x y sin esto se ven borrosas
@@ -32,6 +31,11 @@ class Carta {
     Object.assign(this, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, base: 0, mx: 0, my: 0, gx: 0, gy: 0, dentro: false, arrastra: false, rapido: 1 });
     if ('entra' in caja.dataset && !quieto.matches) this.y = -200;
     this.escucha(); this.pinta(); vista.observe(caja); caja.classList.add('is-viva');
+  }
+  /** Pone detrás lo que diga data-dorso y, si falta o no carga, el dibujo de su serie. Con data-gira va de pie en una carta tumbada. */
+  dorso() {
+    const { dorso, serie } = this.caja.dataset, i = this.carta.querySelector('.c3d-dorso img'), dibujo = `/img/dorso-${serie || 'ie'}.svg`; i.dataset.respaldo = dibujo; i.hidden = false; i.classList.toggle('is-girada', 'gira' in this.caja.dataset);
+    i.src = dorso || dibujo;
   }
   ve(si) { this.visible = si; if (si) this.anda(); }
   anda() { if (this.raf || !this.visible || document.hidden) return; this.antes = performance.now(); this.raf = requestAnimationFrame(this.paso); }
@@ -107,8 +111,8 @@ export function activa(caja) { if (!vivas.has(caja)) vivas.set(caja, new Carta(c
 export const de = (caja) => vivas.get(caja);
 
 /** Crea una carta. `w` y `h` son el tamaño del escaneo original; `detras` es el escaneo de la otra cara, si la hay. */
-export function carta3d({ src, w, h, previa = '', srcset = juego(src, w), sizes = '', rar = '', variante = '', alt = '', nombre = '', codigo = '', serie = 'ie', detras = '', entra = false, reposo = false, libre = false, ampliar = false }) {
-  const caja = el('div', 'c3d'); const d = caja.dataset; d.brillo = brillo(rar, variante); d.serie = serie; d.talla = talla(w, h); if (detras) d.dorso = detras; if (entra) d.entra = ''; if (reposo) d.reposo = ''; if (libre) d.libre = ''; if (ampliar) d.ampliar = '';
+export function carta3d({ src, w, h, previa = '', srcset = juego(src, w), sizes = '', rar = '', variante = '', alt = '', nombre = '', codigo = '', serie = 'ie', detras = '', gira = false, entra = false, reposo = false, libre = false, ampliar = false }) {
+  const caja = el('div', 'c3d'); const d = caja.dataset; d.brillo = brillo(rar, variante); d.serie = serie; d.talla = talla(w, h); if (detras) d.dorso = detras; if (gira) d.gira = ''; if (entra) d.entra = ''; if (reposo) d.reposo = ''; if (libre) d.libre = ''; if (ampliar) d.ampliar = '';
   caja.classList.toggle('is-wide', w > h); const hueco = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); hueco.setAttribute('viewBox', formato(w, h)); d.px = Math.min(w, h); hueco.setAttribute('class', 'c3d-talla'); hueco.setAttribute('aria-hidden', 'true');
   const img = el('img', '', { alt, decoding: 'async', referrerPolicy: 'no-referrer' }); if (srcset) { img.sizes = sizes || `${w > h ? ANCHO_H : ANCHO}px`; img.srcset = srcset; } img.src = src;
   const sin = el('span', 'c3d-sin'); sin.setAttribute('aria-hidden', 'true'); sin.append(el('b', '', { textContent: nombre || alt.replace(/^Carta /, '') }), el('span', '', { textContent: codigo }));
@@ -124,7 +128,7 @@ function amplia(caja) {
   if (visor?.open) return; de(caja)?.asienta();
   const i = caja.querySelector('.c3d-frente img:not(.previa)'); const [w, h] = caja.querySelector('.c3d-talla').getAttribute('viewBox').split(' ').slice(2).map(Number); const { serie, dorso, px, foto } = caja.dataset; const r = w / h;
   const ancho = Math.round(Math.min(innerWidth - 12, (innerHeight - 92) * r));
-  const grande = carta3d({ src: i.src, srcset: i.srcset || juego(i.src, w), sizes: `${ancho}px`, previa: i.naturalWidth ? i.currentSrc || i.src : '', w, h, alt: i.alt, nombre: caja.querySelector('.c3d-sin b')?.textContent, codigo: caja.querySelector('.c3d-sin span')?.textContent, serie, detras: dorso, libre: true, entra: true });
+  const grande = carta3d({ src: i.src, srcset: i.srcset || juego(i.src, w), sizes: `${ancho}px`, previa: i.naturalWidth ? i.currentSrc || i.src : '', w, h, alt: i.alt, nombre: caja.querySelector('.c3d-sin b')?.textContent, codigo: caja.querySelector('.c3d-sin span')?.textContent, serie, detras: dorso, gira: 'gira' in caja.dataset, libre: true, entra: true });
   grande.dataset.brillo = caja.dataset.brillo; grande.style.setProperty('--r', r);
   if (!visor) {
     visor = el('dialog', 'visor'); const b = el('div', 'visor-mandos'); const g = el('button', 'btn btn-quiet', { type: 'button', textContent: 'Dar la vuelta' }), x = el('button', 'btn', { type: 'button', textContent: 'Cerrar' }), n = el('a', 'visor-nota', { textContent: 'Escaneo pequeño. Usar mi foto' });
