@@ -96,7 +96,7 @@ test('las estimaciones no parecen ventas: llevan ~ y su etiqueta', async () => {
 });
 test('la portada y la ficha llevan la carta en 3D y ya no hay retratos', async () => {
   for (const u of ['/', '/carta/1-1-001', '/sets', '/set/1-1']) { const t = await (await get(u)).text(); assert.doesNotMatch(t, /sprite|transparent/); if (!u.startsWith('/set')) assert.match(t, /class="c3d /); }
-  assert.match(await (await get('/carta/2-4-01')).text(), /data-dorso="https:/); // con dos caras escaneadas, detras va la segunda
+  assert.match(await (await get('/carta/2-4-01')).text(), /data-dorso="(?:https:|\/img\/carta\/2-4-01-1-)/); // con dos caras escaneadas, detras va la segunda
   for (const s of ['ie', 'go', 'ep']) assert.equal((await get(`/img/dorso-${s}.svg`)).status, 200);
 });
 test('fechas imposibles en /api/precio dan 422 y day() protege fechas malas guardadas', async () => {
@@ -616,8 +616,13 @@ test('Cartas: se encuentra por nombre español, japonés, romaji y código, y di
 
 test('ninguna página monta direcciones de imagen por su cuenta y el color del hueco sale de la carta', async () => {
   for (const f of ['app.js', 'buzon.js', 'fotos.js', 'vt.js']) assert.doesNotMatch(fs.readFileSync(path.join(import.meta.dirname, '../public/js', f), 'utf8'), /wikia|scale-to-width/, f);
-  const v = fs.readFileSync(path.join(import.meta.dirname, '../lib/views.js'), 'utf8'); assert.equal((v.match(/revision\/latest/g) ?? []).length, 1, 'solo en foto()');
+  const raiz = path.join(import.meta.dirname, '..'); for (const f of ['lib/views.js', 'lib/imagenes.js', 'lib/vista-buzon.js', 'public/js/escaner.js', 'public/js/carta3d.js']) assert.doesNotMatch(fs.readFileSync(path.join(raiz, f), 'utf8'), /revision\/latest/, `${f}: solo en public/js/imagen.js`);
   const c = D.cardById.get('1-1-001'); try { c.color = '#c0ffee'; assert.match(await (await get('/cartas?q=1-1 001')).text(), /data-foto="1-1-001" data-tono="#c0ffee"/); c.color = '"><b>'; assert.doesNotMatch(await (await get('/cartas?q=1-1 001')).text(), /data-foto="1-1-001" data-tono/); } finally { delete c.color; }
+});
+test('la portada solo enseña cartas especiales con una venta o con dos anuncios distintos', async () => {
+  const t = await (await get('/')).text(); const ids = [...t.matchAll(/data-vit="\{&#34;id&#34;:&#34;([\w-]+)/g)].map((m) => m[1]); assert.ok(ids.length >= 3);
+  for (const id of ids) { const c = D.cardById.get(id); assert.equal(D.especial(c), 3, id); assert.ok(D.contrastada(c), id); }
+  const o = (url, k = 'oferta') => ({ k, url, eur: 1 }); const c = (obs) => ({ price: { k: 'o', v: 100 }, obs }); assert.ok(!D.contrastada(c([o('a')]))); assert.ok(!D.contrastada(c([o('a'), o('a')]))); assert.ok(D.contrastada(c([o('a'), o('b')]))); assert.ok(D.contrastada(c([o('a', 'venta')])));
 });
 
 test('expansiones: el nombre no repite el número, el código va siempre al lado y lo de antes se sigue encontrando', async () => {

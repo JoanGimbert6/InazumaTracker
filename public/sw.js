@@ -2,7 +2,9 @@ const VERSION = '__SW_VERSION__';
 const SHELL_CACHE = `inazuma-shell-${VERSION}`;
 const DATA_CACHE = `inazuma-data-${VERSION}`;
 const PAGE_CACHE = `inazuma-pages-${VERSION}`;
-const KEEP_CACHES = new Set([SHELL_CACHE, DATA_CACHE, PAGE_CACHE]);
+const CARD_CACHE = 'inazuma-cartas'; // escaneos ya vistos; la versión va en su dirección, así que vale entre versiones de la app
+const MAX_CARDS = 500; // unos 20 MB
+const KEEP_CACHES = new Set([SHELL_CACHE, DATA_CACHE, PAGE_CACHE, CARD_CACHE]);
 
 const SHELL_URLS = /*__SW_SHELL__*/[];
 const SHELL_SET = new Set(SHELL_URLS);
@@ -41,7 +43,7 @@ self.addEventListener('install', (event) => {
         /* /escanear puede no existir todavía en esta rama */
       }
     } catch (err) {
-      await Promise.all([...KEEP_CACHES].map((n) => caches.delete(n)));
+      await Promise.all([SHELL_CACHE, DATA_CACHE, PAGE_CACHE].map((n) => caches.delete(n)));
       throw err;
     }
   })());
@@ -70,6 +72,27 @@ async function handleCardsJson(req) {
     if (cached) return cached;
     return new Response(JSON.stringify({ error: 'Sin conexión' }), { status: 503, headers: { 'content-type': 'application/json; charset=utf-8' } });
   }
+}
+
+/** Escaneo propio: del dispositivo si ya se ha visto. Se guarda como mucho MAX_CARDS y salen las más viejas. */
+let nuevas = 0;
+async function handleCardImage(event, req) {
+  const cache = await caches.open(CARD_CACHE);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.status === 200 && (res.headers.get('cache-control') || '').includes('immutable')) {
+    const copia = res.clone();
+    event.waitUntil((async () => {
+      try {
+        await cache.put(req, copia);
+        if (nuevas++ % 25) return;
+        const keys = await cache.keys();
+        await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_CARDS)).map((k) => cache.delete(k)));
+      } catch { /* sin espacio: se ve igual, pero no se guarda */ }
+    })());
+  }
+  return res;
 }
 
 async function handleShellAsset(req, url) {
@@ -147,6 +170,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method === 'POST' && url.pathname === '/buzon/compartir') { event.respondWith(recibeCompartido(req)); return; }
   if (req.method !== 'GET' || url.pathname.startsWith('/buzon/captura/')) return;
   if (url.pathname === '/sw.js') return;
+  if (url.pathname.startsWith('/img/carta/')) { event.respondWith(handleCardImage(event, req)); return; }
 
   if (url.pathname.startsWith('/api/')) {
     if (url.pathname === '/api/cartas.json') event.respondWith(handleCardsJson(req));

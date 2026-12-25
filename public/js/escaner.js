@@ -1,12 +1,12 @@
 // Escáner: cámara o foto -> código impreso -> carta del catálogo -> colección
 import { recuadro, juzga, Votos, busca } from './lector.js';
 import { setQty, qty, say } from './app.js';
+import { foto as urlDe } from './imagen.js';
 import { afina, esquinasDe, guardaFoto, pintaFotos, recorta } from './fotos.js';
 
 const $ = (s, el = caja) => el.querySelector(s);
 const caja = document.querySelector('[data-escaner]'), video = $('video'), quieta = $('.esc-foto'), guia = $('.esc-guia'), aviso = $('.esc-aviso'), hoja = $('[data-hoja]'), zoom = $('#esc-zoom');
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
-const IMG = 'https://static.wikia.nocookie.net/inazuma-eleven/images';
 const CLASE = { v: 'vendida', o: 'en venta', l: 'estimado por lote', r: 'orientativo' };
 const el = (t, p = {}, ...h) => { const e = Object.assign(document.createElement(t), p); e.append(...h.filter((x) => x != null)); return e; };
 const estado = (e) => { caja.dataset.estado = e; };
@@ -158,7 +158,7 @@ zoom.oninput = () => coloca(zoom.value, tx, ty);
 const codigo = (c) => `${c[1]} ${c[2]}${c[6] ? ` ${c[6]}` : ''}`;
 /** Lo mismo para enseñarlo, con el código de la expansión como distintivo. */
 const marcado = (c) => [el('span', { className: 'cod', textContent: c[1] }), ` ${c[2]}${c[6] ? ` ${c[6]}` : ''}`];
-const src = (c, a) => `${IMG}/${c[9]}/revision/latest/scale-to-width-down/${a}?cb=${c[10]}`;
+const src = (c, a) => urlDe(c.slice(9), a);
 const imagen = (c, a, alt = '') => el('img', { src: src(c, a), alt, width: 100, height: Math.round(100 * c[12] / c[11]), referrerPolicy: 'no-referrer', decoding: 'async' });
 const precio = (c) => el('p', { className: `price price-${c[8] || 'none'}` }, ...(c[7] == null ? [el('span', { textContent: 'Sin precio aún' })] : [el('b', { textContent: eur.format(c[7]) }), ' ', el('span', { className: `pk pk-${c[8]}`, textContent: CLASE[c[8]] ?? '' })]));
 const boton = (t, cls, f) => el('button', { type: 'button', className: `btn ${cls}`, textContent: t, onclick: f });
