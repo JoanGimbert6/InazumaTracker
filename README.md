@@ -42,9 +42,9 @@ En `/buzon` cada usuario guarda los anuncios de Vinted y Wallapop que comparte: 
 - Las capturas sin reconocer esperan en una cola: `node herramientas/buzon.mjs pendientes`. Cómo procesarla está en `herramientas/BUZON_AGENTE.md`.
 - El reparto de los lotes es el de `build_prices.py`, que deja sus pesos en `data/app/reparto.json`. `test/reparto_casos.json` comprueba que las dos cuentas coinciden.
 
-## Cambiar las cartas de un cartel
+## Qué cartas representan a cada expansión
 
-Cada expansión enseña tres cartas suyas sobre su color. Para elegirlas, pon `"cartas": ["IG-08-005", ...]` en su línea de `data/arte_manual.json`, lanza `python -X utf8 pipeline/build_art.py` y reinicia. La primera va en el centro. Si faltan, se completa con las de más valor. Colores: azul, marino, rojo, granate, naranja, verde, cian, negro, amarillo y oro.
+`elenco` (en `lib/data.js`) elige hasta cinco por expansión. Primero van los jugadores, luego los escaneos más nítidos. Los protagonistas que `data/arte_manual.json` tiene en `"jugadores"` y las cartas de `"cartas"` pasan delante cuando su escaneo aguanta. Para forzar otras, cambia esa línea, lanza `python -X utf8 pipeline/build_art.py` y reinicia. Casi todos los escaneos de GO miden 200 px de ancho: esas expansiones enseñan cinco cartas a su tamaño, no una ampliada.
 
 ## La carta en 3D
 
@@ -54,9 +54,11 @@ Cada expansión enseña tres cartas suyas sobre su color. Para elegirlas, pon `"
 
 En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del usuario. Se guarda en IndexedDB, solo en ese navegador. `public/js/fotos.js` exporta `guardaFoto(id, canvas o blob)`, `fotoDe(id)`, `quitaFoto(id)`, `endereza(foto, esquinas)` y `recorta(archivo)`; cualquier elemento con `data-foto="id"` la enseña.
 
-## Logo
+## Color, logo y movimiento
 
-Las tres propuestas están en `docs/logo/` (`lamina.png` y un SVG de cada una). La aplicada es `campo`.
+- Colores en `public/css/tokens.css`: blanco, negro y rojo `#ff4a4a`. El amarillo `#fcd836` solo sale al escanear, al conseguir una carta y al completar una expansión. Sobre rojo y amarillo el texto va en negro, porque el blanco no llega a contraste AA. Los errores llevan una señal, y subir o bajar se dice con flecha, signo y palabra.
+- El logo es `docs/logo/campo.svg`, con un rayo en cada mitad. `lamina-roja.png` lo enseña también sin rayo; `lamina.png` tiene las tres propuestas de antes.
+- Lo que se mueve usa `transform` y `opacity`, y se queda quieto con `prefers-reduced-motion`. Entre la lista y la ficha la carta viaja con View Transitions (`public/js/vt.js`); donde no existen, la página cambia sin más.
 
 ## Cómo está hecho
 

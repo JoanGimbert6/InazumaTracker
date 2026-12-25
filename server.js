@@ -215,6 +215,8 @@ function cleanItems(l) {
 }
 const MAX_COLLECTION_BODY = 2 * 1024 * 1024;
 
+/** Qué parte de una colección se pide: orden, búsqueda, repes, por dónde va y, si toca, un solo trozo. */
+const verCol = (x) => ({ orden: x?.orden === 'set' ? 'set' : 'valor', q: str(x?.q).slice(0, 80), repes: String(x?.repes ?? '') === '1', desde: Math.max(0, Math.min(1e5, Math.trunc(Number(x?.desde)) || 0)), album: D.setByCode.has(x?.album) ? x.album : '', solo: ['valor', 'cartas'].includes(x?.solo) ? x.solo : '' });
 const parsePage = (v) => Math.max(1, Math.min(200, Math.trunc(Number(v)) || 1));
 const get = Object.assign(Object.create(null), {
   '/': (c) => V.home(loadMine(c)),
@@ -224,7 +226,7 @@ const get = Object.assign(Object.create(null), {
     return c.q.get('parcial') ? V.results(c, r, page) : V.catalog(c, r, page);
   },
   '/sets': (c) => V.setsPage(loadMine(c)),
-  '/coleccion': (c) => V.collection(loadMine(c)),
+  '/coleccion': (c) => { loadMine(c); const o = verCol(Object.fromEntries(c.q)); return c.user && c.q.get('parcial') ? V.collectionPart(c, D.summary(c.items), o) : V.collection(c, o); },
   '/escanear': (c) => {
     if (typeof V.scanner !== 'function') throw new Bad(404, 'Esta página no existe.');
     return V.scanner(loadMine(c));
@@ -283,7 +285,7 @@ const post = Object.assign(Object.create(null), {
     return V.results(c, D.search(c.q, c.mine), parsePage(c.q.get('p')));
   },
   '/parcial/resumen': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return send(c, 200, V.mini(D.summary(cleanItems((await body(c.req)).items).valid))); },
-  '/parcial/coleccion': async (c) => { limit(`p:${c.ip}`, 60, 6e4); const b = await body(c.req, MAX_COLLECTION_BODY); return send(c, 200, V.collectionBody(c, D.summary(cleanItems(b.items).valid))); },
+  '/parcial/coleccion': async (c) => { limit(`pc:${c.ip}`, 240, 6e4); const b = await body(c.req, MAX_COLLECTION_BODY); return V.collectionPart(c, D.summary(cleanItems(b.items).valid), verCol(b.ver)); },
   '/api/coleccion': async (c) => {
     const u = need(c); const b = await body(c.req, 5000);
     if (typeof b.card !== 'string' || !D.cardById.has(b.card)) throw new Bad(400, 'Esa carta no existe.');
@@ -387,7 +389,7 @@ export const server = http.createServer(async (req, res) => {
     let m;
     if ((m = /^\/carta\/([\w-]+)$/.exec(p)) && D.cardById.has(m[1])) return V.card(loadMine(c), D.cardById.get(m[1]), {});
     if ((m = /^\/set\/([\w-]+)$/.exec(p)) && D.setByCode.has(m[1])) return V.set(loadMine(c), D.setByCode.get(m[1]));
-    if ((m = /^\/u\/([^/]+)$/.exec(p))) { const u = db.userByName(m[1]); if (u?.public) return V.profile(c, u, D.summary(db.itemsOf(u.id))); }
+    if ((m = /^\/u\/([^/]+)$/.exec(p))) { const u = db.userByName(m[1]); if (u?.public) return V.profile(c, u, D.summary(db.itemsOf(u.id)), verCol(Object.fromEntries(c.q))); }
     throw new Bad(404, 'Esta página no existe.');
   } catch (e) {
     if (res.headersSent) return res.end();

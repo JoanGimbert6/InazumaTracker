@@ -92,6 +92,8 @@ class Carta {
   derecha() { this.tecla = undefined; this.base = Math.round(this.base / 360) * 360; this.anda(); }
   /** Cambia de carta mientras da una vuelta entera. */
   cambia(hazlo) { this.derecha(); if (quieto.matches || !this.visible) { hazlo(); return; } this.trueque?.(); this.trueque = hazlo; this.base += 360; this.rapido = 1.7; this.anda(); }
+  /** Se acaba de conseguir: sube, da una vuelta y cae. */
+  salta() { if (quieto.matches) return; this.derecha(); this.base += 360; this.rapido = 2.2; this.anda(); this.caja.animate([{ transform: 'none' }, { transform: 'translateY(-34px)', offset: 0.4, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' }, { transform: 'translateY(4px)', offset: 0.8 }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }); }
   pausa(si) { this.reposo = !si; this.anda(); }
 }
 

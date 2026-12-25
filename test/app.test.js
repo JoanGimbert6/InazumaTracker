@@ -349,9 +349,9 @@ test('paginación decimal, sets con variantes, Valen ahora, Mercari en /metodo y
   assert.match(pHtml, /aria-current="page" aria-label="Página 1"/);
   // Sets con variantes (IG-08 tiene 78 cartas: 68 base + 10 variantes)
   const ig08 = D.cardsOf.get('IG-08').map((c) => ({ card: c.id, qty: 1, cond: '', paid: null, note: '' }));
-  const colVar = collectionBody({ user: null, items: [], mine: new Map() }, D.summary(ig08));
-  assert.doesNotMatch(colVar, /78 de 68/);
-  assert.match(colVar, /78 de 78/);
+  const colVar = collectionBody({ user: null, items: [], mine: new Map() }, D.summary(ig08), { orden: 'set' });
+  assert.doesNotMatch(colVar, /78<\/b> de 68/);
+  assert.match(colVar, /<b data-have>68<\/b> de 68 y 10 variantes/); assert.match(colVar, /class="pagina is-full"/);
   // Valen ahora no cuenta cartas pagadas sin precio
   const unpricedId = D.cards.find((c) => c.value == null).id;
   const pricedCard = D.cards.find((c) => c.value != null);
@@ -526,4 +526,32 @@ test('la app dice de cuándo es la última lectura y que Mercari no se lee solo'
   const f = await (await get('/carta/1-1-001')).text(); assert.match(f, /Última lectura de sus anuncios: 24 dic 2026/); assert.match(f, /Última lectura de precios: \d+ \w+ \d{4}/);
   const m = await (await get('/metodo')).text(); assert.match(m, /Programa \(apagado\) y a mano/); assert.match(m, /la app no entra sola en ninguna/); assert.match(m, /una vez al mes y cuando hay lecturas nuevas/);
   process.env.PRECIOS_AUTO = '1'; try { const on = await (await get('/metodo')).text(); assert.match(on, /Con programa y a mano/); assert.doesNotMatch(on, /no entra sola/); } finally { delete process.env.PRECIOS_AUTO; }
+});
+
+test('la portada y las expansiones enseñan jugadores, no técnicas', async () => {
+  const t = await (await get('/')).text(); const ids = [...t.matchAll(/data-vit="([^"]+)"/g)].map((m) => JSON.parse(m[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))).id);
+  assert.ok(ids.length >= 5); for (const id of ids) assert.ok(D.esJugador(D.cardById.get(id)), id);
+  for (const s of D.sets) { const l = D.elenco.get(s.code); assert.ok(l.length >= 1 && l.length <= 5, s.code); assert.ok(!['Supertécnica', 'Espíritu guerrero', 'Táctica', 'Objeto'].includes(l[0].type), `${s.code} ${l[0].id}`); }
+  assert.doesNotMatch(t.slice(t.indexOf('<nav class="top-nav"'), t.indexOf('</nav>')), /metodo/, 'los precios ya no tienen apartado'); assert.match(t, /<a href="\/metodo" data-precios>/); assert.match(t, /data-panel/);
+});
+
+test('las 80 expansiones salen una vez, en su familia', async () => {
+  const t = await (await get('/sets')).text(); const codes = [...t.matchAll(/<li class="exp [^>]*data-set="([^"]+)"/g)].map((m) => m[1]); assert.equal(codes.length, D.sets.length); assert.equal(new Set(codes).size, D.sets.length);
+  const eu = t.slice(t.indexOf('id="eu"')); assert.deepEqual([...eu.matchAll(/data-set="([^"]+)"/g)].map((m) => m[1]).sort(), D.sets.filter((s) => s.eu).map((s) => s.code).sort());
+});
+
+test('la colección se pide por partes: orden, búsqueda, repes, más cartas, álbum y solo el valor', async () => {
+  resetLimits(); const items = D.cardsOf.get('1-1').slice(0, 90).map((c, i) => ({ card: c.id, qty: i < 5 ? 2 : 1 })); const pide = async (ver) => (await api('/parcial/coleccion', { items, ver })).text(); const n = (t, re) => (t.match(re) ?? []).length;
+  const entera = await pide({}); assert.ok(entera.indexOf('data-valor') < entera.indexOf('data-mias')); assert.equal(n(entera, /class="tile mia"/g), 60); assert.match(entera, /data-desde="60"/);
+  const resto = await pide({ solo: 'cartas', desde: 60 }); assert.equal(n(resto, /class="tile mia"/g), 30); assert.doesNotMatch(resto, /data-desde|data-valor/);
+  assert.equal(n(await pide({ solo: 'cartas', repes: '1' }), /class="tile mia"/g), 5); assert.match(await pide({ solo: 'cartas', q: 'zzzz' }), /Ninguna de tus cartas coincide/); assert.ok(n(await pide({ solo: 'cartas', q: 'mark evans' }), /class="tile mia"/g) >= 1);
+  const set = await pide({ solo: 'cartas', orden: 'set' }); assert.match(set, /<b data-have>90<\/b> de 100/); assert.match(set, /faltan 10/); assert.ok(n(set, /data-cae/g) >= 3);
+  const album = await pide({ album: '1-1' }); assert.equal(n(album, /<li class="ranura/g), D.cardsOf.get('1-1').length); assert.equal(n(album, /data-cae/g), D.cardsOf.get('1-1').length - 90);
+  const valor = await pide({ solo: 'valor' }); assert.match(valor, /90 cartas, 95 copias/); assert.doesNotMatch(valor, /class="tile/);
+  assert.equal((await api('/parcial/coleccion', { items, ver: { orden: 'x', desde: -5, album: '__proto__', solo: 'todo' } })).status, 200);
+});
+
+test('una colección pública no enseña botones para añadir ni quitar', async () => {
+  resetLimits(); const ck = await signup('Escaparate'); await api('/api/coleccion', { card: '1-1-001', qty: 2 }, ck); await form('/cuenta/publica', { publica: '1' }, { cookie: ck });
+  for (const u of ['/u/Escaparate', '/u/Escaparate?orden=set']) { const t = await (await get(u)).text(); assert.match(t, /×2/); assert.doesNotMatch(t, /data-step|data-cae|data-album=/); }
 });
