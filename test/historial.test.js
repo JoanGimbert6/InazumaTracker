@@ -50,6 +50,14 @@ test('las ventas con fecha real salen aparte y no se unen a las mediciones', () 
   assert.equal(cuenta(t, /class="pt pt-suelta"/g), 1); assert.equal(cuenta(t, /class="line"/g), 0); assert.match(t, /Venta suelta con fecha/); assert.match(t, />sept</);
 });
 
+test('las tarifas antiguas de tienda van aparte: ni línea, ni variación, ni máximo', () => {
+  const v = (d, eur) => ({ k: 'oferta', tipo: 'historico', d, eur, edicion: 'francesa', otra_edicion: true });
+  const t = String(chart(k, [v('2012-05-25', 99), v('2015-05-23', 98)], serie(2)));
+  assert.equal(cuenta(t, /class="pt pt-antiguo"/g), 2); assert.equal(cuenta(t, /class="line"/g), 1); assert.match(t, /Tarifa antigua de una tienda, edición francesa/); assert.match(t, />2012</); assert.match(t, />2015</);
+  assert.doesNotMatch(t.slice(t.indexOf('<dl'), t.indexOf('</dl>')), /99|98/); assert.match(t, /\+1,00/);
+  assert.equal(chart(k, [v('2012-05-25', 99)], []), '');
+});
+
 test('valor de la colección: solo suma las cartas medidas todos los meses', () => {
   const h = new Map([['1-1-001', serie(3, (j) => [10 + j, 'v'])], ['1-1-002', serie(1, () => [50, 'o'])]]);
   const e = D.evolucion([{ card: '1-1-001', qty: 2 }, { card: '1-1-002', qty: 1 }, { card: '1-1-003', qty: 1 }], h);

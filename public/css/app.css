@@ -41,7 +41,7 @@ button, summary, select { cursor: pointer; }
 .who span { overflow: hidden; text-overflow: ellipsis; max-width: 9rem; }
 .ico { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; border-radius: var(--radius-control); }
 .lupa { display: none; }
-@media (min-width: 961px) { .is-home .top .find { display: none; } }
+@media (min-width: 961px) { .is-home .top .find { display: none; } .who { margin-right: calc(-1 * var(--space-sm)); } .vit-in { min-height: min(100svh - 69px, 860px); } }
 
 /* barra de abajo, solo en el movil */
 .tabs { display: none; position: fixed; inset: auto 0 0; z-index: var(--z-sticky); padding: 0 max(var(--space-2xs), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--space-2xs), env(safe-area-inset-left)); background: var(--color-surface); border-top: 1px solid var(--color-rule); color: var(--color-ink-2); }
@@ -243,8 +243,8 @@ h1 + .lead { margin-top: var(--space-sm); }
 .vit-escena .c3d { order: 2; }
 .vit-escena .mandos { order: 1; }
 .vit-pie { grid-area: pie; display: flex; align-items: start; justify-content: space-between; gap: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-ink); }
-.vit-nom { display: grid; line-height: 1.35; }
-.vit-nom a { padding-block: 2px; font-weight: 640; font-size: var(--text-lg); text-decoration: none; }
+.vit-nom { display: grid; margin-top: calc(-1 * var(--space-xs)); line-height: 1.35; }
+.vit-nom a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 640; font-size: var(--text-lg); text-decoration: none; }
 .vit-nom a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .vit-nom span { font-size: var(--text-sm); color: var(--color-ink-2); }
 .vit-pie .price { justify-content: flex-end; }
@@ -462,15 +462,16 @@ tbody th a, .mine-name a { font-weight: 600; }
 .pt-l circle:not(.hit) { fill: var(--color-surface); stroke: var(--color-accent); stroke-width: 2.5; stroke-dasharray: 3 2; }
 .chart-mini .pt circle { stroke-width: 1; }
 .pt-suelta path { fill: var(--color-ink); stroke: var(--color-surface); stroke-width: 1.5; }
+.pt-antiguo path { fill: var(--color-surface); stroke: var(--color-ink-2); stroke-width: 2; }
+.chart .salto { fill: var(--color-surface); }
 .pt .hit { fill: transparent; stroke: none; }
-.pt:focus-visible { outline: none; }
-.pt:focus-visible .hit { stroke: var(--color-focus); stroke-width: 3; }
 .chart figcaption { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-lg); margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-2); }
 .key { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .key::before { content: ""; width: 11px; height: 11px; border: 2.5px solid var(--color-accent); border-radius: 50%; }
 .key-v::before { background: var(--color-accent); }
 .key-l::before { border-style: dashed; }
 .key-suelta::before { width: 9px; height: 9px; border: 0; border-radius: 0; background: var(--color-ink); transform: rotate(45deg); }
+.key-antiguo::before { width: 10px; height: 10px; border: 2px solid var(--color-ink-2); border-radius: 0; }
 .key-corte::before { width: 0; height: 14px; border: 0; border-left: 2px dotted var(--color-control); border-radius: 0; margin-inline: 5px; }
 .chart .why { margin-top: var(--space-sm); }
 .chart-t { margin-top: var(--space-2xs); }
