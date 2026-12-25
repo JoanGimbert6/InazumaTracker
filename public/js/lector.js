@@ -100,11 +100,28 @@ function renglones(L) {
   return out;
 }
 
+// GO: las dos líneas de código casi no destacan, así que se busca su dibujo entero: dos barras de tinta con huecos alrededor.
+// Devuelve el borde derecho y el centro de la línea de abajo.
+function pareja({ d, W: A, H }, W) {
+  const T = A + 1, I = new Float64Array(T * (H + 1)), u = W / 1600, X = (.692 - .45) * W, Y = H - (.032 + .02) * W, k = (v) => Math.floor(v * u + .5);
+  for (let y = 0; y < H; y++) for (let x = 0, s = 0; x < A; x++) { s += d[y * A + x]; I[(y + 1) * T + x + 1] = I[y * T + x + 1] + s; }
+  const caja = (a, b, c, e) => { const x0 = k(a), x1 = k(b), y0 = k(c), y1 = k(e), n = (x1 - x0) * (y1 - y0); return (x, y) => (I[(y + y1) * T + x + x1] - I[(y + y0) * T + x + x1] - I[(y + y1) * T + x + x0] + I[(y + y0) * T + x + x0]) / n; };
+  const num = caja(-92, 0, -9, 9), serie = caja(-60, 0, -44, -26), huecos = [caja(-92, 0, -21, -14), caja(-92, 0, 14, 21), caja(-60, 0, -56, -49), caja(5, 13, -44, 9), caja(-110, -98, -9, 9)];
+  let mejor = .1, r = null;
+  for (let y = Math.max(k(58), Math.trunc(Y - .05 * W)); y <= Math.min(H - k(22), Math.trunc(Y + .05 * W)); y += 2) for (let x = Math.max(k(112), Math.trunc(X - .07 * W)); x <= Math.min(A - k(14), Math.trunc(X + .07 * W)); x += 3) {
+    const n = num(x, y), s = serie(x, y); let g = 0; for (const f of huecos) g += f(x, y) / 5;
+    const v = Math.min(n, s) * .5 + (n + s) * .25 - .9 * g - .05 * (Math.abs(x - X) + Math.abs(y - Y)) / (.05 * W); if (v > mejor) { mejor = v; r = [x, y]; }
+  }
+  return r;
+}
+
 // Los renglones donde es más probable que esté el código, y los sitios donde tendría que estar aunque no destaque
 function candidatos(m, zona, W) {
   const Z = ZONAS[zona], lado = Z.izq ? 'x0' : 'x1', bordes = (Z.izq ?? Z.der).map((b) => (b - Z.x[0]) * W), yc = m.H - (Z.yc - Z.y[0]) * W;
   const lejos = (r) => Math.min(...bordes.map((b) => Math.abs(r[lado] - b))), coste = (r) => lejos(r) / ALTO + .7 * Math.abs(r.my - yc) / ALTO - .12 * Math.min(9, (r.x1 - r.x0) / ALTO);
-  const R = renglones(manchas(m)).map((r) => [coste(r), r]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]); if (!R.length) return R;
+  const R = renglones(manchas(m)).map((r) => [coste(r), r]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]);
+  if (zona === 'go') { const q = pareja(m, W); if (q) { const [x, y] = q, u = W / 1600, t = { x1: x + 3 * u, mx: x, pend: 0, h: 22 * u }; return [...R.slice(0, 2), { ...t, x0: x - 96 * u, my: y }, { ...t, x0: x - 84 * u, my: y - 35.5 * u }]; } }
+  if (!R.length) return R;
   const r = R[0], { h, x0, x1, my } = r, mete = (a, b, y = my) => R.push({ ...r, x0: a, x1: b, my: y });
   if (zona === 'go') { mete(x1 - 3.4 * h, x1 + .4 * h, my - 1.5 * h); mete(x1 - 4.6 * h, x1 + .4 * h, my + 1.5 * h); mete(x1 - 4.6 * h, x1 + .4 * h); }
   else if (Z.izq) mete(x0, x0 + 9.6 * h);

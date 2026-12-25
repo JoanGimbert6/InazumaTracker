@@ -67,11 +67,27 @@ def recorte(d, r):
     g = cv2.remap(d, xx, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
     return g / max(.45, float(g.max())), nw
 
+def pareja(d, W):
+    """GO: las dos líneas de código casi no destacan, así que se busca su dibujo entero: dos barras de tinta con huecos alrededor.
+    -> borde derecho y centro de la línea de abajo, o None"""
+    H, A = d.shape; u = W / 1600; X, Y = (.692 - .45) * W, H - (.032 + .02) * W; k = lambda v: int(np.floor(v * u + .5))
+    xs = np.arange(max(k(112), int(X - .07 * W)), min(A - k(14), int(X + .07 * W)) + 1, 3); ys = np.arange(max(k(58), int(Y - .05 * W)), min(H - k(22), int(Y + .05 * W)) + 1, 2)
+    if not len(xs) or not len(ys): return None
+    I = np.pad(d, ((1, 0), (1, 0))).cumsum(0, dtype=np.float64).cumsum(1)
+    def m(x0, x1, y0, y1):  # tinta media en una caja, para todas las posiciones a la vez
+        x0, x1, y0, y1 = xs + k(x0), xs + k(x1), (ys + k(y0))[:, None], (ys + k(y1))[:, None]; return (I[y1, x1] - I[y0, x1] - I[y1, x0] + I[y0, x0]) / ((x1 - x0) * (y1 - y0))
+    n, s = m(-92, 0, -9, 9), m(-60, 0, -44, -26); g = (m(-92, 0, -21, -14) + m(-92, 0, 14, 21) + m(-60, 0, -56, -49) + m(5, 13, -44, 9) + m(-110, -98, -9, 9)) / 5
+    v = np.minimum(n, s) * .5 + (n + s) * .25 - .9 * g - .05 * (abs(xs - X) + abs(ys - Y)[:, None]) / (.05 * W); i = int(v.argmax())
+    return (int(xs[i % len(xs)]), int(ys[i // len(xs)])) if v.flat[i] > .1 else None
+
 def candidatos(d, zona, W):
     """los renglones donde es más probable que esté el código (W: ancho de carta en píxeles de trabajo)"""
     Z = ZONAS[zona]; izq = 'izq' in Z; bordes = [(b - Z['x'][0]) * W for b in Z['izq' if izq else 'der']]; yc = d.shape[0] - (Z['yc'] - Z['y'][0]) * W
     lejos = lambda r: min(abs(r['x0' if izq else 'x1'] - b) for b in bordes)
     R = sorted(renglones(manchas(d)), key=lambda r: lejos(r) / ALTO + .7 * abs(r['my'] - yc) / ALTO - .12 * min(9, (r['x1'] - r['x0']) / ALTO))[:3]
+    if zona == 'go':
+        q = pareja(d, W)
+        if q: x, y, u = *q, W / 1600; t = dict(x1=x + 3 * u, mx=x, pend=0, h=22 * u); return R[:2] + [dict(t, x0=x - 96 * u, my=y), dict(t, x0=x - 84 * u, my=y - 35.5 * u)]
     if not R: return R
     r = R[0]; h, x0, x1, my = r['h'], r['x0'], r['x1'], r['my']; mete = lambda a, b, y=my: R.append(dict(r, x0=a, x1=b, my=y))
     if zona == 'go':  # dos líneas, IG-06 encima de 025/068: si solo se ve una, se mira donde tiene que estar la otra

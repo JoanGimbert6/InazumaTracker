@@ -90,7 +90,7 @@ def inventada(rng, glifos=None):
     for _ in range(rng.randrange(0, 4)): im[(xx - W * rng.random()) * rng.uniform(-1, 1) + (yy - H * rng.random()) * rng.uniform(-1, 1) > rng.uniform(0, 60)] = color(rng)
     if rng.random() < .2: im += cv2.GaussianBlur(RUIDO[rng.randrange(500):, rng.randrange(800):][:H, :W] * 255, (0, 0), rng.uniform(2, 9)) * rng.uniform(.3, 2)
     im = np.clip(im, 0, 255); oscuro = rng.random() < (.2 if fam != 'playca' else 0); V = rng.uniform(.45, 1)
-    im = 255 - (255 - im) * rng.uniform(.1, .5) if oscuro else im * V; tinta = np.full(3, rng.uniform(0, 70) if oscuro else rng.uniform(190, 255), np.float32); al = rng.uniform(.4 if fam == 'go' else .65, 1); L = []
+    im = 255 - (255 - im) * rng.uniform(.1, .5) if oscuro else im * V; tinta = np.full(3, rng.uniform(0, 70) if oscuro else rng.uniform(190, 255), np.float32); al = rng.uniform(.5 if fam == 'go' else .65, 1); L = []
     def pon(m, cj, x, y, **k): pinta(im, m, x, y, tinta, al, **k); L.append(([(c, x + a, x + b) for c, a, b in cj], y))
     if fam in ('clasica', 'goc'):
         t = haz(texto(rng, fam)); y = rng.uniform(38, 80); cap = rng.uniform(12.5, 16); b = y + rng.uniform(13, 24)
