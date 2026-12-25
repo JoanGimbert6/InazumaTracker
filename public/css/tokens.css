@@ -11,7 +11,7 @@
      Sobre el rojo y el amarillo el texto va en negro: el blanco sobre #ff4a4a no llega a 4,5 */
   --color-paper: #f6f6f4; --color-paper-2: #ebebe8; --color-surface: #fff;
   --color-ink: #1a1413; --color-ink-2: oklch(44% 0.014 30); --color-rule: oklch(90.5% 0.006 30); --color-control: oklch(60% 0.012 30);
-  --color-accent: #ff4a4a; --color-accent-2: #ff3737; --color-accent-txt: #b42a2a;
+  --color-accent: #ff4a4a; --color-accent-2: #ff3737; --color-accent-txt: #b42a2a; --color-progreso: #fa3535;
   --color-rayo: #fcd836; --color-rayo-2: #f3c80f;
   --color-sile: var(--color-rayo); --color-sile-deep: var(--color-rayo-2); --color-bar: oklch(80% 0.012 30);
   --color-focus: #1a1413; --color-error: #b42a2a;

@@ -44,7 +44,7 @@ const textoCifra = (c) => (c ? [...c.childNodes].filter((n) => !n.classList?.con
 function celebra(d) {
   const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
   const caja = e('dialog', 'celebra'); caja.setAttribute('aria-label', `${d.n}, expansión completa`); const mesa = e('div', 'escena'); mesa.dataset.forma = 'abanico'; mesa.setAttribute('aria-hidden', 'true');
-  for (const [src, w, h] of d.k) { const s = e('span', 'scan'), i = new Image(w, h); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = src; s.append(i); mesa.append(s); }
+  for (const [src, w, h] of d.k) { const s = e('span', w > h ? 'scan is-wide' : 'scan'), i = new Image(w, h); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = src; s.append(i); mesa.append(s); }
   const sello = e('p', 'sello'); sello.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Completa'; const act = e('p', 'vit-btns'), sigue = e('button', 'btn btn-bolt', 'Seguir'); sigue.type = 'button'; sigue.onclick = () => caja.close(); const ver = e('a', 'btn btn-quiet', 'Ver la expansión'); ver.href = `/set/${d.c}`; act.append(sigue); if (location.pathname !== `/set/${d.c}`) act.append(ver);
   caja.append(mesa, sello, (() => { const h = e('h2'); h.append(e('span', 'cod', d.c), ` ${d.n}`); return h; })(), e('p', '', `Tienes sus ${d.m} cartas.`), act); caja.addEventListener('close', () => caja.remove()); caja.addEventListener('click', (x) => { if (x.target === caja) caja.close(); }); document.body.append(caja); caja.showModal(); navigator.vibrate?.([30, 60, 30]);
   if (quieto.matches) return; const cartas = $$('.scan', mesa);
@@ -103,7 +103,7 @@ function save(id, next) {
     const r = await post('/api/coleccion', data).catch(() => null);
     if (r?.ok) return;
     if (prev) mine[id] = prev; else delete mine[id];
-    paint(); progreso(); say(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.');
+    paint(); progreso(); ajusta(); say(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.');
   });
 }
 export const setQty = (id, n) => save(id, { ...mine[id], q: Math.max(0, Math.min(999, n)) });
@@ -168,7 +168,7 @@ document.addEventListener('click', (e) => {
 function peek(cell) {
   const p = $('[data-peek]', cell.closest('[data-board]')); const d = cell.dataset; if (p.dataset.now === d.card) return;
   p.dataset.now = d.card; const href = `/carta/${d.card}`;
-  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = d.img;
+  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; if (d.ss.includes(',')) { img.sizes = matchMedia('(max-width: 640px)').matches ? '48px' : '210px'; img.srcset = d.ss; } img.src = d.img;
   const s = $('.scan', p); s.classList.remove('is-broken'); s.classList.toggle('is-wide', !!d.ancha); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
   const a = $('.peek-name a', p); a.href = href; a.textContent = d.name;
   $('.peek-meta', p).textContent = [cell.textContent.trim(), d.rar].filter(Boolean).join(', ');
@@ -245,16 +245,28 @@ async function load(url, push) {
   ctl?.abort(); ctl = new AbortController(); results.setAttribute('aria-busy', 'true');
   const u = new URL(url, location.href); if (push) history.pushState(null, '', u);
   try {
-    results.innerHTML = await trae(u, ctl.signal); paint(results); progreso(); fotos(results); results.setAttribute('aria-busy', 'false'); tramos();
-    cuentaFiltros(u.searchParams); if (toast.hidden) { $('.live').textContent = $('.count', results)?.textContent ?? 'Ninguna carta coincide'; }
+    results.innerHTML = await trae(u, ctl.signal); paint(results); progreso(); fotos(results); encola(results); results.setAttribute('aria-busy', 'false'); tramos();
+    cuentaFiltros(u.searchParams); if (toast.hidden) { $('.live').textContent = [$('.cerca', results)?.textContent, $('.count', results)?.textContent ?? 'Ninguna carta coincide'].filter(Boolean).join(' '); }
+    return true;
   } catch (e) {
     if (e.name === 'AbortError') return;
     results.setAttribute('aria-busy', 'false'); say('No se han podido cargar las cartas. Comprueba la conexión.');
   }
 }
 /* Las páginas se añaden al llegar abajo. Cada cinco se espera a que lo pidan, para que se pueda llegar al pie */
-let seguidas = 0; const abajo = new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) anade(); }, { rootMargin: '1100px' });
-function tramos() { seguidas = 0; prepaMas(); }
+let seguidas = 0, primera = 1; const abajo = new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) anade(); }, { rootMargin: '1100px' });
+function tramos() { seguidas = 0; primera = Number($('.pager', results)?.dataset.pag ?? 1); prepaMas(); }
+/* Con «las que tengo», «las que me faltan» o «repes», una carta puede dejar de cumplir el filtro al tocarla: se esconde ella sola, sin volver a pedir la lista ni perder el sitio */
+const filtroMio = () => (results && new URLSearchParams(location.search).get('tengo')) || '';
+const encaja = (li) => { const n = qty(li.dataset.card), f = filtroMio(); return f === 'nole' ? !n : f === 'sile' ? n > 0 : f === 'repe' ? n > 1 : true; };
+function ajusta() {
+  if (!filtroMio()) return; const todas = $$('.tile', results); let foco = -1;
+  todas.forEach((li, i) => { const fuera = !encaja(li); if (fuera && !li.hidden && li.contains(document.activeElement)) foco = i; li.hidden = fuera; });
+  for (const g of $$('[data-grupo]', results)) g.hidden = !$('.tile:not([hidden])', g);
+  const quedan = todas.filter((x) => !x.hidden); if (!quedan.length) { if (todas.length) load(location.href); return; }
+  if (foco >= 0) $('h3 a', todas.slice(foco).find((x) => !x.hidden) ?? quedan.at(-1)).focus({ preventScroll: true });
+  const c = $('.count', results), n = Number(c.dataset.n) - (todas.length - quedan.length); c.textContent = `${n.toLocaleString('es-ES', { useGrouping: 'always' })} ${n === 1 ? 'carta' : 'cartas'}`;
+}
 function prepaMas() {
   abajo.disconnect(); const nav = $('.pager', results); if (!nav) return; const sig = $('[rel="next"]', nav); nav.classList.add('is-tramos'); if (!sig) { nav.hidden = true; return; }
   sig.className = 'btn btn-quiet'; sig.textContent = 'Ver más cartas'; if (seguidas < 5) abajo.observe(sig);
@@ -262,20 +274,24 @@ function prepaMas() {
 async function anade(aMano) {
   const nav = $('.pager', results), sig = nav && $('[rel="next"]', nav); if (!sig || nav.dataset.va) return; nav.dataset.va = 1; const mio = ctl; abajo.disconnect(); seguidas = aMano ? 1 : seguidas + 1;
   try {
-    const t = document.createElement('template'); t.innerHTML = await trae(new URL(sig.href)); if (!nav.isConnected || mio !== ctl) return; const nuevas = $$('.tile', t.content);
+    const t = document.createElement('template'), u = new URL(sig.href), mias = filtroMio();
+    if (mias) { await queue; u.searchParams.set('p', primera + Math.floor($$('.tile', results).filter(encaja).length / nav.dataset.por)); } // las que ya no cumplen no cuentan para saber por dónde seguir
+    t.innerHTML = await trae(u); if (!nav.isConnected || mio !== ctl) return;
+    if (mias) { const ya = new Set($$('.tile', results).map((x) => x.dataset.card)); for (const x of $$('.tile', t.content)) if (ya.has(x.dataset.card)) x.remove(); for (const g of $$('[data-grupo]', t.content)) if (!$('.tile', g)) g.remove(); }
+    const nuevas = $$('.tile', t.content), n = $('.count', t.content)?.dataset.n;
     for (const g of $$('[data-grupo]', t.content)) { const u = $$('[data-grupo]', results).at(-1); if (u?.dataset.grupo === g.dataset.grupo) { $('.tiles', u).append(...$('.tiles', g).children); g.remove(); } else nav.before(g); }
     const sueltas = $(':scope > .tiles', t.content) ?? [...t.content.children].find((x) => x.matches('.tiles')); if (sueltas) $$('.tiles', results).at(-1).append(...sueltas.children);
-    const otro = $('.pager', t.content); if (otro) nav.replaceWith(otro); else nav.remove(); for (const x of nuevas) paint(x); progreso(); fotos(results); if (aMano) $('h3 a', nuevas[0])?.focus({ preventScroll: true }); prepaMas();
+    const otro = $('.pager', t.content); if (otro) nav.replaceWith(otro); else nav.remove(); for (const x of nuevas) paint(x); progreso(); fotos(results); encola(results); if (mias && n) { $('.count', results).dataset.n = Number(n) + $$('.tile', results).filter((x) => !encaja(x)).length; ajusta(); } if (aMano) $('h3 a', nuevas[0])?.focus({ preventScroll: true }); prepaMas();
   } catch { delete nav.dataset.va; say('No se han podido cargar más cartas. Comprueba la conexión.'); }
 }
 const cuentaFiltros = (q) => { $('[data-limpia]').hidden = !['serie', 'set', 'rareza', 'tipo', 'atributo', 'tengo', 'precio'].some((k) => q.get(k)); };
 if (filters) {
-  const go = () => { const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); load(`/cartas${q.size ? `?${q}` : ''}`, true); };
+  const go = () => { const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); return load(`/cartas${q.size ? `?${q}` : ''}`, true); };
   let t; filters.addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(go, e.target.type === 'search' ? 220 : 0); });
   filters.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(t); go(); });
   results.addEventListener('click', (e) => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey) return; const a = e.target.closest('.pager a'); if (a) { e.preventDefault(); anade(true); return; }
-    const x = e.target.closest('[data-quita]'); if (x) { e.preventDefault(); filters.elements[x.dataset.quita].value = ''; go(); $('.count', results)?.focus(); }
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; const a = e.target.closest('.pager [rel="next"]'); if (a) { e.preventDefault(); anade(true); return; }
+    const x = e.target.closest('[data-quita]'); if (x) { e.preventDefault(); filters.elements[x.dataset.quita].value = ''; go().then((si) => { if (si) $('.count, .empty h2', results)?.focus(); }); }
   });
   tramos();
   addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.type === 'radio') el.checked = el.value === (q.get('orden') === 'caras' ? '' : q.get('orden') ?? ''); else if (el.name) el.value = q.get(el.name) ?? ''; load(location.href); });
@@ -320,7 +336,7 @@ async function drawValor() {
 async function drawCartas() { const caja = $('[data-mias]', box); if (!caja) return; try { const t = await pide({ solo: 'cartas' }); caja.innerHTML = t; ponVista(); listo(caja); } catch { say('No se han podido cargar las cartas. Comprueba la conexión.'); } }
 let tf;
 function refreshTotals() {
-  if (filters && new URLSearchParams(location.search).get('tengo')) { clearTimeout(tf); tf = setTimeout(() => queue.then(() => load(location.href)), 1600); }
+  if (filtroMio()) { clearTimeout(tf); tf = setTimeout(ajusta, 1600); } // un momento, por si se añade otra copia o se deshace
   if (box) { clearTimeout(tt); tt = setTimeout(() => queue.then(drawValor), 500); for (const li of $$('.mia[data-qty="0"]', box)) seVa(li); }
 }
 /** La carta que se quita sale de la lista; deshacer la devuelve porque se vuelve a pedir. */
@@ -378,12 +394,12 @@ prepara(document);
 /* ---------- expansiones: una serie cada vez, con buscador ---------- */
 const exps = $('[data-expansiones]');
 if (exps) {
-  const busca = $('[data-exp-busca]', exps), q = $('input', busca), nada = $('[data-exp-nada]', exps), emp = $('[data-empezadas]', exps), fam = $$('[data-fam]', exps); let cual = fam.some((x) => `#${x.id}` === location.hash) ? location.hash.slice(1) : 'ie', solo = false; busca.hidden = false;
+  const busca = $('[data-exp-busca]', exps), q = $('input', busca), nada = $('[data-exp-nada]', exps), emp = $('[data-empezadas]', exps), fam = $$('[data-fam]', exps); let cual = fam.some((x) => `#${x.id}` === location.hash) ? location.hash.slice(1) : 'ie', solo = false;
   const pliega = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFKC').toLowerCase(); const empezada = (li) => Number($('[data-have]', li).textContent) > 0;
   const pinta = () => {
     const w = pliega(q.value).split(/\s+/).filter(Boolean); const todas = w.length > 0 || solo; let hay = 0;
     for (const f of fam) { let n = 0; for (const li of $$('.exp', f)) { const si = w.every((x) => li.dataset.busca.includes(x)) && (!solo || empezada(li)); li.hidden = !si; if (si) n++; } for (const u of $$('.exps', f)) u.hidden = ![...u.children].some((x) => !x.hidden); const t = $('.familia-t', f); if (t) t.hidden = todas || t.nextElementSibling.hidden; f.hidden = !n || (!todas && f.id !== cual); if (!f.hidden) hay += n; }
-    exps.classList.toggle('is-una', !todas); nada.hidden = hay > 0; for (const a of $$('[data-familia]', exps)) a.setAttribute('aria-current', !todas && a.dataset.familia === cual); emp.setAttribute('aria-pressed', solo);
+    exps.classList.add('is-lista'); exps.classList.toggle('is-todas', todas); nada.hidden = hay > 0; for (const a of $$('[data-familia]', exps)) a.setAttribute('aria-current', !todas && a.dataset.familia === cual); emp.setAttribute('aria-pressed', solo);
   };
   exps.repinta = () => { const n = $$('.exp', exps).filter(empezada).length; emp.hidden = !n; $('span', emp).textContent = n; if (!n) solo = false; pinta(); };
   exps.addEventListener('click', (e) => { const a = e.target.closest('[data-familia]'); if (a) { e.preventDefault(); cual = a.dataset.familia; solo = false; q.value = ''; history.replaceState(null, '', `#${cual}`); pinta(); const nav = $('.familias', exps); if (nav.getBoundingClientRect().top <= 0) scrollTo(0, exps.offsetTop + nav.offsetTop - exps.offsetTop); } if (e.target.closest('[data-empezadas]')) { solo = !solo; pinta(); } });
@@ -422,7 +438,7 @@ const vit = $('[data-vitrina]'); const c3d = $('.c3d') ? import('./carta3d.js') 
 /** Baja y descodifica la imagen de una carta sin enseñarla. Se guarda, para que la siguiente esté lista antes de que haga falta. */
 const traidas = new Map();
 function traeCarta(d) {
-  if (!traidas.has(d.id)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.draggable = false; i.sizes = $('.c3d-frente img:not(.previa)', vit).sizes; if (d.ss) i.srcset = d.ss; i.src = d.s; traidas.set(d.id, i.decode().then(() => i, () => { traidas.delete(d.id); return null; })); }
+  if (!traidas.has(d.id)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.draggable = false; i.sizes = d.z; if (d.ss) i.srcset = d.ss; i.src = d.s; traidas.set(d.id, i.decode().then(() => i, () => { traidas.delete(d.id); return null; })); }
   return traidas.get(d.id);
 }
 const marcaVit = (b) => { for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b); };
