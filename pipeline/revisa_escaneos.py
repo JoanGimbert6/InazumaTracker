@@ -2,7 +2,7 @@
 
     python -X utf8 pipeline/revisa_escaneos.py --origen data/privado/escaneos --salida DIR [--solo SET ...] [--sin-leer]
 
-Deja en DIR una hoja por cada 24 cartas (la imagen, su codigo ampliado y lo que dice el catalogo) y lecturas.json,
+Deja en DIR una hoja por cada 24 cartas (la imagen, su codigo ampliado y lo que dice el catalogo) y lecturas-SET.json,
 con lo que ha leido el lector del escaner (public/js/lector.js). Marco verde: el codigo leido es el de esa carta.
 Rojo: se lee con seguridad el de otra. Gris: no se ha podido leer, hay que mirarla. Necesita Pillow, numpy y Node.
 """
@@ -63,22 +63,20 @@ def main():
     mapa, _ = P.asigna(origen, cards, {k: v for k, v in manual.items() if k != "fuera"})  # las descartadas tambien se ven
     sets = {s["code"]: s for s in json.loads((P.AQUI / "data/app/sets.json").read_text(encoding="utf8"))}
     ficha = {c["id"]: c for c in cards}
-    lista = [(i, k, a) for i in [c["id"] for c in cards if c["id"] in mapa] for k, a in enumerate(mapa[i]) if (not args.solo or ficha[i]["set"] in args.solo) and (origen / a).exists()]
+    lista = [(i, k, a) for i in [c["id"] for c in cards if c["id"] in mapa] for k, a in enumerate(mapa[i]) if a and (not args.solo or ficha[i]["set"] in args.solo) and (origen / a).exists()]
     F = lambda n, f="YuGothM.ttc": ImageFont.truetype("C:/Windows/Fonts/" + f, n)
     f1, f2 = F(17, "YuGothB.ttc"), F(14)
-    abre = lambda a: ImageOps.exif_transpose(Image.open(origen / a)).convert("RGB")
-    leido = {}
-    previo = salida / "lecturas.json"
-    if previo.exists():
-        leido = json.loads(previo.read_text(encoding="utf8"))
+    abre = lambda i, k, a: P.abre(origen, a, manual["arregla"].get(a, {}), ficha[i], k)
     por_set = {}
     for t in lista:
         por_set.setdefault(ficha[t[0]]["set"], []).append(t)
     for s, l in por_set.items():
+        previo = salida / f"lecturas-{s}.json"
+        leido = json.loads(previo.read_text(encoding="utf8")) if previo.exists() else {}
         go = s.startswith("IG")
-        ims = {(i, k): abre(a) for i, k, a in l}
+        ims = {(i, k): abre(i, k, a) for i, k, a in l}
         if not args.sin_leer:
-            leido.update(lee([(f"{i}|{k}", im, "clasicaH" if im.width > im.height and not go else "go" if go else "clasica") for (i, k), im in ims.items()]))
+            leido.update(lee([(f"{i}|{k}", im, "clasicaH" if im.width > im.height and not go else "go" if go else "clasica") for (i, k), im in ims.items() if P.deshaz_ampliacion(im).width >= 300]))  # con 200 px no se lee el codigo
         for n in range(0, len(l), 24):
             CW, CH = 300, 560
             hoja = Image.new("RGB", (CW * 8, CH * 3), "white")
@@ -97,7 +95,7 @@ def main():
                 hoja.paste(z, (x + 10, y + 398))
                 d.text((x + 10, y + 472), f"{i}{' cara ' + 'AB'[k] if k or len(mapa[i]) > 1 else ''}  {c['rar']}", fill="black", font=f1)
                 d.text((x + 10, y + 496), c["jp"][:19] or "-", fill="black", font=f1)
-                d.text((x + 10, y + 522), f"{c['name'][:20]} | {im.width}px {r.get('texto', '')}"[:38], fill="#333", font=f2)
+                d.text((x + 10, y + 522), f"{c['name'][:20]} | {P.deshaz_ampliacion(im).width}px {r.get('texto', '')}"[:38], fill="#333", font=f2)
             hoja.save(salida / f"{s}-{n // 24 + 1:02}.jpg", quality=86)
         previo.write_text(json.dumps(leido, ensure_ascii=False, indent=0), encoding="utf8")
         v = [leido.get(f"{i}|{k}", {}) for i, k, _ in l]

@@ -96,7 +96,7 @@ test('las estimaciones no parecen ventas: llevan ~ y su etiqueta', async () => {
 });
 test('la portada y la ficha llevan la carta en 3D y ya no hay retratos', async () => {
   for (const u of ['/', '/carta/1-1-001', '/sets', '/set/1-1']) { const t = await (await get(u)).text(); assert.doesNotMatch(t, /sprite|transparent/); if (!u.startsWith('/set')) assert.match(t, /class="c3d /); }
-  assert.match(await (await get('/carta/2-4-01')).text(), /data-dorso="https:/); // con dos caras escaneadas, detras va la segunda
+  assert.match(await (await get('/carta/2-4-01')).text(), /data-dorso="(?:https:|\/img\/carta\/2-4-01-1-)/); // con dos caras escaneadas, detras va la segunda
   for (const s of ['ie', 'go', 'ep']) assert.equal((await get(`/img/dorso-${s}.svg`)).status, 200);
 });
 test('fechas imposibles en /api/precio dan 422 y day() protege fechas malas guardadas', async () => {
