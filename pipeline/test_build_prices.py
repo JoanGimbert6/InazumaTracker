@@ -441,6 +441,32 @@ class TestBuildPrices(unittest.TestCase):
             self.assertEqual(out["IG-06-002"]["v"], partes["IG-06-002"])
 
 
+class SinRecogida(unittest.TestCase):
+    def test_huella_igual_que_la_de_la_app(self):
+        for nl in ("\n", "\r\n"):
+            with tempfile.TemporaryDirectory() as t:
+                d = pathlib.Path(t)
+                (d / "lecturas").mkdir()
+                (d / "vistos_eu.txt").write_bytes(f"eBay|1|2,50{nl}円堂{nl}".encode("utf8"))
+                (d / "lecturas" / "b.json").write_bytes(f'{{"b":1}}{nl}'.encode("utf8"))
+                (d / "lecturas" / "a.json").write_bytes(f'{{"a":"ñ"}}{nl}'.encode("utf8"))
+                self.assertEqual(bp.huella_lecturas(d), "c7305256f084c5cb5b0f586e3357b6f3919d18a6")
+
+    def test_los_anuncios_no_caducan_por_el_calendario(self):
+        def pasada(hoy, vistos):
+            raw = [{"title": f"イナズマイレブン IG-01-00{i} 円堂 守", "price": 1000 * i, "cur": "JPY", "sold": False, "seen": s, "url": f"https://jp.mercari.com/item/m{i}"} for i, s in enumerate(vistos, 1)]
+            with tempfile.TemporaryDirectory() as t:
+                d = make_fixture(pathlib.Path(t), [card("IG-01-001", "IG-01", "001"), card("IG-01-002", "IG-01", "002")], [set_obj("IG-01")], raw_mercari=raw)
+                out, stats, *_ = bp.build_prices(data_dir=d, offline=True, today=dt.date.fromisoformat(hoy))
+                return out, stats, json.loads((d / "historial" / f"{hoy}.json").read_text(encoding="utf8"))
+        a, b = pasada("2026-12-25", ["2026-12-24"] * 2), pasada("2027-06-01", ["2026-12-24"] * 2)
+        self.assertEqual(b[1]["listings"], 2)
+        self.assertEqual(a[2], b[2], "sin recogida, el mes repite los valores")
+        self.assertEqual(b[1]["read"], "2026-12-24")
+        self.assertTrue(b[2] and all(x[2] == "2026-12-24" for x in b[2].values()))
+        self.assertEqual(pasada("2027-06-01", ["2026-12-24", "2027-05-30"])[1]["listings"], 1, "si se vuelve a recoger, lo que ya no sale caduca")
+
+
 class CartaDanada(unittest.TestCase):
     def test_sin_aranazos_no_es_danada(self):
         from build_prices import esta_danada

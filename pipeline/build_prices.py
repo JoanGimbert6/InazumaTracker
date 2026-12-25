@@ -16,7 +16,7 @@
 6. No modifica `data/app/cards.json`. Guarda cambios de divisa por fecha en `data/fx_rates.json` y admite `--offline`.
 Solo usa la libreria estandar.
 """
-import argparse, collections, datetime as dt, json, os, pathlib, re, sqlite3, statistics as st, unicodedata, urllib.request
+import argparse, collections, datetime as dt, hashlib, json, os, pathlib, re, sqlite3, statistics as st, unicodedata, urllib.request
 
 ROOT = pathlib.Path(__file__).parent.parent
 DEFAULT_DATA = ROOT / "data"
@@ -160,6 +160,17 @@ def load_fx(data_dir: pathlib.Path, offline: bool = False, fx_date: str | None =
         old = json.loads(stats_path.read_text(encoding="utf8"))
         return {"JPY": old.get("jpy", DEFAULT_FX["JPY"]), "USD": old.get("usd", DEFAULT_FX["USD"]), "GBP": old.get("gbp", DEFAULT_FX["GBP"])}, old.get("fx_date", "2026-12-24")
     return dict(DEFAULT_FX), fx_date or "2026-12-24"
+
+
+def huella_lecturas(data_dir: pathlib.Path) -> str:
+    """Huella de las lecturas hechas a mano y del buzon. lib/actualiza.js hace la misma cuenta para saber si hay algo nuevo."""
+    d = pathlib.Path(data_dir)
+    files = [d / "vistos_eu.txt", *sorted((d / "lecturas").glob("*.json"), key=lambda f: f.name)]
+    h = hashlib.sha1()
+    for f in files:
+        if f.exists():
+            h.update(f.name.encode("utf8") + b"\0" + f.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return h.hexdigest()
 
 
 def to_eur(amount: float, cur: str, rates: dict) -> float:
@@ -393,6 +404,7 @@ def build_prices(
     D = pathlib.Path(data_dir)
     OUT = pathlib.Path(out_dir) if out_dir else (D / "app")
     TODAY = today or dt.date.today()
+    LECTURAS = huella_lecturas(D)  # antes de leerlas: si cambian a mitad, la siguiente pasada las vera como nuevas
 
     cards = json.loads((D / "app" / "cards.json").read_text(encoding="utf8"))
     sets = {s["code"]: s for s in json.loads((D / "app" / "sets.json").read_text(encoding="utf8"))}
@@ -408,11 +420,11 @@ def build_prices(
     raw = {}
     raw_path = D / "raw_mercari.jsonl"
     if raw_path.exists():
-        for line in raw_path.read_text(encoding="utf8").splitlines():
-            if not line.strip():
-                continue
-            r = json.loads(line)
-            if r.get("sold") or (TODAY - dt.date.fromisoformat(r["seen"])).days <= 45:
+        lines = [json.loads(x) for x in raw_path.read_text(encoding="utf8").splitlines() if x.strip()]
+        # Un anuncio caduca si la ultima recogida, y no el calendario, ya no lo vio en 45 dias: sin recogida no se pierde nada
+        last = max((dt.date.fromisoformat(r["seen"]) for r in lines), default=TODAY)
+        for r in lines:
+            if r.get("sold") or (last - dt.date.fromisoformat(r["seen"])).days <= 45:
                 raw[r["url"]] = r
     raw = list(raw.values())
     RATE, mercari_dev = recover_mercari_rate(raw, JPY)
@@ -895,6 +907,8 @@ def build_prices(
     com = [p for p, r in P if r == "C"]
     stats = {
         "updated": TODAY.isoformat(),
+        "read": max((o["seen"] for v in obs.values() for o in v if is_usable(o) and o.get("seen")), default=None),
+        "lecturas": LECTURAS,
         "jpy": JPY,
         "usd": USD,
         "gbp": GBP,
@@ -924,8 +938,10 @@ def build_prices(
         atomic_write(OUT / "stats.json", json.dumps(stats, ensure_ascii=False, indent=1) + "\n")
         # Punto 7: NO se escribe cards.json
         h = D / "historial" if out_dir is None else (OUT / "historial")
-        # [valor, tipo]: con el tipo se distingue una subida de un cambio de anuncio a venta. Las orientativas no se guardan.
-        atomic_write(h / f"{TODAY}.json", dump({i: [p["v"], "o" if p.get("tope_oferta") else p["k"]] for i, p in out.items() if p.get("k") and p["k"] != "r"}))
+        # [valor, tipo, ultima lectura]: el tipo distingue una subida de un cambio de anuncio a venta, y la fecha,
+        # un precio leido de nuevo de otro que solo se repite. Las orientativas no se guardan.
+        read = lambda p: max((o["seen"] for o in p.get("obs", []) if is_usable(o) and o.get("seen")), default=None)
+        atomic_write(h / f"{TODAY}.json", dump({i: [p["v"], "o" if p.get("tope_oferta") else p["k"], read(p)] for i, p in out.items() if p.get("k") and p["k"] != "r"}))
 
     return out, stats, refs, (RATE, mercari_dev)
 
