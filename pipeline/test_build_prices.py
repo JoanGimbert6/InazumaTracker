@@ -487,5 +487,49 @@ class TopeDeVenta(unittest.TestCase):
         self.assertEqual(tope(20.0, [1.0, 15.0]), 15.0)
 
 
+class ElevenLicenseIsolation(unittest.TestCase):
+    def test_el_orientativos_no_contaminan_tcg_ni_inventan_con_pocos_datos(self):
+        sets = [
+            set_obj("1-1", serie="ie", n=100),
+            set_obj("EL01", serie="el", n=25),
+            set_obj("ELG", serie="el", kind="pack", n=6),
+        ]
+        tcg = [card(f"1-1-{i:03}", "1-1", f"{i:03}", "SR") for i in range(1, 12)]
+        el = [card(f"EL01-{i:02}", "EL01", f"{i:02}", "★4") for i in range(1, 12)]
+        elg = [card(f"ELG-{i:02}", "ELG", f"{i:02}", "") for i in range(1, 7)]
+        lecturas_tcg = {
+            "tcg.json": [
+                {"w": "vinted", "url": f"https://www.vinted.es/items/t{i}", "precio": 5.0, "moneda": "EUR", "por": "carta", "cartas": f"1-1-{i:03}", "tipo": "venta", "vendida": "2026-12-20", "visto": "2026-12-24"}
+                for i in range(1, 10)
+            ]
+        }
+        # Caso 1: pocos datos en EL (3 ventas + pack ELG + 1 tienda inazumacards) -> sin orientativo EL y TCG intacto
+        lecturas_el_poco = {
+            **lecturas_tcg,
+            "el.json": [
+                {"w": "vinted", "url": f"https://www.vinted.es/items/e{i}", "precio": 40.0, "moneda": "EUR", "por": "carta", "cartas": f"EL01-{i:02}", "tipo": "venta", "vendida": "2026-12-20", "visto": "2026-12-24"}
+                for i in range(1, 4)
+            ] + [
+                {"w": "inazumacards.store", "url": "https://inazumacards.store/carta/el04", "precio": 2.0, "moneda": "EUR", "por": "carta", "cartas": "EL01-04", "tipo": "tienda", "visto": "2026-12-25"},
+                {"w": "au PAY Market", "url": "https://wowma.jp/item/725907234", "precio": 1910, "moneda": "JPY", "jpy": 1910, "por": "lote", "n": 6, "cartas": "ELG-01 ELG-02 ELG-03 ELG-04 ELG-05 ELG-06", "tipo": "tienda", "visto": "2026-12-25"},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
+            t1 = make_fixture(pathlib.Path(d1), tcg, [sets[0]], lecturas=lecturas_tcg)
+            t2 = make_fixture(pathlib.Path(d2), tcg + el + elg, sets, lecturas=lecturas_el_poco)
+            out1, *_ = bp.build_prices(data_dir=t1, offline=True, fx_date="2026-12-24", today=dt.date(2026, 12, 25), use_db=False)
+            out2, _, refs2, _ = bp.build_prices(data_dir=t2, offline=True, fx_date="2026-12-24", today=dt.date(2026, 12, 25), use_db=False)
+            for c in tcg:
+                self.assertEqual(out1.get(c["id"]), out2.get(c["id"]), c["id"])
+            # Con solo 3 datos, EL01-10 no recibe orientativo inventado
+            self.assertNotIn("EL01-10", out2)
+            # Tienda sin referencia queda en obs con motivo solo_tienda (sin contaminacion de r previa)
+            self.assertEqual(out2["EL01-04"]["motivo"], "solo_tienda")
+            # Pack ELG reparte por igual
+            self.assertEqual(out2["ELG-01"]["k"], "l")
+            self.assertAlmostEqual(out2["ELG-01"]["v"], 1.84, places=2)
+            self.assertNotIn(("el", "★4"), refs2)
+
+
 if __name__ == "__main__":
     unittest.main()

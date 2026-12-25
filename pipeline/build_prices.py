@@ -41,6 +41,7 @@ TWO_CARD = re.compile(r"(?<!EP-)\b(?:P[2-5]?|A[345]|Y[1-9]|TE|FFI-?[12])\s*-\s*0
 CODES = [
     re.compile(r"\b(EP-P)\s*-?\s*(\d{3})(?!\d)"),
     re.compile(r"\b(IGS|IG|EPD|EPS|EP)\s*-?\s*(\d{2})\s*[- /]?\s*(\d{3})(?!\d)"),
+    re.compile(r"\b(EL(?:0[1-6]|[DGP]))\s*-\s*(\d{2})(?!\d)"),
     re.compile(r"(?<![A-Za-z\d-])([123]-[1-6])\s*[- /]?\s*0*(\d{1,3})\s*/\s*\d{2,3}"),
     re.compile(r"\b(R[12])\s*-?\s*(\d{3})(?!\d)"),
     re.compile(r"\b(FFI-?[12]|TE)\s*-\s*(\d{2})(?!\d)"),
@@ -71,6 +72,7 @@ EU_LANGS = {"espanola", "francesa", "italiana", "inglesa"}
 LADDERS = {
     "ie": ["C", "U", "R", "SR", "LR"],
     "go": ["C", "R", "FR", "SR", "VS", "DR", "11R", "XR", "LR"],
+    "el": ["★1", "★2", "★3", "★4", "★5", "★6"],
 }
 LOT_RATIO_MIN = 0.10
 LOT_RATIO_MAX = 2.50
@@ -752,12 +754,21 @@ def build_prices(
         if not (sold or ask):
             continue
         x = wmedian(sold, TODAY) if sold else min(o["eur"] for o in ask)
-        pool[(sets[c["set"]]["serie"], g)].append(x)
-        pool[("*", g)].append(x)
+        ser = sets[c["set"]]["serie"]
+        pool[(ser, g)].append(x)
+        if ser != "el":
+            pool[("*", g)].append(x)
 
     refs = build_monotonic_refs(pool, JP_COMMON)
 
     def reference(c):
+        ser = sets[c["set"]]["serie"]
+        if ser == "el":
+            if c["var"]:
+                return None
+            g = group(c)
+            ref = refs.get(("el", g)) if g else None
+            return dict(ref) if ref else None
         r = eff_rar[c["id"]]
         if c["set"] == "S1" or (c["set"] == "FF" and r == "C"):
             return dict(EU_COMMON)
@@ -768,7 +779,7 @@ def build_prices(
             return None
         if g == "C":
             return dict(JP_COMMON)
-        ref = refs.get((sets[c["set"]]["serie"], g))
+        ref = refs.get((ser, g))
         if ref is None and g not in ("mazo", "promo"):
             ref = refs.get(("*", g))
         return dict(ref) if ref else None
@@ -782,6 +793,12 @@ def build_prices(
 
     def clase(c):
         r = eff_rar[c["id"]]
+        if sets[c["set"]]["serie"] == "el":
+            if r in {"★5", "★6"}:
+                return "dorada"
+            if r == "★4" or c["set"] in {"ELD", "ELG", "ELP"} or c["var"]:
+                return "plateada"
+            return "comun"
         if r in {"SR", "LR", "DR", "XR", "FR", "VS", "11R"}:
             return "dorada"
         if r in {"R", "P", "A"} or c["var"]:
@@ -844,6 +861,8 @@ def build_prices(
         v_ok = [o for o in v_all if is_usable(o)]
         sold = [o for o in v_ok if o["k"] == "venta"]
         ask = [o for o in v_ok if o["k"] == "oferta"]
+        if sets[c["set"]]["serie"] == "el":
+            r = reference(c)
         near = [o for o in ask if o["src"] != "eBay" and (o["src"] not in TIENDAS or (r and o["eur"] <= TIENDA_RATIO * r["v"]))]
         lot = [o for o in v_ok if o["k"] == "lote"]
         r = reference(c)

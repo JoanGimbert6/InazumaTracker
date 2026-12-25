@@ -77,4 +77,13 @@
 {"code":"EPS-01","serie":"ep","name":"Playca: Inazuma Japón, Bond","kind":"pack","prod":"EPS-01","jp":"イナズマジャパン超次元集結セット　絆Ｖｅｒ．","date":"2018-12-27","n":12,"eu":false},
 {"code":"EPS-02","serie":"ep","name":"Playca: Inazuma Japón, Zenith","kind":"pack","prod":"EPS-02","jp":"イナズマジャパン超次元集結セット　極Ｖｅｒ．","date":"2018-12-27","n":12,"eu":false},
 {"code":"EPS-03","serie":"ep","name":"Playca: 10 VS 10","kind":"pack","prod":"EPS-03","jp":"１０ＶＳ１０バトルパック","date":"2019-02-14","n":20,"eu":false},
-{"code":"EP-P","serie":"ep","name":"Playca, promos","kind":"promo","prod":"EP-P","jp":"","date":null,"n":20,"eu":false}]
+{"code":"EP-P","serie":"ep","name":"Playca, promos","kind":"promo","prod":"EP-P","jp":"","date":null,"n":20,"eu":false},
+{"code":"EL01","serie":"el","name":"Eleven License Vol. 1","kind":"sobre","prod":"EL01","jp":"イレブンライセンス Vol.1","date":"2018-05-26","n":25,"eu":false},
+{"code":"EL02","serie":"el","name":"Eleven License Vol. 2","kind":"sobre","prod":"EL02","jp":"イレブンライセンス Vol.2","date":"2018-07-14","n":25,"eu":false},
+{"code":"EL03","serie":"el","name":"Eleven License Vol. 3","kind":"sobre","prod":"EL03","jp":"イレブンライセンス Vol.3","date":"2018-09-15","n":23,"eu":false},
+{"code":"EL04","serie":"el","name":"Eleven License Vol. 4","kind":"sobre","prod":"EL04","jp":"イレブンライセンス Vol.4","date":"2018-11-17","n":18,"eu":false},
+{"code":"EL05","serie":"el","name":"Eleven License Vol. 5","kind":"sobre","prod":"EL05","jp":"イレブンライセンス Vol.5","date":"2019-02-23","n":21,"eu":false},
+{"code":"EL06","serie":"el","name":"Eleven License Vol. 6","kind":"sobre","prod":"EL06","jp":"イレブンライセンス Vol.6","date":"2019-05-25","n":21,"eu":false},
+{"code":"ELD","serie":"el","name":"Eleven License: Geki Dash Selection","kind":"sobre","prod":"ELD","jp":"イレブンライセンス 激ダッシュセレクション","date":"2018-10-27","n":12,"eu":false},
+{"code":"ELG","serie":"el","name":"Eleven License: Choujigen Geki 6 Set","kind":"pack","prod":"ELG","jp":"イレブンライセンス 超次元激6セット","date":"2019-04-27","n":6,"eu":false},
+{"code":"ELP","serie":"el","name":"Eleven License, promos","kind":"promo","prod":"ELP","jp":"イレブンライセンス プロモ","date":null,"n":14,"eu":false,"incompleta":true}]

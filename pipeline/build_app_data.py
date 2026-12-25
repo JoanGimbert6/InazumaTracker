@@ -122,6 +122,11 @@ for x in raw:
         m = IMG.search(u); imgs.append([m.group(1), int(m.group(2)), w, h])
     cards.append({"id": x["id"], "set": x["set"], "num": x["num"], "name": name, "romaji": en if en != name else "", "jp": jp, "eu": eu if eu not in (name, en) else "",
                   "type": x["type"], "pos": x["pos"], "attr": "".join(dict.fromkeys(x["attr"])), "team": x["team"], "rar": RAR.get(x["rar"], x["rar"]), "var": x["var"], "img": imgs})
+import build_eleven_license as el_mod
+if el_mod.WIKI_PATH.exists():
+    el_sets, el_cards, _ = el_mod.build_el_data(cards)
+    sets.extend(el_sets)
+    cards.extend(el_cards)
 (D / "app").mkdir(exist_ok=True)
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
 (D / "app" / "cards.json").write_text("[" + ",\n".join(map(dump, cards)) + "]", encoding="utf8")
