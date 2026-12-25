@@ -24,11 +24,14 @@ const MIME = Object.assign(Object.create(null), {
 });
 const COMPRESSIBLE = /css|javascript|svg|json|manifest|text|html/;
 const files = new Map();
+/** El CSS de todas las páginas va en una sola respuesta: el móvil abre seis conexiones a la vez y las hojas pequeñas dejaban a las cartas en la cola. */
+const JUNTAS = { '/css/app.css': ['tokens.css', 'app.css', 'pwa.css'] };
 function loadStatic(entry) {
   if (!entry.raw || !isProd()) {
-    const st = fs.statSync(entry.path);
+    const partes = entry.partes ?? [entry.path], sts = partes.map((p) => fs.statSync(p));
+    const st = { mtimeMs: Math.max(...sts.map((x) => x.mtimeMs)), size: sts.reduce((a, x) => a + x.size, 0) };
     if (!entry.raw || st.mtimeMs !== entry.mtimeMs || st.size !== entry.size) {
-      entry.raw = fs.readFileSync(entry.path);
+      entry.raw = partes.length > 1 ? Buffer.from(partes.map((p) => fs.readFileSync(p, 'utf8')).join('\n')) : fs.readFileSync(entry.path);
       entry.gz = COMPRESSIBLE.test(entry.type) ? gzipSync(entry.raw, { level: 6 }) : null;
       entry.hash = createHash('sha1').update(entry.raw).digest('hex').slice(0, 8);
       entry.mtimeMs = st.mtimeMs;
@@ -43,7 +46,7 @@ function loadStatic(entry) {
     if (e.isDirectory()) walk(p);
     else {
       const url = '/' + path.relative(PUB, p).replaceAll('\\', '/');
-      const entry = { path: p, type: MIME[path.extname(p)] ?? 'application/octet-stream', raw: null, gz: null, hash: '', mtimeMs: 0, size: 0 };
+      const entry = { path: p, type: MIME[path.extname(p)] ?? 'application/octet-stream', raw: null, gz: null, hash: '', mtimeMs: 0, size: 0, partes: JUNTAS[url]?.map((f) => path.join(d, f)) };
       loadStatic(entry);
       files.set(url, entry);
     }

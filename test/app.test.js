@@ -507,7 +507,7 @@ test('PWA: manifest, iconos PNG 192/512/maskable, sw.js versionado y offline.htm
   const homeHtml = await (await get('/')).text();
   assert.match(homeHtml, /rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(homeHtml, /<script src="\/js\/app\.js" type="module"><\/script>/);
-  assert.match(homeHtml, /<script src="\/js\/pwa\.js" type="module"><\/script>/);
+  assert.match(homeHtml, /<script src="\/js\/pwa\.js" type="module" fetchpriority="low"><\/script>/);
   assert.doesNotMatch(homeHtml, /\/js\/app\.js\?v=/);
   assert.match(homeHtml, /\/css\/app\.css\?v=[0-9a-f]{8}/);
   assert.doesNotMatch(homeHtml, /<script(?![^>]*\bsrc=)/i);
