@@ -67,7 +67,8 @@ SITE = {
     "todocolección": ("Todocolección", ""),
 }
 
-EU_SETS = {"FF", "S1"}
+FR_SETS = {"UTC", "FI", "GC"}  # solo salieron en frances
+EU_SETS = {"FF", "S1"} | FR_SETS
 EU_LANGS = {"espanola", "francesa", "italiana", "inglesa"}
 LADDERS = {
     "ie": ["C", "U", "R", "SR", "LR"],
@@ -124,13 +125,13 @@ def normalize_edicion(raw_ed, nota="", titulo=""):
     return ed or None
 
 
-def is_wrong_edition(card_is_eu: bool, edicion: str | None) -> bool:
+def is_wrong_edition(card_is_eu: bool, edicion: str | None, idioma: str | None = None) -> bool:
     if not edicion:
         return False
     if not card_is_eu:
         return edicion in EU_LANGS
     # En cartas europeas (FF/S1), japonesa no corresponde y no se mezclan idiomas distintos con la edicion espanola
-    return edicion != "espanola"
+    return edicion != ("francesa" if idioma == "fr" else "espanola")
 
 
 def load_fx(data_dir: pathlib.Path, offline: bool = False, fx_date: str | None = None, fetcher=None):
@@ -686,7 +687,7 @@ def build_prices(
                 added_any = False
                 for cid in ids:
                     o = dict(base_o)
-                    if is_wrong_edition(sets[byid[cid]["set"]]["eu"], ed):
+                    if is_wrong_edition(sets[byid[cid]["set"]]["eu"], ed, sets[byid[cid]["set"]].get("idioma")):
                         o["otra_edicion"] = True
                     if add_obs(cid, o):
                         added_any = True
@@ -760,6 +761,16 @@ def build_prices(
             pool[("*", g)].append(x)
 
     refs = build_monotonic_refs(pool, JP_COMMON)
+    # Francesas: lo que se pide por las raras y las superraras, sin contar las secretas
+    fr_pool = collections.defaultdict(list)
+    for i, v in obs.items():
+        c = byid[i]
+        if c["set"] in FR_SETS and not c["var"]:
+            ask = [o["eur"] for o in v if is_usable(o) and o["k"] in ("oferta", "venta")]
+            if ask:
+                fr_pool[c["rar"]].append(min(ask))
+    FR_REFS = {g: {"k": "r", "v": round(st.median(x), 2), "lo": round(quant(x, 0.25), 2), "hi": round(quant(x, 0.75), 2), "n": len(x)}
+               for g, x in fr_pool.items() if g in ("R", "SR") and len(x) >= MIN_POOL}
 
     def reference(c):
         ser = sets[c["set"]]["serie"]
@@ -770,8 +781,10 @@ def build_prices(
             ref = refs.get(("el", g)) if g else None
             return dict(ref) if ref else None
         r = eff_rar[c["id"]]
-        if c["set"] == "S1" or (c["set"] == "FF" and r == "C"):
+        if c["set"] == "S1" or (c["set"] in EU_SETS and r == "C"):
             return dict(EU_COMMON)
+        if c["set"] in FR_SETS and not c["var"] and r in FR_REFS:
+            return dict(FR_REFS[r])
         if c["set"] in EU_SETS or c["var"]:
             return None
         g = group(c)
@@ -840,7 +853,7 @@ def build_prices(
             drop["lote con objetos ajenos"] += 1
             continue
         is_eu_lot = all(sets[byid[i]["set"]]["eu"] for i in ids)
-        if any(is_wrong_edition(sets[byid[i]["set"]]["eu"], ed) for i in ids):
+        if any(is_wrong_edition(sets[byid[i]["set"]]["eu"], ed, sets[byid[i]["set"]].get("idioma")) for i in ids):
             drop["lote otra edición"] += 1
             continue
         n = max(l.get("n") or len(ids), len(ids))

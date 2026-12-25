@@ -150,6 +150,8 @@ def main():
     manual = json.loads((AQUI / "data/escaneos_manual.json").read_text(encoding="utf8"))
     ficha = {c["id"]: c for c in cards}
     set_de = {i: c["set"] for i, c in ficha.items()}
+    fotos = json.loads((AQUI / "data/fotos_manual.json").read_text(encoding="utf8"))  # recortes de pipeline/recorta_fotos.py
+    manual.setdefault("cambia", {}).update({i: [f"fotos/{i}-{k}.png" for k in range(len(l))] for i, l in fotos.items() if i != "_"})
     mapa, sobran = asigna(origen, cards, manual)
     antes = json.loads(indice_f.read_text(encoding="utf8")) if indice_f.exists() else {}
     salida.mkdir(parents=True, exist_ok=True)

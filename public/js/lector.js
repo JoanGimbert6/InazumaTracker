@@ -153,7 +153,7 @@ export function borroso({ d, w, h, alto }) {
 // ---- Emparejar lo leído con el catálogo ----
 /** Cómo sale impreso cada código. Las apaisadas y las de dos caras llevan una A detrás del número. */
 export function impreso(set, num, total) {
-  if (/^EL/.test(set)) return [];
+  if (/^(EL|UTC|FI|GC)$/.test(set.replace(/^EL.*/, 'EL'))) return []; // la red no conoce ni la U ni la C, y FI se confundiría con FF
   const n2 = num.padStart(2, '0'), n3 = num.padStart(3, '0'), t = String(total).padStart(3, '0');
   if (/^EP/.test(set)) return set.startsWith('EPS') ? [`${set}-${n3}`, `EP5${set.slice(3)}-${n3}`] : [`${set}-${n3}`]; // en esa letra la S y el 5 son casi iguales, y EP5 no existe
   if (/^IG-[PA]\d/.test(set)) return [`${set.slice(3)}-${n3}`, `${set}-${n3}`];

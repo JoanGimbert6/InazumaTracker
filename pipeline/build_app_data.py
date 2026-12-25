@@ -127,6 +127,11 @@ if el_mod.WIKI_PATH.exists():
     el_sets, el_cards, _ = el_mod.build_el_data(cards)
     sets.extend(el_sets)
     cards.extend(el_cards)
+import build_francesas as fr_mod
+fr_sets, fr_cards = fr_mod.build(cards)
+i = next(k for k, s in enumerate(sets) if s["code"] == "S1") + 1
+sets[i:i] = fr_sets  # detras de las otras europeas
+cards.extend(fr_cards)
 (D / "app").mkdir(exist_ok=True)
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
 (D / "app" / "cards.json").write_text("[" + ",\n".join(map(dump, cards)) + "]", encoding="utf8")

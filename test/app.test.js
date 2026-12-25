@@ -658,7 +658,7 @@ test('expansiones: el nombre no repite el número, el código va siempre al lado
   const S = (c) => D.setByCode.get(c); assert.equal(S('2-4').name, 'La amenaza invasora'); assert.equal(S('IG-08').name, 'Chrono Stones: más allá del tiempo'); assert.equal(S('IG-00').name, 'Aires nuevos en el Raimon'); assert.equal(S('IG-13').name, 'Inazuma Generation 2');
   for (const s of D.sets) assert.doesNotMatch(s.name, /, parte \d|^Parte \d|, [PA]\d$/, s.code); const s = (q) => new Set(D.search(new URLSearchParams({ q })).found.map((c) => c.set));
   for (const q of ['La amenaza invasora, parte 4', '2-4']) assert.ok(s(q).has('2-4'), q); assert.ok(s('chrono stones 2').has('IG-08')); assert.equal(s('la amenaza invasora').size >= 4, true);
-  const t = await (await get('/sets')).text(); for (const x of D.sets) assert.ok(t.includes(`<span class="cod"><span class="vh">código </span>${x.code}</span> ${x.name.replace(/&/g, '&#38;')}`), x.code); assert.match(t, /data-busca="[^"]*la amenaza invasora, parte 4/);
+  const t = await (await get('/sets')).text(); for (const x of D.sets) assert.ok(t.includes(`<span class="cod"><span class="vh">código </span>${x.code}</span> ${x.name.replace(/[&']/g, (l) => `&#${l.charCodeAt()};`)}`), x.code); assert.match(t, /data-busca="[^"]*la amenaza invasora, parte 4/);
   const set = await (await get('/set/2-4')).text(); assert.match(set, /<h1><span class="cod">/); assert.match(set, /class="set-jp" lang="ja">脅威/); assert.match(await (await get('/cartas')).text(), /<option value="2-4" >2-4: La amenaza invasora</);
   const pipe = fs.readFileSync(path.join(import.meta.dirname, '../pipeline/build_app_data.py'), 'utf8'); for (const c of ['1-1', '2-4', '3-1', 'IG-08', 'EP-06', 'EPD-03']) assert.ok(pipe.includes(`"${c}": ("${S(c).serie}", "${S(c).name}"`), `el origen dice lo mismo: ${c}`);
 });
@@ -725,4 +725,21 @@ test('una expansión enseña primero todas las cartas con foto y deja abajo marc
   const iBoard = t.indexOf('id="marcar"><h2>Toca los números que tengas</h2>');
   assert.ok(iCartas > 0 && iSalto > iCartas && iBoard > iSalto);
   assert.equal((t.match(/class="tile" data-card="/g) ?? []).length, D.cardsOf.get('R2').length);
+});
+
+test('marcar todas: añade las que faltan sin pisar las que ya estaban, y deshacer solo quita esas', async () => {
+  const ck = await signup('TodasUser'); const items = async () => Object.fromEntries((await (await get('/api/coleccion', ck)).json()).items.map((i) => [i.card, i]));
+  await api('/api/coleccion', { card: 'GC-001', qty: 3, note: 'mía' }, ck);
+  assert.equal((await (await api('/api/coleccion/varias', { cartas: ['GC-001', 'GC-002', 'GC-002', 'GC-003'], tener: true }, ck)).json()).cambiadas, 2);
+  let t = await items(); assert.deepEqual([t['GC-001'].qty, t['GC-001'].note, t['GC-002'].qty], [3, 'mía', 1]);
+  await api('/api/coleccion/varias', { cartas: ['GC-002', 'GC-003'], tener: false }, ck); t = await items(); assert.deepEqual(Object.keys(t), ['GC-001']);
+  for (const mal of [{}, { cartas: [], tener: true }, { cartas: ['nada'], tener: true }, { cartas: ['GC-002'], tener: 'sí' }]) assert.equal((await api('/api/coleccion/varias', mal, ck)).status, 400);
+  assert.equal((await api('/api/coleccion/varias', { cartas: ['GC-002'], tener: true })).status, 401);
+  assert.match(await (await get('/set/GC')).text(), /data-todas="GC"/);
+});
+
+test('las tres expansiones francesas están completas, con precio, y se encuentran por su nombre impreso', async () => {
+  for (const [s, v] of [['UTC', 0], ['FI', 0], ['GC', 33]]) { const l = D.cardsOf.get(s); assert.equal(l.filter((c) => !c.var).length, 102, s); assert.equal(l.filter((c) => c.var).length, v, s); assert.ok(l.every((c) => c.price), s); }
+  assert.ok(D.search(new URLSearchParams({ q: 'poing de la justice' })).found.some((c) => c.id === 'FI-101')); assert.ok(D.search(new URLSearchParams({ q: 'GC 055/100' })).found.some((c) => c.id === 'GC-055'));
+  const t = await (await get('/set/UTC')).text(); assert.match(t, /is-sin/); assert.match(t, /Solo salió en francés/); assert.match(await (await get('/carta/FI-101')).text(), /lang="fr">Poing de la Justice/);
 });

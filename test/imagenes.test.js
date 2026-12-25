@@ -24,7 +24,7 @@ const indice = (o) => fs.writeFileSync(process.env.ESCANEOS_INDICE, JSON.stringi
 const cruda = (ruta, metodo = 'GET') => new Promise((ok, no) => { const r = http.request({ host: '127.0.0.1', port: server.address().port, path: ruta, method: metodo }, (s) => { s.resume(); s.on('end', () => ok(s.statusCode)); }); r.on('error', no); r.end(); });
 
 test('sin la carpeta de escaneos todo sale de la wiki y la ruta da 404', async () => {
-  assert.ok(D.cards.every((c) => c.img === c.wiki && !propia(c.img[0])));
+  assert.ok(D.cards.every((c) => (c.wiki.length ? c.img === c.wiki : c.sinFoto && foto(c.img[0], 320) === '/img/sin-carta.svg') && !propia(c.img[0])));
   for (const u of ['/', '/cartas', '/sets', '/set/1-1', '/carta/1-1-001', '/metodo']) { const r = await fetch(base + u); assert.equal(r.status, 200, u); const t = await r.text(); assert.doesNotMatch(t, /\/img\/carta\//, u); assert.match(t, /href="https:\/\/inazumaelevencartas\.com"/, u); assert.match(t, /Inazuma Eleven Wiki/, u); }
   assert.equal((await fetch(`${base}/img/carta/1-1-001-0-160.webp`)).status, 404);
   assert.match(foto(de('1-1-001').img[0], 100), /^https:\/\/static\.wikia\.nocookie\.net\/.+\/scale-to-width-down\/100\?cb=\d+$/);

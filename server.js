@@ -296,6 +296,11 @@ const post = Object.assign(Object.create(null), {
     db.putItem(u.id, i.card, i);
     return json(c, { ok: true });
   },
+  '/api/coleccion/varias': async (c) => {
+    const u = need(c); const b = await body(c.req, 200000);
+    if (!Array.isArray(b.cartas) || !b.cartas.length || b.cartas.length > 1000 || typeof b.tener !== 'boolean' || !b.cartas.every((x) => typeof x === 'string' && D.cardById.has(x))) throw new Bad(400, 'La lista de cartas no es válida.');
+    return json(c, { ok: true, cambiadas: db.marca(u.id, b.cartas, b.tener) });
+  },
   '/api/coleccion/fusionar': async (c) => {
     const u = need(c); const b = await body(c.req, MAX_COLLECTION_BODY);
     const { valid, rejected } = cleanItems(b.items);

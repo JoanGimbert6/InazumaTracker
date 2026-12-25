@@ -96,3 +96,5 @@ Casi tres de cada cuatro cartas usan escaneos de [inazumaelevencartas.com](https
 - Catálogo: Inazuma Eleven Wiki (Fandom), texto CC BY-SA. Los escaneos se cargan desde su servidor, no están copiados aquí.
 - Suruga-ya, magi y Yahoo! tampoco permiten la recogida automática: la app enlaza a su búsqueda y deja apuntar ventas a mano.
 - Las cartas y sus ilustraciones son de sus dueños (Level-5, Takara Tomy).
+
+- Las tres expansiones que solo salieron en francés (UTC, FI y GC) están en `data/francesas.tsv` y las añade `pipeline/build_francesas.py`. Sus imágenes son recortes de fotos: `data/fotos_manual.json` dice de cuál sale cada carta, `pipeline/recorta_fotos.py` las endereza y después se ejecuta `prepara_escaneos.py`. Las que no tienen foto enseñan `public/img/sin-carta.svg`. El escáner todavía no lee sus códigos.

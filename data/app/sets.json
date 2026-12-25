@@ -1,5 +1,8 @@
 [{"code":"FF","serie":"ie","name":"Football Frontier, edición europea","kind":"sobre","prod":"FF","jp":"","date":null,"n":100,"eu":true},
 {"code":"S1","serie":"ie","name":"Mazo inicial Football Frontier, edición europea","kind":"mazo","prod":"S1","jp":"","date":null,"n":25,"eu":true},
+{"code":"UTC","serie":"ie","name":"Le Défi de l'Équipe Ultime, edición francesa","kind":"sobre","prod":"UTC","jp":"","date":null,"n":100,"eu":true,"idioma":"fr"},
+{"code":"FI","serie":"ie","name":"Football Ardent, edición francesa","kind":"sobre","prod":"FI","jp":"","date":null,"salida":"febrero de 2013","n":100,"eu":true,"idioma":"fr"},
+{"code":"GC","serie":"ie","name":"Champions Galactiques, edición francesa","kind":"sobre","prod":"GC","jp":"","date":null,"salida":"agosto de 2013","n":100,"eu":true,"idioma":"fr"},
 {"code":"1-1","serie":"ie","name":"Football Frontier","antes":"Football Frontier, parte 1","kind":"sobre","prod":"IE-01","jp":"フットボールフロンティア編第１弾","date":"2008-11-15","n":100,"eu":false},
 {"code":"1-2","serie":"ie","name":"Football Frontier","antes":"Football Frontier, parte 2","kind":"sobre","prod":"IE-02","jp":"フットボールフロンティア編第２弾","date":"2009-03-28","n":68,"eu":false},
 {"code":"2-1","serie":"ie","name":"La amenaza invasora","antes":"La amenaza invasora, parte 1","kind":"sobre","prod":"IE-03","jp":"脅威の侵略者編第１弾","date":"2009-06-20","n":58,"eu":false},

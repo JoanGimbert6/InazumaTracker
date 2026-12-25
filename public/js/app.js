@@ -107,6 +107,26 @@ function save(id, next) {
   });
 }
 export const setQty = (id, n) => save(id, { ...mine[id], q: Math.max(0, Math.min(999, n)) });
+/** Marca o quita muchas cartas de una vez, en un solo guardado. */
+function varias(ids, tener) {
+  const antes = ids.map((id) => [id, mine[id]]); const pon = (o) => { for (const id of ids) if (tener) o[id] ??= { q: 1 }; else delete o[id]; };
+  pon(mine); paint(); progreso(); refreshTotals();
+  if (!user) {
+    try { const all = readLocal(); pon(all); localStorage.setItem(KEY, JSON.stringify(all)); mine = all; } catch { say('Este navegador no deja guardar datos. Crea una cuenta para no perderlos.'); }
+    return;
+  }
+  queue = queue.then(async () => {
+    const r = await post('/api/coleccion/varias', { cartas: ids, tener }).catch(() => null);
+    if (r?.ok) return;
+    for (const [id, v] of antes) if (v) mine[id] = v; else delete mine[id];
+    paint(); progreso(); say(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.');
+  });
+}
+/** «Marcar todas»: las que faltan de la expansión, sin las variantes. */
+function marcaTodas(set) {
+  const ids = $$('.set-tiles [data-card]').map((x) => x.dataset.card).filter((id) => !qty(id) && id.startsWith(`${set}-`) && /^\d+$/.test(id.slice(set.length + 1))); if (!ids.length) return;
+  varias(ids, true); say(ids.length === 1 ? 'Marcada la carta que faltaba.' : `Marcadas las ${ids.length} cartas que faltaban.`, () => varias(ids, false));
+}
 /** Cuando termine lo que se esté guardando en la cuenta. */
 export const whenSaved = () => queue;
 /** Quita la última copia. Deshacer devuelve también el estado, lo pagado y la nota. */
@@ -137,7 +157,7 @@ function importe(li, n) {
 function conseguida(id, el) {
   const casa = el.closest('[data-card]'); const paso = $('.step', casa) ?? el.closest('.step');
   if (casa.matches('.card-page')) c3d?.then((m) => m.de($('.card-scan .c3d'))?.salta()); else cae($('.scan', casa), casa.matches('.ranura'));
-  if (paso) { clase(paso, 'is-nueva', 1100); if (!casa.matches('.ranura')) abre(paso); } completa(id);
+  if (paso && !casa.matches('.ranura')) abre(paso); completa(id);
 }
 /** El contador se queda abierto hasta que se toca otra cosa. */
 const cierra = (menos) => { for (const x of $$('.step.is-abierto')) if (x !== menos) x.classList.remove('is-abierto'); };
@@ -158,9 +178,10 @@ document.addEventListener('click', (e) => {
   const cell = e.target.closest('[data-toggle]');
   if (cell) {
     const id = cell.dataset.card; peek(cell);
-    if (mine[id]) quita(id, cell.dataset.name); else { setQty(id, 1); cell.classList.add('is-new'); cae($('.peek .scan', cell.closest('[data-board]')), true); completa(id); }
+    if (mine[id]) quita(id, cell.dataset.name); else { setQty(id, 1); cae($('.peek .scan', cell.closest('[data-board]')), true); completa(id); }
     return;
   }
+  const todas = e.target.closest('[data-todas]'); if (todas) { marcaTodas(todas.dataset.todas); return; }
   const copy = e.target.closest('[data-copy]'); if (copy) copyList();
 });
 
@@ -507,7 +528,7 @@ async function drawHome() {
 /** Cuántas se tienen de cada expansión, sin variantes, en todas las barras de la página. */
 function progreso() {
   const filas = $$('[data-set]'); if (!filas.length) return; const n = new Map(); for (const id of Object.keys(mine)) { const m = /^(.+)-\d+$/.exec(id); if (m) n.set(m[1], (n.get(m[1]) ?? 0) + 1); }
-  for (const f of filas) { const k = n.get(f.dataset.set) ?? 0, p = $('progress', f), al = $('[data-album]', f); $('[data-have]', f).textContent = k; p.value = k; f.classList.toggle('is-full', k >= p.max); if (al) al.textContent = k < p.max ? `Abrir el álbum, faltan ${p.max - k}` : 'Abrir el álbum entero'; }
+  for (const f of filas) { const k = n.get(f.dataset.set) ?? 0, p = $('progress', f), al = $('[data-album]', f); $('[data-have]', f).textContent = k; p.value = k; f.classList.toggle('is-full', k >= p.max); const td = $('[data-todas]', f); if (td) td.hidden = k >= p.max; if (al) al.textContent = k < p.max ? `Abrir el álbum, faltan ${p.max - k}` : 'Abrir el álbum entero'; }
   exps?.repinta();
 }
 
