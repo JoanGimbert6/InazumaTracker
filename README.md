@@ -80,6 +80,16 @@ En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del us
 - `public/`: CSS, scripts, dorsos y la tipografía Archivo (licencia OFL).
 - `pipeline/build_catalog.py` y `build_app_data.py`: catálogo a partir del wiki. `collect_mercari.py` y `build_prices.py`: precios. `build_art.py`: color y cartas de cada expansión.
 
+## Escaneos de las cartas
+
+Casi tres de cada cuatro cartas usan escaneos de [inazumaelevencartas.com](https://inazumaelevencartas.com), con permiso de su autor. Las demás salen de la wiki. Las imágenes están en `data/escaneos` (unos 500 MB, fuera de git) y su índice en `data/app/escaneos.json`. Sin la carpeta, la app funciona igual con la wiki. Hacen falta Pillow y numpy:
+
+    python -X utf8 pipeline/baja_escaneos.py        # lo que falte, a una petición por segundo
+    python -X utf8 pipeline/prepara_escaneos.py     # solo rehace lo que ha cambiado
+    python -X utf8 pipeline/revisa_escaneos.py --origen data/privado/escaneos --salida hojas
+
+`--raiz` prepara los de otra copia del proyecto. El servidor los nota en un minuto, sin reiniciar. Los arreglos a mano van en `data/escaneos_manual.json`: `fuera` (se queda la wiki), `cambia` (otro archivo para esa carta) y `arregla` (girar o recortar). Cobertura y dudas, en `docs/escaneos.md`. Qué imagen toca lo decide `lib/imagenes.js`, y las direcciones se escriben solo en `public/js/imagen.js`.
+
 ## Datos
 
 - Catálogo: Inazuma Eleven Wiki (Fandom), texto CC BY-SA. Los escaneos se cargan desde su servidor, no están copiados aquí.
