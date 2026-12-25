@@ -409,5 +409,57 @@ class TestBuildPrices(unittest.TestCase):
             self.assertEqual(out["FF-002"]["motivo"], "otra_edicion")
 
 
+    def test_reparto_compartido_con_la_app(self):
+        j = json.loads((pathlib.Path(__file__).parent.parent / "test" / "reparto_casos.json").read_text(encoding="utf8"))
+        for c in j["casos"]:
+            with self.subTest(c["nombre"]):
+                self.assertEqual(bp.repartir_lote(c["eur"], c["ids"], c["pesos"], c["n"], j["tipos"]), c["partes"])
+
+    def test_buzon_venta_sustituye_a_la_oferta_y_guarda_los_pesos(self):
+        sets = [set_obj("IG-06", serie="go")]
+        cards = [card("IG-06-001", "IG-06", "001", "SR"), card("IG-06-002", "IG-06", "002", "R"), card("IG-06-003", "IG-06", "003", "SR")]
+        una = {"w": "Vinted", "moneda": "EUR", "por": "carta", "n": None, "cartas": "IG-06-001", "edicion": "japonesa", "estado": "", "seguridad": "alta", "nota": "", "espejo_de": None}
+        lecturas = {
+            "buzon.json": [
+                {**una, "url": "https://www.vinted.es/items/111", "titulo": "Carta", "precio": 6, "eur": 6, "tipo": "venta", "vendida": "2026-12-23", "visto": "2026-12-23"},
+                {**una, "url": "https://www.vinted.es/items/222", "titulo": "Lote", "precio": 9, "eur": 9, "por": "lote", "n": 6, "cartas": "IG-06-001 IG-06-002", "tipo": "oferta", "vendida": None, "visto": "2026-12-23"},
+                {**una, "url": "https://www.vinted.es/items/333", "titulo": "Rebajada", "precio": 5, "eur": 5, "cartas": "IG-06-003", "tipo": "oferta", "vendida": None, "visto": "2026-12-23"},
+            ],
+            "vinted_wallapop.json": [{**una, "url": "https://www.vinted.es/items/333", "titulo": "Vieja", "precio": 8, "eur": 8, "cartas": "IG-06-003", "tipo": "oferta", "vendida": None, "visto": "2026-12-01"}],
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, lecturas=lecturas, vistos_eu="# leido el 2026-12-01\nvinted|111|8.00||Carta IG-06 001\n")
+            out, stats, _, _ = self.run_pipeline(tmp)
+            self.assertEqual((out["IG-06-001"]["k"], out["IG-06-001"]["v"]), ("v", 6.0))
+            self.assertEqual(sum(o["url"].endswith("/111") for o in out["IG-06-001"]["obs"]), 1)
+            self.assertEqual(out["IG-06-003"]["v"], 5.0)
+            self.assertEqual(stats["lots"], 1)
+            rep = json.loads((tmp / "app" / "reparto.json").read_text(encoding="utf8"))
+            self.assertEqual(rep["pesos"]["IG-06-001"], 6.0)
+            self.assertEqual(rep["pesos"]["IG-06-002"], "plateada")
+            partes = bp.repartir_lote(9, ["IG-06-001", "IG-06-002"], rep["pesos"], 6, rep["tipos"]["jp"])
+            self.assertEqual(out["IG-06-002"]["v"], partes["IG-06-002"])
+
+
+class CartaDanada(unittest.TestCase):
+    def test_sin_aranazos_no_es_danada(self):
+        from build_prices import esta_danada
+        for t in ("目立った傷や汚れなし", "傷なし 美品", "汚れはありません", ""):
+            self.assertFalse(esta_danada(t), t)
+        for t in ("状態B", "やや傷や汚れあり", "傷あり", "ジャンク"):
+            self.assertTrue(esta_danada(t), t)
+
+
+class TopeDeVenta(unittest.TestCase):
+    def test_un_solo_anuncio_no_hunde_una_venta(self):
+        from build_prices import tope
+        self.assertIsNone(tope(86.6, []))
+        self.assertIsNone(tope(86.6, [5.0]))
+        self.assertEqual(tope(86.6, [60.0]), 60.0)
+        self.assertEqual(tope(4.62, [0.5]), 0.5)
+        self.assertEqual(tope(16.99, [0.25, 0.5]), 0.25)
+        self.assertEqual(tope(20.0, [1.0, 15.0]), 15.0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,7 +6,7 @@ const KEEP_CACHES = new Set([SHELL_CACHE, DATA_CACHE, PAGE_CACHE]);
 
 const SHELL_URLS = /*__SW_SHELL__*/[];
 const SHELL_SET = new Set(SHELL_URLS);
-const PRIVATE_PREFIXES = ['/cuenta', '/entrar', '/registro', '/salir', '/coleccion', '/u/', '/parcial/'];
+const PRIVATE_PREFIXES = ['/cuenta', '/entrar', '/registro', '/salir', '/coleccion', '/u/', '/parcial/', '/buzon'];
 
 function isPrivatePath(pathname) {
   return PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
@@ -107,11 +107,45 @@ async function handleNavigation(req, url) {
   }
 }
 
+/* Compartir desde otra app: el envío se queda en este dispositivo y la página lo enseña para que el usuario lo guarde.
+   Al servidor no le llega nada de fuera del sitio. public/js/buzon.js lee la misma base. */
+const TOPE_COMPARTIDO = { imagenes: 12, bytes: 8 * 1024 * 1024, envios: 5, ms: 864e5 };
+function abreCompartidos() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('inazuma-buzon', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('compartidos', { keyPath: 'id', autoIncrement: true });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+}
+async function recibeCompartido(req) {
+  let id = 'error';
+  try {
+    const f = await req.formData();
+    const txt = (k) => String(f.get(k) ?? '').slice(0, 4000);
+    const todas = f.getAll('capturas').filter((x) => x instanceof File && x.size);
+    const imagenes = todas.filter((x) => /^image\/(?:png|jpeg|webp)$/.test(x.type) && x.size <= TOPE_COMPARTIDO.bytes).slice(0, TOPE_COMPARTIDO.imagenes);
+    const base = await abreCompartidos();
+    id = await new Promise((ok, no) => {
+      const t = base.transaction('compartidos', 'readwrite');
+      const s = t.objectStore('compartidos');
+      const alta = s.add({ creado: Date.now(), titulo: txt('titulo'), texto: txt('texto'), enlace: txt('enlace'), imagenes, descartadas: todas.length - imagenes.length });
+      const viejos = s.getAll();
+      viejos.onsuccess = () => viejos.result.reverse().forEach((x, i) => { if (i >= TOPE_COMPARTIDO.envios || Date.now() - x.creado > TOPE_COMPARTIDO.ms) s.delete(x.id); });
+      t.oncomplete = () => ok(alta.result);
+      t.onerror = t.onabort = () => no(t.error);
+    });
+    base.close();
+  } catch { /* la página avisa de que no ha llegado */ }
+  return Response.redirect(`/buzon/nuevo?compartido=${id}`, 303);
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (req.method === 'POST' && url.pathname === '/buzon/compartir') { event.respondWith(recibeCompartido(req)); return; }
+  if (req.method !== 'GET' || url.pathname.startsWith('/buzon/captura/')) return;
   if (url.pathname === '/sw.js') return;
 
   if (url.pathname.startsWith('/api/')) {

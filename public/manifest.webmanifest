@@ -35,6 +35,17 @@
       "purpose": "maskable"
     }
   ],
+  "share_target": {
+    "action": "/buzon/compartir",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "titulo",
+      "text": "texto",
+      "url": "enlace",
+      "files": [{ "name": "capturas", "accept": ["image/png", "image/jpeg", "image/webp", ".png", ".jpg", ".jpeg", ".webp"] }]
+    }
+  },
   "shortcuts": [
     {
       "name": "Mi colección",

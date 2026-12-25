@@ -5,6 +5,7 @@ data/*.db*
 data/raw_*.jsonl
 data/*.done.json
 data/actualiza.lock
+data/buzon/
 data/actualiza_estado.json
 .env
 .claude/

@@ -23,6 +23,15 @@ Lee Mercari Japón, junta esos anuncios con los de `data/vistos_eu.txt`, recalcu
 
 No hay recogida automática: sus normas no la permiten. `data/vistos_eu.txt` es una lista leída a mano el 24 de diciembre de 2026, una línea por anuncio (`web|id|precio|fecha de venta|título con el código`). Se pueden añadir líneas y volver a lanzar `build_prices.py`. Los precios por tipo de carta de Wallapop y Vinted están en `data/app/espana.json`. Para que eBay se actualice solo haría falta su API oficial, con claves propias.
 
+## Buzón de anuncios
+
+En `/buzon` cada usuario guarda los anuncios de Vinted y Wallapop que comparte: enlace, precio, cartas y capturas. Ni la app ni el agente abren esas webs, porque sus condiciones prohíben los bots. Lo que se confirma se escribe en `lecturas/buzon.json`, junto a la base de datos (por defecto `data/lecturas/buzon.json`), y entra en los precios la próxima vez que se calculan.
+
+- Compartir desde Android necesita la app instalada, y para instalarla hace falta HTTPS. El service worker guarda el envío en el móvil y la página lo manda al guardar; el servidor no acepta nada que venga de fuera del sitio.
+- Las capturas están en `data/buzon/`, fuera de git. Solo las sirve a su dueño y se borran con el anuncio o la cuenta. `BUZON_CAPTURAS` y `BUZON_LECTURA` cambian las dos rutas.
+- Las capturas sin reconocer esperan en una cola: `node herramientas/buzon.mjs pendientes`. Cómo procesarla está en `herramientas/BUZON_AGENTE.md`.
+- El reparto de los lotes es el de `build_prices.py`, que deja sus pesos en `data/app/reparto.json`. `test/reparto_casos.json` comprueba que las dos cuentas coinciden.
+
 ## Cambiar las cartas de un cartel
 
 Cada expansión enseña tres cartas suyas sobre su color. Para elegirlas, pon `"cartas": ["IG-08-005", ...]` en su línea de `data/arte_manual.json`, lanza `python -X utf8 pipeline/build_art.py` y reinicia. La primera va en el centro. Si faltan, se completa con las de más valor. Colores: azul, marino, rojo, granate, naranja, verde, cian, negro, amarillo y oro.

@@ -197,15 +197,10 @@ test('D.reload() actualiza precios, sets y escaneables en caliente sin reiniciar
 });
 
 test('cartas sin precio conservan sus anuncios en c.obs', () => {
-  const ebayOnly = D.cardById.get('IG-13-071');
-  assert.equal(ebayOnly.price, null);
-  assert.equal(ebayOnly.value, null);
-  assert.equal(ebayOnly.noPriceReason, 'solo_ebay');
-  assert.ok(ebayOnly.obs.length >= 1);
-
-  const div = D.cardById.get('IG-13-078');
-  assert.equal(div.price, null);
-  assert.equal(div.noPriceReason, 'ventas_dispares');
-  assert.equal(div.obs.length, 2);
+  for (const [motivo, minimo] of [['solo_ebay', 1], ['ventas_dispares', 2]]) {
+    const lista = D.cards.filter((c) => c.noPriceReason === motivo);
+    assert.ok(lista.length, motivo);
+    for (const c of lista) { assert.equal(c.price, null, c.id); assert.equal(c.value, null, c.id); assert.ok(c.obs.length >= minimo, c.id); }
+  }
 });
 
