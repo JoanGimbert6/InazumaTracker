@@ -100,12 +100,12 @@ export function activa(caja) { if (!vivas.has(caja)) vivas.set(caja, new Carta(c
 export const de = (caja) => vivas.get(caja);
 
 /** Crea una carta. `w` y `h` son el tamaño del escaneo original; `detras` es el escaneo de la otra cara, si la hay. */
-export function carta3d({ src, srcset = juego(src, w), sizes = '', w, h, rar = '', variante = '', alt = '', nombre = '', codigo = '', serie = 'ie', detras = '', entra = false, reposo = false, libre = false, ampliar = false }) {
+export function carta3d({ src, w, h, srcset = juego(src, w), sizes = '', rar = '', variante = '', alt = '', nombre = '', codigo = '', serie = 'ie', detras = '', entra = false, reposo = false, libre = false, ampliar = false }) {
   const caja = el('div', 'c3d'); const d = caja.dataset; d.brillo = brillo(rar, variante); d.serie = serie; d.talla = talla(w, h); if (detras) d.dorso = detras; if (entra) d.entra = ''; if (reposo) d.reposo = ''; if (libre) d.libre = ''; if (ampliar) d.ampliar = '';
-  caja.classList.toggle('is-wide', w > h); const talla = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); talla.setAttribute('viewBox', `0 0 ${w} ${h}`); talla.setAttribute('class', 'c3d-talla'); talla.setAttribute('aria-hidden', 'true');
+  caja.classList.toggle('is-wide', w > h); const hueco = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); hueco.setAttribute('viewBox', `0 0 ${w} ${h}`); hueco.setAttribute('class', 'c3d-talla'); hueco.setAttribute('aria-hidden', 'true');
   const img = el('img', '', { alt, decoding: 'async', referrerPolicy: 'no-referrer' }); if (srcset) { img.sizes = sizes || `${Math.round(ANCHO[d.talla] * (w > h ? 1.4 : 1))}px`; img.srcset = srcset; } img.src = src;
   const sin = el('span', 'c3d-sin'); sin.setAttribute('aria-hidden', 'true'); sin.append(el('b', '', { textContent: nombre || alt.replace(/^Carta /, '') }), el('span', '', { textContent: codigo }));
-  const f = el('div', 'c3d-cara c3d-frente'); f.append(sin, img); const c = el('div', 'c3d-carta'); c.append(talla, f); caja.append(el('span', 'c3d-suelo'), c);
+  const f = el('div', 'c3d-cara c3d-frente'); f.append(sin, img); const c = el('div', 'c3d-carta'); c.append(hueco, f); caja.append(el('span', 'c3d-suelo'), c);
   caja.tabIndex = 0; caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', `${alt}. Flechas izquierda y derecha para girarla${ampliar ? ', Intro para ampliarla' : ''}.`);
   activa(caja); return caja;
 }
