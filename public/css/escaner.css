@@ -1,31 +1,50 @@
 /* Escáner. Colores y medidas salen de tokens.css. data-estado: inicio, foto, abriendo, buscando, leyendo, ajusta, hallada, duda, mano */
-.escaner { --esc-pie: var(--tabs-h, 0px); --esc-alto: clamp(420px, calc(100dvh - 210px), 760px); display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: var(--space-lg) var(--space-xl); align-items: start; }
+.escaner { --esc-pie: var(--tabs-h, 0px); --esc-alto: clamp(440px, calc(100dvh - 210px), 760px); display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: var(--space-lg) var(--space-xl); align-items: start; }
 .escaner > h1 { grid-column: 1 / -1; }
 .esc-escena { position: relative; overflow: hidden; height: var(--esc-alto); border-radius: var(--radius-card); background: var(--color-navy); color: var(--color-on-navy); }
 .esc-escena :focus-visible { outline-color: var(--color-on-navy); }
 .esc-escena > video, .esc-foto { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 .esc-escena > video { object-fit: cover; }
 .esc-foto { object-fit: contain; }
+.escaner[data-estado="foto"] .esc-foto { visibility: hidden; }
 .escaner:not([data-estado="buscando"], [data-estado="abriendo"], [data-estado="hallada"], [data-estado="duda"], [data-estado="mano"]) .esc-escena > video { visibility: hidden; }
+
+/* antes de abrir la cámara, el marco es una carta en blanco que enseña dónde está el código */
+.escaner:is([data-estado="inicio"], [data-estado="foto"], [data-estado="mano"]:not([data-viva])) .esc-escena { background: var(--color-paper-2); color: var(--color-ink); }
+.escaner:is([data-estado="inicio"], [data-estado="foto"], [data-estado="mano"]:not([data-viva])) .esc-escena :focus-visible { outline-color: var(--color-ink); }
+.escaner:is([data-estado="inicio"], [data-estado="foto"], [data-estado="mano"]:not([data-viva])) .esc-guia { outline-color: var(--color-ink); background: var(--color-surface); box-shadow: none; opacity: 1; }
+.escaner:is([data-estado="inicio"], [data-estado="foto"], [data-estado="mano"]:not([data-viva])) .esc-guia::after { border-top: 2px solid var(--color-ink); background: var(--color-rayo); border-radius: 0 0 14px 14px; }
+.esc-ejemplo { position: absolute; inset: auto 0 0; z-index: 1; display: none; height: 9%; place-items: center; font-size: var(--text-md); font-weight: 460; line-height: 1; white-space: pre; }
+.esc-ejemplo b { font-weight: 740; }
+.escaner:is([data-estado="inicio"], [data-estado="foto"], [data-estado="mano"]:not([data-viva])) .esc-ejemplo { display: flex; align-items: center; justify-content: center; }
 
 /* marco del tamaño de una carta; lo de fuera queda en sombra */
 .esc-guia { position: absolute; inset: 64px 0 72px; margin: auto; width: min(86%, calc((var(--esc-alto) - 136px) * .715)); aspect-ratio: 63 / 88; border-radius: 4.6% / 3.3%; outline: 3px solid var(--color-on-navy); outline-offset: -1px; box-shadow: 0 0 0 100vmax color-mix(in oklch, var(--color-navy) 62%, transparent); pointer-events: none; }
 .esc-guia::after { content: ""; position: absolute; inset: auto 0 0; height: 9%; border-top: 2px dashed var(--color-sile); }
 .escaner:is([data-estado="buscando"], [data-estado="leyendo"]) .esc-guia { outline-color: var(--color-sile); }
 .escaner[data-estado="leyendo"] .esc-guia { visibility: hidden; }
-.escaner:is([data-estado="inicio"], [data-estado="foto"], [data-estado="abriendo"], [data-estado="mano"]:not([data-viva])) .esc-guia { opacity: .35; }
+.escaner[data-estado="abriendo"] .esc-guia { opacity: .35; }
+/* mientras busca, un trazo recorre la franja del código */
+.esc-guia::before { content: ""; position: absolute; left: 0; bottom: 0; z-index: 1; width: 22%; height: 9%; background: var(--color-rayo); opacity: 0; }
+.escaner[data-estado="buscando"] .esc-guia { overflow: hidden; overflow: clip; overflow-clip-margin: 100vmax; }
+.escaner[data-estado="buscando"] .esc-guia::before { opacity: .45; animation: esc-barre 1.8s ease-in-out infinite alternate; }
+@keyframes esc-barre { to { transform: translateX(354%); } }
+@media (prefers-reduced-motion: reduce) { .esc-guia::before { display: none; } }
 
 .esc-portada { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: var(--space-lg); padding: var(--space-lg); text-align: center; }
 .esc-intro { max-width: 24ch; font-size: var(--text-lg); font-weight: 600; line-height: 1.35; text-wrap: balance; }
 .escaner:not([data-estado="inicio"], [data-estado="foto"], [data-estado="mano"]) .esc-portada, .escaner[data-viva] .esc-portada { display: none; }
-.escaner[data-estado="foto"] [data-abrir], .escaner[data-estado="foto"] .esc-intro { display: none; }
+.escaner[data-estado="foto"] .esc-intro, .escaner[data-sin-camara] [data-abrir] { display: none; }
+/* sin cámara el aviso no flota: es el texto de la carta, y se puede volver a probar */
+.escaner[data-estado="foto"] .esc-portada { padding-top: 34%; }
+.escaner[data-estado="foto"] .esc-aviso { inset: 24% 0 auto; max-width: 25ch; padding: 0; background: none; font-size: var(--text-lg); z-index: 1; }
 .esc-act { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .esc-portada .esc-act { display: grid; justify-items: stretch; }
 .esc-subir { position: relative; cursor: pointer; }
 .esc-subir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
-.esc-subir:focus-within { outline: 3px solid var(--color-on-navy); outline-offset: 2px; }
+.esc-subir:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 
-.esc-aviso { position: absolute; inset: var(--space-sm) var(--space-sm) auto; width: fit-content; max-width: 34ch; margin-inline: auto; padding: var(--space-xs) var(--space-md); border-radius: var(--radius-control); background: var(--color-navy); font-weight: 650; line-height: 1.3; text-align: center; text-wrap: balance; }
+.esc-aviso { position: absolute; inset: var(--space-sm) var(--space-sm) auto; width: fit-content; max-width: min(46ch, 100% - 2 * var(--space-sm)); margin-inline: auto; padding: var(--space-xs) var(--space-md); border-radius: var(--radius-control); background: var(--color-navy); font-weight: 650; line-height: 1.3; text-align: center; text-wrap: balance; }
 .esc-aviso:empty { display: none; }
 .esc-mandos { position: absolute; inset: auto var(--space-sm) var(--space-sm); display: none; justify-content: center; gap: var(--space-sm); }
 .escaner:is([data-estado="buscando"], [data-estado="abriendo"]) .esc-mandos { display: flex; }
@@ -47,9 +66,10 @@
 .esc-datos { display: grid; gap: var(--space-xs); justify-items: start; }
 .esc-carta { border-radius: var(--radius-card); overflow: hidden; }
 .esc-carta img, .esc-op img, .esc-sesion img { width: 100%; height: auto; }
-.esc-tengo { font-weight: 650; }
 .esc-op { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-md) var(--space-sm); }
 .esc-op button { display: grid; align-content: start; gap: 2px; width: 100%; height: 100%; padding: var(--space-2xs); border: 0; border-radius: var(--radius-card); background: transparent; text-align: left; }
+.esc-op .is-wide img { height: 100%; }
+.esc-mifoto { padding-inline: var(--space-xs); border-color: transparent; background: none; font-weight: 560; text-decoration: underline 2px var(--color-accent); text-underline-offset: .2em; }
 .esc-op button:hover { background: var(--color-paper-2); }
 .esc-op button:active { background: var(--color-rule); }
 .esc-op .scan { display: block; margin-bottom: var(--space-2xs); }
@@ -58,8 +78,13 @@
 .esc-nada:empty, .esc-res:empty { display: none; }
 .esc-mas { display: grid; gap: var(--space-xs); justify-items: start; }
 .escaner:is([data-estado="hallada"], [data-estado="duda"], [data-estado="mano"]) .esc-mas { display: none; }
-.esc-seguido { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--space-xs); align-items: center; min-height: 44px; cursor: pointer; }
-.esc-seguido input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-ink); }
+.esc-seguido { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-sm); align-items: center; min-height: 44px; cursor: pointer; }
+.escaner:is([data-estado="hallada"], [data-estado="duda"], [data-estado="mano"], [data-estado="ajusta"]) .esc-nota { display: none; }
+.esc-hoja h2 { font-size: var(--text-2xl); }
+.esc-tengo { padding: 3px 10px; border: 1.5px solid var(--color-ink); border-radius: var(--radius-cell); font-size: var(--text-sm); }
+.esc-hoja .c3d { --ancho: 220px; }
+.esc-hoja .c3d.is-wide { --ancho: 300px; }
+.esc-hallada:has(.is-wide) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
 .esc-nota { max-width: 60ch; font-size: var(--text-sm); color: var(--color-ink-2); }
 
 .esc-sesion { display: grid; gap: var(--space-sm); padding-top: var(--space-md); border-top: 2px solid var(--color-ink); }
@@ -72,14 +97,17 @@
 .esc-quien { display: grid; line-height: 1.25; }
 .esc-quien b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .esc-quien span { font-size: var(--text-sm); color: var(--color-ink-2); }
-.esc-sesion button { min-height: 44px; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-control); background: none; font-weight: 650; text-decoration: underline; text-underline-offset: .18em; }
+.esc-sesion button { min-height: 44px; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-control); background: none; font-weight: 600; text-decoration: underline 2px var(--color-accent); text-underline-offset: .2em; }
 .esc-sesion button:hover { background: var(--color-paper-2); }
 .esc-sesion > a { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; font-weight: 650; }
 
 @media (max-width: 860px) {
   main > .escaner.wrap:first-child { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding-top: var(--space-sm); padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom)); }
   .escaner > h1 { font-size: var(--text-2xl); }
-  .escaner { --esc-alto: max(380px, calc(100dvh - 210px - var(--esc-pie))); }
+  .escaner { --esc-alto: max(380px, calc(100dvh - 268px - var(--esc-pie))); }
+  .esc-guia { inset-block: 56px 64px; width: min(86%, calc((var(--esc-alto) - 120px) * .715)); }
+  .escaner:is([data-estado="inicio"], [data-estado="foto"]) .esc-guia { inset-block: 20px; width: min(86%, calc((var(--esc-alto) - 40px) * .715)); }
+  .esc-hallada:has(.is-wide) { grid-template-columns: minmax(0, 1fr); }
   .esc-escena { margin-inline: calc(-1 * var(--gutter)); border-radius: 0; }
   /* con el resultado delante, la cámara sigue abierta pero no ocupa sitio */
   .escaner:is([data-estado="hallada"], [data-estado="duda"], [data-estado="mano"]) .esc-escena { height: 0; min-height: 0; visibility: hidden; margin-block: calc(-1 * var(--space-md)) 0; }

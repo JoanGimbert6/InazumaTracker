@@ -279,10 +279,10 @@ const post = Object.assign(Object.create(null), {
   },
   '/parcial/cartas': async (c) => {
     limit(`p:${c.ip}`, 60, 6e4);
-    const { valid: i } = cleanItems((await body(c.req)).items); c.mine = new Map(i.map((x) => [x.card, x.qty]));
+    const { valid: i } = cleanItems((await body(c.req, MAX_COLLECTION_BODY)).items); c.mine = new Map(i.map((x) => [x.card, x.qty]));
     return V.results(c, D.search(c.q, c.mine), parsePage(c.q.get('p')));
   },
-  '/parcial/resumen': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return send(c, 200, V.mini(D.summary(cleanItems((await body(c.req)).items).valid))); },
+  '/parcial/resumen': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return send(c, 200, V.mini(D.summary(cleanItems((await body(c.req, MAX_COLLECTION_BODY)).items).valid))); },
   '/parcial/coleccion': async (c) => { limit(`pc:${c.ip}`, 240, 6e4); const b = await body(c.req, MAX_COLLECTION_BODY); return V.collectionPart(c, D.summary(cleanItems(b.items).valid), verCol(b.ver)); },
   '/api/coleccion': async (c) => {
     const u = need(c); const b = await body(c.req, 5000);

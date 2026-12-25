@@ -1,5 +1,5 @@
 const KEY = 'inazumatracker:v1';
-const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 const intFmt = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
 const COND = { NM: 'Como nueva', EX: 'Muy buena', GD: 'Jugada', PL: 'Dañada' };
 const PRICE_KIND = { v: 'vendida', o: 'en venta', l: 'estimado por lote', r: 'orientativo' };

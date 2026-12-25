@@ -16,6 +16,7 @@ Variables opcionales: `PORT`, `HOST` (si no se indica, escucha en toda la red lo
 `/escanear` abre la cámara (o una foto), busca el código impreso en el borde de abajo y lo compara con los códigos del catálogo. Todo se hace en el dispositivo, las imágenes no se envían. La cámara en directo pide HTTPS o localhost; la foto funciona siempre.
 
 - `public/js/lector.js` encuentra el código y decide si la lectura es segura, `red.js` es la red que lee las letras (pesos en `public/datos/lector.bin`, 92 KB) y `escaner.js` la página.
+- Tras reconocer una carta se puede guardar esa misma foto como su imagen. `afina` (en `fotos.js`) propone las esquinas y la persona las confirma; si no se pide, no se guarda nada.
 - Una carta solo se da por buena si sale segura en varias miradas. El umbral es `SEGURA`, en `lector.js`.
 
 Cómo se entrena y se mide la red está en `entrena/README.md`.
@@ -61,7 +62,7 @@ En `/buzon` cada usuario guarda los anuncios de Vinted y Wallapop que comparte: 
 
 ## Fotos propias
 
-En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del usuario. Se guarda en IndexedDB, solo en ese navegador. `public/js/fotos.js` exporta `guardaFoto(id, canvas o blob)`, `fotoDe(id)`, `quitaFoto(id)`, `endereza(foto, esquinas)` y `recorta(archivo)`; cualquier elemento con `data-foto="id"` la enseña.
+En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del usuario. Se guarda en IndexedDB, solo en ese navegador. `public/js/fotos.js` exporta `guardaFoto(id, canvas o blob)`, `fotoDe(id)`, `quitaFoto(id)`, `endereza(foto, esquinas)` y `recorta(archivo, { esquinas })`; cualquier elemento con `data-foto="id"` la enseña.
 
 ## Color, logo y movimiento
 

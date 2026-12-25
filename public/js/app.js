@@ -4,13 +4,15 @@ try { const old = localStorage.getItem('silenole:v1'); if (old) { if (!localStor
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const user = document.body.dataset.user;
-const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 
 const readLocal = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 let mine = user ? Object.fromEntries(Object.entries(JSON.parse(document.body.dataset.mine || '{}')).map(([k, q]) => [k, { q }])) : readLocal();
 export const qty = (id) => mine[id]?.q ?? 0;
 const localItems = (o = mine) => Object.entries(o).map(([card, i]) => ({ card, qty: i.q, cond: i.c ?? '', paid: i.p ?? null, note: i.n ?? '' }));
+/** Lo justo para saber qué se tiene: sin notas ni precios pagados, que no hacen falta para filtrar ni para sumar. */
+const soloCopias = () => Object.entries(mine).map(([card, i]) => ({ card, qty: i.q }));
 const post = (url, data) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
 /* ---------- movimiento: solo transform y opacity, y nada si se pide menos movimiento ---------- */
@@ -43,7 +45,7 @@ function celebra(d) {
   const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
   const caja = e('dialog', 'celebra'); caja.setAttribute('aria-label', `${d.n}, expansión completa`); const mesa = e('div', 'escena'); mesa.dataset.forma = 'abanico'; mesa.setAttribute('aria-hidden', 'true');
   for (const [src, w, h] of d.k) { const s = e('span', 'scan'), i = new Image(w, h); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = src; s.append(i); mesa.append(s); }
-  const sello = e('p', 'sello', 'Completa'); const act = e('p', 'vit-btns'), sigue = e('button', 'btn btn-bolt', 'Seguir'); sigue.type = 'button'; sigue.onclick = () => caja.close(); const ver = e('a', 'btn btn-quiet', 'Ver la expansión'); ver.href = `/set/${d.c}`; act.append(sigue); if (location.pathname !== `/set/${d.c}`) act.append(ver);
+  const sello = e('p', 'sello'); sello.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Completa'; const act = e('p', 'vit-btns'), sigue = e('button', 'btn btn-bolt', 'Seguir'); sigue.type = 'button'; sigue.onclick = () => caja.close(); const ver = e('a', 'btn btn-quiet', 'Ver la expansión'); ver.href = `/set/${d.c}`; act.append(sigue); if (location.pathname !== `/set/${d.c}`) act.append(ver);
   caja.append(mesa, sello, e('h2', '', d.n), e('p', '', `Tienes sus ${d.m} cartas.`), act); caja.addEventListener('close', () => caja.remove()); caja.addEventListener('click', (x) => { if (x.target === caja) caja.close(); }); document.body.append(caja); caja.showModal(); navigator.vibrate?.([30, 60, 30]);
   if (quieto.matches) return; const cartas = $$('.scan', mesa);
   cartas.toReversed().forEach((c, i) => { const t = getComputedStyle(c).transform; c.animate([{ transform: `translate(-50%, 130%) rotate(${i % 2 ? 40 : -40}deg)`, opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: t }], { duration: 620, delay: i * 120, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.06)', fill: 'backwards' }).finished.then(() => brilla(c)).catch(() => {}); });
@@ -64,7 +66,7 @@ function paint(root = document) {
     el.dataset.qty = n;
     if ('toggle' in el.dataset) { el.setAttribute('aria-pressed', n > 0); continue; }
     for (const s of $$('.step', el)) { const menos = $('[data-step="-1"]', s); if (!n && document.activeElement === menos) $('[data-step="1"]', s).focus(); s.dataset.qty = n; $('output', s).replaceChildren(...word(n)); menos.disabled = !n; }
-    if (el.matches('.ranura')) ranura(el, n);
+    if (el.matches('.ranura')) ranura(el, n); if (el.dataset.u && n) importe(el, n);
     const f = $('[data-item]', el); if (f) { f.hidden = !n; if (!n) for (const x of f.elements) if (x.name) x.value = ''; }
   }
   $$('[data-board]', root).forEach(paintBoard);
@@ -90,7 +92,7 @@ let queue = Promise.resolve();
 function save(id, next) {
   const prev = mine[id];
   if (next.q > 0) mine[id] = next; else delete mine[id];
-  paint();
+  paint(); progreso();
   if (!user) {
     try { const all = readLocal(); if (next.q > 0) all[id] = next; else delete all[id]; localStorage.setItem(KEY, JSON.stringify(all)); mine = all; } catch { say('Este navegador no deja guardar datos. Crea una cuenta para no perderlos.'); }
     return;
@@ -100,7 +102,7 @@ function save(id, next) {
     const r = await post('/api/coleccion', data).catch(() => null);
     if (r?.ok) return;
     if (prev) mine[id] = prev; else delete mine[id];
-    paint(); say(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.');
+    paint(); progreso(); say(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.');
   });
 }
 export const setQty = (id, n) => save(id, { ...mine[id], q: Math.max(0, Math.min(999, n)) });
@@ -112,21 +114,34 @@ async function quita(id, nombre) {
   if (user && f) { const { cond, paid, note } = f.elements; old = { ...old, c: cond.value, p: cents(paid.value), n: note.value }; }
   else if (user && !('c' in old)) old = await whenSaved().then(() => fetch('/api/coleccion')).then((r) => r.json()).then((d) => { const i = d.items.find((x) => x.card === id); return i ? { q: i.qty, c: i.cond, p: i.paid, n: i.note } : old; }).catch(() => old);
   setQty(id, 0); refreshTotals();
-  say(old.q > 1 ? `${nombre}: quitadas las ${old.q}.` : `${nombre}: quitada.`, () => { save(id, old); if (box) drawCollection(); else refreshTotals(); if (f) rellena(f.elements, old); });
+  say(old.q > 1 ? `${nombre}: quitadas las ${old.q}.` : `${nombre}: quitada.`, () => { save(id, old); if (box && ver.orden === 'valor') drawCollection(); else refreshTotals(); if (f) rellena(f.elements, old); });
 }
 
-/** Un sitio del álbum pasa de hueco a carta. */
+const crea = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+/** Un sitio del álbum pasa de hueco a carta, o al revés si se quita la última copia. */
 function ranura(li, n) {
-  if (!n || !li.classList.contains('is-vacia')) return; const b = $('[data-cae]', li); if (!b) return; const { src, ancha, nom } = b.dataset; const foco = document.activeElement === b;
-  const a = document.createElement('a'), i = new Image(); a.className = `scan${ancha ? ' is-wide' : ''}`; a.href = `/carta/${li.dataset.card}`; a.dataset.cod = li.dataset.card; a.dataset.foto = li.dataset.card; i.alt = `Carta ${nom}`; i.referrerPolicy = 'no-referrer'; i.src = src; a.append(i); li.classList.remove('is-vacia'); b.replaceWith(a); if (foco) a.focus({ preventScroll: true });
+  const vacia = li.classList.contains('is-vacia'); if (vacia !== !!n || !li.dataset.nom) return; const { src, ancha, nom, cod, num, card } = li.dataset; const foco = li.contains(document.activeElement); li.classList.toggle('is-vacia', !n);
+  if (!n) { const b = crea('button'); b.type = 'button'; b.dataset.cae = ''; b.setAttribute('aria-label', `Añadir ${nom}, ${cod}`); b.append(crea('b', '', num), crea('span', '', nom)); li.replaceChildren(b); if (foco) b.focus({ preventScroll: true }); return; }
+  const caja = crea('div', 'tile-img'), a = crea('a', `scan${ancha ? ' is-wide' : ''}`), i = new Image(); a.href = `/carta/${card}`; a.dataset.cod = cod; a.dataset.foto = card; i.alt = `Carta ${nom}, ${cod}`; i.referrerPolicy = 'no-referrer'; i.src = src; a.append(i);
+  const paso = crea('div', 'step'); paso.dataset.qty = n; paso.innerHTML = '<button type="button" data-step="-1"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><output></output><button type="button" data-step="1"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
+  $('[data-step="-1"]', paso).setAttribute('aria-label', `Quitar una: ${nom}, ${cod}`); $('[data-step="1"]', paso).setAttribute('aria-label', `Añadir una: ${nom}, ${cod}`); $('output', paso).append(...word(n)); caja.append(a, paso); li.replaceChildren(caja); fotos(li); if (foco) a.focus({ preventScroll: true });
+}
+/** El importe de una carta de la colección es el de todas sus copias, y debajo se dice a cuánto sale cada una. */
+function importe(li, n) {
+  const u = Number(li.dataset.u), b = $('[data-importe]', li), c = $('[data-copias]', li); if (!b) return;
+  if (li.dataset.flojo) { const s = crea('span', '', '~'); s.setAttribute('aria-hidden', 'true'); b.replaceChildren(crea('span', 'vh', 'unos '), s, eur.format(u * n)); } else b.textContent = eur.format(u * n);
+  c.hidden = n < 2; c.textContent = `${n} copias a ${eur.format(u)}`;
 }
 /** Se ha conseguido una carta: que se note en el sitio donde se ha tocado. */
 function conseguida(id, el) {
   const casa = el.closest('[data-card]'); const paso = $('.step', casa) ?? el.closest('.step');
   if (casa.matches('.card-page')) c3d?.then((m) => m.de($('.card-scan .c3d'))?.salta()); else cae($('.scan', casa), casa.matches('.ranura'));
-  if (paso) { clase(paso, 'is-nueva', 1100); abre(paso); } completa(id);
+  if (paso) { clase(paso, 'is-nueva', 1100); if (!casa.matches('.ranura')) abre(paso); } completa(id);
 }
-let cerrar; const abre = (paso) => { for (const x of $$('.step.is-abierto')) if (x !== paso) x.classList.remove('is-abierto'); paso.classList.add('is-abierto'); clearTimeout(cerrar); cerrar = setTimeout(() => paso.classList.remove('is-abierto'), 3200); };
+/** El contador se queda abierto hasta que se toca otra cosa. */
+const cierra = (menos) => { for (const x of $$('.step.is-abierto')) if (x !== menos) x.classList.remove('is-abierto'); };
+const abre = (paso) => { cierra(paso); paso.classList.add('is-abierto'); };
+document.addEventListener('pointerdown', (e) => cierra(e.target.closest?.('.step')));
 
 /* ---------- clics ---------- */
 // Pulsar el número no se lleva el foco: si no, el contador se pliega entre pulsar y soltar y el clic se pierde
@@ -138,7 +153,7 @@ document.addEventListener('click', (e) => {
     return; }
   const cerrado = e.target.closest('.tile .step'); if (cerrado) { abre(cerrado); return; }
   const hueco = e.target.closest('[data-cae]');
-  if (hueco) { const li = hueco.closest('[data-card]'), id = li.dataset.card; setQty(id, 1); refreshTotals(); conseguida(id, li); say(`${hueco.dataset.nom}: añadida.`, () => { setQty(id, 0); drawCollection(); }); return; }
+  if (hueco) { const li = hueco.closest('[data-card]'), id = li.dataset.card; setQty(id, 1); refreshTotals(); conseguida(id, li); say(`${hueco.dataset.nom}: añadida.`, () => { setQty(id, 0); refreshTotals(); }); return; }
   const cell = e.target.closest('[data-toggle]');
   if (cell) {
     const id = cell.dataset.card; peek(cell);
@@ -223,24 +238,24 @@ async function load(url, push) {
   const u = new URL(url, location.href); if (push) history.pushState(null, '', u);
   try {
     let r;
-    if (!user && u.searchParams.get('tengo')) r = await fetch(`/parcial/cartas${u.search}`, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: localItems() }) });
+    if (!user && u.searchParams.get('tengo')) r = await fetch(`/parcial/cartas${u.search}`, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: soloCopias() }) });
     else { const p = new URL(u); p.searchParams.set('parcial', '1'); r = await fetch(p, { signal: ctl.signal }); }
     if (!r.ok) throw new Error(r.status);
-    results.innerHTML = await r.text(); paint(results); fotos(results); results.setAttribute('aria-busy', 'false');
+    results.innerHTML = await r.text(); paint(results); progreso(); fotos(results); results.setAttribute('aria-busy', 'false');
     cuentaFiltros(u.searchParams); if (toast.hidden) { $('.live').textContent = $('.count', results)?.textContent ?? 'Ninguna carta coincide'; }
   } catch (e) {
     if (e.name === 'AbortError') return;
     results.setAttribute('aria-busy', 'false'); say('No se han podido cargar las cartas. Comprueba la conexión.');
   }
 }
-const cuentaFiltros = (q) => { const n = ['serie', 'set', 'rareza', 'tipo', 'atributo', 'tengo', 'precio'].filter((k) => q.get(k)).length; $('[data-n-filtros]').textContent = n ? `Filtros (${n})` : 'Filtros'; $('[data-limpia]').hidden = !n; };
+const cuentaFiltros = (q) => { $('[data-limpia]').hidden = !['serie', 'set', 'rareza', 'tipo', 'atributo', 'tengo', 'precio'].some((k) => q.get(k)); };
 if (filters) {
   const go = () => { const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); load(`/cartas${q.size ? `?${q}` : ''}`, true); };
   let t; filters.addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(go, e.target.type === 'search' ? 220 : 0); });
   filters.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(t); go(); });
   results.addEventListener('click', (e) => { const a = e.target.closest('.pager a'); if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); load(a.href, true).then(() => { scrollTo(0, 0); $('.count')?.focus(); }); } });
   addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.name) el.value = q.get(el.name) ?? ''; load(location.href); });
-  $('[data-limpia]').addEventListener('click', (e) => { e.preventDefault(); for (const x of filters.elements) if (x.name && x.name !== 'q' && x.name !== 'orden') x.value = ''; go(); $('[data-n-filtros]').focus(); });
+  $('[data-limpia]').addEventListener('click', (e) => { e.preventDefault(); for (const x of filters.elements) if (x.name && x.name !== 'q' && x.name !== 'orden') x.value = ''; go(); $('#f-tengo').focus(); });
   if (!user && new URLSearchParams(location.search).get('tengo')) load(location.href);
 }
 
@@ -289,6 +304,7 @@ function seVa(li) { const otra = li.nextElementSibling ?? li.previousElementSibl
 document.addEventListener('click', async (e) => {
   const o = e.target.closest('[data-ordena]'); if (o && !box) { location.search = `orden=${o.dataset.ordena}`; return; } if (o) { ver.orden = o.dataset.ordena; guarda(ORDEN, ver.orden); ponVista(); drawCartas(); return; }
   const v = e.target.closest('[data-vistas] [data-vista]'); if (v) { guarda(VISTA, v.dataset.vista); ponVista(); return; }
+  const lu = e.target.closest('[data-mia-lupa]'); if (lu) { const si = lu.getAttribute('aria-expanded') !== 'true'; lu.setAttribute('aria-expanded', si); if (si) $('[data-mia-q]', box)?.focus(); return; }
   const m = e.target.closest('[data-valor-abre]'); if (m) { m.setAttribute('aria-expanded', m.getAttribute('aria-expanded') !== 'true'); return; }
   const mas = e.target.closest('.mias-mas'); if (mas && box) { e.preventDefault(); sigueCartas(mas); return; }
   const al = e.target.closest('[data-album]'); if (al && box) { al.disabled = true; const lista = $('.ranuras', al.closest('.pagina')); try { lista.innerHTML = await pide({ album: al.dataset.album }); fotos(lista); al.remove(); lista.querySelector('a, button')?.focus({ preventScroll: true }); } catch { al.disabled = false; say('No se ha podido abrir el álbum. Comprueba la conexión.'); } }
@@ -331,7 +347,7 @@ for (const t of $$('[data-arrastra]')) {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-corre]'); if (!b) return; const t = document.getElementById(b.getAttribute('aria-controls')); t.scrollBy({ left: Number(b.dataset.corre) * t.clientWidth * 0.7, behavior: quieto.matches ? 'auto' : 'smooth' }); });
 
 /* ---------- las cartas asoman al llegar a ellas. Solo las que aún no se ven, y una vez ---------- */
-const asoma = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { asoma.unobserve(x.target); x.target.classList.remove('is-baja'); } }, { threshold: 0.3 });
+const asoma = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { asoma.unobserve(x.target); x.target.classList.remove('is-baja'); } }, { threshold: 0.05 });
 function prepara(raiz) { if (quieto.matches) return; for (const e of $$('.exp .escena, [data-sube]', raiz)) if (e.getBoundingClientRect().top > innerHeight * 0.9) { e.classList.add('is-baja'); asoma.observe(e); } }
 prepara(document);
 
@@ -398,10 +414,15 @@ function mejor() {
 }
 const small = $('[data-mini]'); const inicial = small?.innerHTML;
 async function drawHome() {
-  const t = Object.keys(mine).length ? await post('/parcial/resumen', { items: localItems() }).then((r) => (r.ok ? r.text() : '')).catch(() => '') : '';
+  const t = Object.keys(mine).length ? await post('/parcial/resumen', { items: soloCopias() }).then((r) => (r.ok ? r.text() : '')).catch(() => '') : '';
   small.innerHTML = t || inicial; small.classList.remove('is-cargando'); mejor(); cercanas(); rueda($('[data-cifra]', small));
 }
-function progreso() { if (user && !box) return; for (const tr of $$('[data-set]')) { const code = tr.dataset.set; const n = Object.keys(mine).filter((id) => new RegExp(`^${code}-\\d+$`).test(id)).length; $('[data-have]', tr).textContent = n; const p = $('progress', tr); p.value = n; tr.classList.toggle('is-full', n >= p.max); const al = $('[data-album]', tr); if (al && n < p.max) al.textContent = `Abrir el álbum, faltan ${p.max - n}`; } exps?.repinta(); }
+/** Cuántas se tienen de cada expansión, sin variantes, en todas las barras de la página. */
+function progreso() {
+  const filas = $$('[data-set]'); if (!filas.length) return; const n = new Map(); for (const id of Object.keys(mine)) { const m = /^(.+)-\d+$/.exec(id); if (m) n.set(m[1], (n.get(m[1]) ?? 0) + 1); }
+  for (const f of filas) { const k = n.get(f.dataset.set) ?? 0, p = $('progress', f), al = $('[data-album]', f); $('[data-have]', f).textContent = k; p.value = k; f.classList.toggle('is-full', k >= p.max); if (al) al.textContent = k < p.max ? `Abrir el álbum, faltan ${p.max - k}` : 'Abrir el álbum entero'; }
+  exps?.repinta();
+}
 
 if (!user) {
   const dibuja = () => { paint(); progreso(); if (small) drawHome(); if (box) drawCollection(); };
