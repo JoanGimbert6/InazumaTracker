@@ -7,27 +7,71 @@ const user = document.body.dataset.user;
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
 const readLocal = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 let mine = user ? Object.fromEntries(Object.entries(JSON.parse(document.body.dataset.mine || '{}')).map(([k, q]) => [k, { q }])) : readLocal();
-const qty = (id) => mine[id]?.q ?? 0;
+export const qty = (id) => mine[id]?.q ?? 0;
 const localItems = (o = mine) => Object.entries(o).map(([card, i]) => ({ card, qty: i.q, cond: i.c ?? '', paid: i.p ?? null, note: i.n ?? '' }));
 const post = (url, data) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
+/* ---------- movimiento: solo transform y opacity, y nada si se pide menos movimiento ---------- */
+/** Un reflejo que cruza la carta una vez. */
+function brilla(scan) { if (!scan || quieto.matches) return; scan.classList.remove('is-brilla'); void scan.offsetWidth; scan.classList.add('is-brilla'); scan.addEventListener('animationend', () => scan.classList.remove('is-brilla'), { once: true }); }
+/** La carta cae en su sitio. Si ya se veía, se levanta y se deja caer. */
+function cae(scan, desdeFuera) {
+  if (!scan) return; if (quieto.matches) return;
+  const pasos = desdeFuera ? [{ transform: 'translateY(-90px) rotate(-7deg) scale(1.14)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'translateY(4px) scale(0.98)', offset: 0.72 }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'translateY(-26px) rotate(-3deg) scale(1.05)', offset: 0.38, easing: 'cubic-bezier(0.5, 0, 0.9, 0.4)' }, { transform: 'translateY(3px) scale(0.985)', offset: 0.74 }, { transform: 'none' }];
+  scan.animate(pasos, { duration: desdeFuera ? 520 : 460, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }).finished.then(() => brilla(scan)).catch(() => {});
+}
+const clase = (e, c, ms) => { if (!e) return; e.classList.remove(c); void e.offsetWidth; e.classList.add(c); setTimeout(() => e.classList.remove(c), ms); };
+/** Las cifras ruedan hasta su valor, como un marcador. Al acabar vuelve el texto normal. */
+function rueda(cifra, antes = '') {
+  if (!cifra || quieto.matches) return; const ve = [...cifra.childNodes].filter((n) => !n.classList?.contains('vh')).map((n) => n.textContent).join(''); if (ve === antes) return;
+  const hijos = [...cifra.childNodes]; const leido = document.createElement('span'); leido.className = 'vh'; leido.textContent = cifra.textContent;
+  const caja = document.createElement('span'); caja.className = 'ruedas'; caja.setAttribute('aria-hidden', 'true'); const viejas = antes.replace(/\D/g, ''), nuevas = ve.replace(/\D/g, ''); let k = 0; const fin = [];
+  for (const ch of ve) {
+    if (!/\d/.test(ch)) { caja.append(ch); continue; }
+    const col = document.createElement('span'), tira = document.createElement('span'); col.className = 'rueda'; for (let i = 0; i < 20; i++) { const d = document.createElement('i'); d.textContent = i % 10; tira.append(d); } col.append(tira); caja.append(col);
+    const pos = nuevas.length - k++; const de = Number(viejas.at(-pos) ?? 0), a = Number(ch); const hasta = a <= de && viejas ? (a === de ? a : a + 10) : viejas ? a : a + 10;
+    tira.style.transform = `translateY(${-hasta * 5}%)`; if (de !== hasta) fin.push(tira.animate([{ transform: `translateY(${-de * 5}%)` }, { transform: `translateY(${-hasta * 5}%)` }], { duration: 620 + k * 70, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).finished);
+  }
+  cifra.replaceChildren(leido, caja); Promise.allSettled(fin).then(() => { if (cifra.contains(caja)) cifra.replaceChildren(...hijos); });
+}
+const textoCifra = (c) => (c ? [...c.childNodes].filter((n) => !n.classList?.contains('vh')).map((n) => n.textContent).join('') : '');
+
+/** Expansión completa: sus cartas se reparten sobre la mesa y cae el sello. */
+function celebra(d) {
+  const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
+  const caja = e('dialog', 'celebra'); caja.setAttribute('aria-label', `${d.n}, expansión completa`); const mesa = e('div', 'escena'); mesa.dataset.forma = 'abanico'; mesa.setAttribute('aria-hidden', 'true');
+  for (const [src, w, h] of d.k) { const s = e('span', 'scan'), i = new Image(w, h); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = src; s.append(i); mesa.append(s); }
+  const sello = e('p', 'sello', 'Completa'); const act = e('p', 'vit-btns'), sigue = e('button', 'btn btn-bolt', 'Seguir'); sigue.type = 'button'; sigue.onclick = () => caja.close(); const ver = e('a', 'btn btn-quiet', 'Ver la expansión'); ver.href = `/set/${d.c}`; act.append(sigue); if (location.pathname !== `/set/${d.c}`) act.append(ver);
+  caja.append(mesa, sello, e('h2', '', d.n), e('p', '', `Tienes sus ${d.m} cartas.`), act); caja.addEventListener('close', () => caja.remove()); caja.addEventListener('click', (x) => { if (x.target === caja) caja.close(); }); document.body.append(caja); caja.showModal(); navigator.vibrate?.([30, 60, 30]);
+  if (quieto.matches) return; const cartas = $$('.scan', mesa);
+  cartas.toReversed().forEach((c, i) => { const t = getComputedStyle(c).transform; c.animate([{ transform: `translate(-50%, 130%) rotate(${i % 2 ? 40 : -40}deg)`, opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: t }], { duration: 620, delay: i * 120, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.06)', fill: 'backwards' }).finished.then(() => brilla(c)).catch(() => {}); });
+  sello.animate([{ transform: 'scale(2.4) rotate(-9deg)', opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: 'scale(0.94)', offset: 0.8 }, { transform: 'none' }], { duration: 420, delay: 160 + cartas.length * 120, easing: 'cubic-bezier(0.3, 0, 0.6, 1)', fill: 'backwards' });
+}
+/** Tras añadir una carta, mira si con ella se cierra su expansión. Las variantes no cuentan. */
+function completa(id) {
+  const e = $$('[data-completa]').find((x) => { const c = JSON.parse(x.dataset.completa).c; return id.startsWith(`${c}-`) && /^\d+$/.test(id.slice(c.length + 1)); }); if (!e) return;
+  const d = JSON.parse(e.dataset.completa); const n = Object.keys(mine).filter((x) => x.startsWith(`${d.c}-`) && /^\d+$/.test(x.slice(d.c.length + 1))).length; if (n >= d.m) setTimeout(() => celebra(d), quieto.matches ? 0 : 620);
+}
+
 /* ---------- pintar ---------- */
-const word = (n) => (n ? `Tienes ${n}` : 'Te falta');
+const word = (n) => { const s = document.createElement('span'); s.textContent = n ? 'Tienes ' : 'Te falta'; return n ? [s, String(n)] : [s]; };
 function paint(root = document) {
   for (const el of root.matches?.('[data-card]') ? [root] : $$('[data-card]', root)) {
     const n = qty(el.dataset.card);
     if (el.dataset.qty === String(n)) continue;
     el.dataset.qty = n;
     if ('toggle' in el.dataset) { el.setAttribute('aria-pressed', n > 0); continue; }
-    for (const s of $$('.step', el)) { s.dataset.qty = n; $('output', s).textContent = word(n); $('[data-step="-1"]', s).disabled = !n; }
-    const f = $('[data-item]', el); if (f) f.hidden = !n;
+    for (const s of $$('.step', el)) { const menos = $('[data-step="-1"]', s); if (!n && document.activeElement === menos) $('[data-step="1"]', s).focus(); s.dataset.qty = n; $('output', s).replaceChildren(...word(n)); menos.disabled = !n; }
+    if (el.matches('.ranura')) ranura(el, n);
+    const f = $('[data-item]', el); if (f) { f.hidden = !n; if (!n) for (const x of f.elements) if (x.name) x.value = ''; }
   }
   $$('[data-board]', root).forEach(paintBoard);
 }
 function paintBoard(b) {
   const cells = $$('.cell', b); const miss = cells.filter((c) => c.dataset.qty === '0');
-  $('[data-have]', b).textContent = cells.length - miss.length;
+  const cuenta = $('[data-have]', b), n = String(cells.length - miss.length); if (cuenta.textContent !== n) { cuenta.textContent = n; clase(cuenta, 'is-salta', 500); } b.classList.toggle('is-full', !miss.length);
   $('progress', b).value = cells.length - miss.length;
   const priced = miss.filter((c) => c.dataset.v); const sin = miss.length - priced.length;
   const falta = `Te ${miss.length === 1 ? 'falta' : 'faltan'} ${miss.length}`;
@@ -37,7 +81,7 @@ function paintBoard(b) {
 
 /* ---------- guardar ---------- */
 const toast = $('.toast'); let timer;
-function say(msg, undo) {
+export function say(msg, undo) {
   clearTimeout(timer); toast.replaceChildren(document.createTextNode(msg));
   if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Deshacer'; b.onclick = () => { toast.hidden = true; undo(); }; toast.append(b); }
   toast.hidden = false; timer = setTimeout(() => { toast.hidden = true; }, undo ? 7000 : 4000);
@@ -59,16 +103,46 @@ function save(id, next) {
     paint(); say(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.');
   });
 }
-const setQty = (id, n) => save(id, { ...mine[id], q: Math.max(0, Math.min(999, n)) });
+export const setQty = (id, n) => save(id, { ...mine[id], q: Math.max(0, Math.min(999, n)) });
+/** Cuando termine lo que se esté guardando en la cuenta. */
+export const whenSaved = () => queue;
+/** Quita la última copia. Deshacer devuelve también el estado, lo pagado y la nota. */
+async function quita(id, nombre) {
+  let old = mine[id]; let f = $('[data-item]'); if (f?.closest('[data-card]').dataset.card !== id) f = null;
+  if (user && f) { const { cond, paid, note } = f.elements; old = { ...old, c: cond.value, p: cents(paid.value), n: note.value }; }
+  else if (user && !('c' in old)) old = await whenSaved().then(() => fetch('/api/coleccion')).then((r) => r.json()).then((d) => { const i = d.items.find((x) => x.card === id); return i ? { q: i.qty, c: i.cond, p: i.paid, n: i.note } : old; }).catch(() => old);
+  setQty(id, 0); refreshTotals();
+  say(old.q > 1 ? `${nombre}: quitadas las ${old.q}.` : `${nombre}: quitada.`, () => { save(id, old); if (box) drawCollection(); else refreshTotals(); if (f) rellena(f.elements, old); });
+}
+
+/** Un sitio del álbum pasa de hueco a carta. */
+function ranura(li, n) {
+  if (!n || !li.classList.contains('is-vacia')) return; const b = $('[data-cae]', li); if (!b) return; const { src, ancha, nom } = b.dataset; const foco = document.activeElement === b;
+  const a = document.createElement('a'), i = new Image(); a.className = `scan${ancha ? ' is-wide' : ''}`; a.href = `/carta/${li.dataset.card}`; a.dataset.cod = li.dataset.card; a.dataset.foto = li.dataset.card; i.alt = `Carta ${nom}`; i.referrerPolicy = 'no-referrer'; i.src = src; a.append(i); li.classList.remove('is-vacia'); b.replaceWith(a); if (foco) a.focus({ preventScroll: true });
+}
+/** Se ha conseguido una carta: que se note en el sitio donde se ha tocado. */
+function conseguida(id, el) {
+  const casa = el.closest('[data-card]'); const paso = $('.step', casa) ?? el.closest('.step');
+  if (casa.matches('.card-page')) c3d?.then((m) => m.de($('.card-scan .c3d'))?.salta()); else cae($('.scan', casa), casa.matches('.ranura'));
+  if (paso) { clase(paso, 'is-nueva', 1100); abre(paso); } completa(id);
+}
+let cerrar; const abre = (paso) => { for (const x of $$('.step.is-abierto')) if (x !== paso) x.classList.remove('is-abierto'); paso.classList.add('is-abierto'); clearTimeout(cerrar); cerrar = setTimeout(() => paso.classList.remove('is-abierto'), 3200); };
 
 /* ---------- clics ---------- */
+// Pulsar el número no se lleva el foco: si no, el contador se pliega entre pulsar y soltar y el clic se pierde
+document.addEventListener('mousedown', (e) => { if (e.target.closest('.tile .step') && !e.target.closest('button')) e.preventDefault(); });
 document.addEventListener('click', (e) => {
   const step = e.target.closest('[data-step]');
-  if (step) { const id = step.closest('[data-card]').dataset.card; setQty(id, qty(id) + Number(step.dataset.step)); refreshTotals(); return; }
+  if (step) { const id = step.closest('[data-card]').dataset.card; const n = qty(id) + Number(step.dataset.step);
+    if (n < 1) quita(id, step.getAttribute('aria-label').replace(/^[^:]*: /, '')); else { const nueva = !qty(id); setQty(id, n); refreshTotals(); if (nueva) conseguida(id, step); else { clase($('output', step.parentElement), 'is-salta', 460); if (step.closest('.tile')) abre(step.parentElement); } }
+    return; }
+  const cerrado = e.target.closest('.tile .step'); if (cerrado) { abre(cerrado); return; }
+  const hueco = e.target.closest('[data-cae]');
+  if (hueco) { const li = hueco.closest('[data-card]'), id = li.dataset.card; setQty(id, 1); refreshTotals(); conseguida(id, li); say(`${hueco.dataset.nom}: añadida.`, () => { setQty(id, 0); drawCollection(); }); return; }
   const cell = e.target.closest('[data-toggle]');
   if (cell) {
-    const id = cell.dataset.card; const old = mine[id]; peek(cell);
-    if (old) { setQty(id, 0); if (old.q > 1) say(`${cell.dataset.name}: quitadas las ${old.q}.`, () => save(id, old)); } else { setQty(id, 1); cell.classList.add('is-new'); }
+    const id = cell.dataset.card; peek(cell);
+    if (mine[id]) quita(id, cell.dataset.name); else { setQty(id, 1); cell.classList.add('is-new'); cae($('.peek .scan', cell.closest('[data-board]')), true); completa(id); }
     return;
   }
   const copy = e.target.closest('[data-copy]'); if (copy) copyList();
@@ -80,11 +154,11 @@ function peek(cell) {
   const p = $('[data-peek]', cell.closest('[data-board]')); const d = cell.dataset; if (p.dataset.now === d.card) return;
   p.dataset.now = d.card; const [path, cb] = d.img.split('?'); const href = `/carta/${d.card}`;
   const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = `${IMG}/${path}/revision/latest/scale-to-width-down/300?${cb}`;
-  const s = $('.scan', p); s.classList.remove('is-broken'); s.href = href; s.replaceChildren(img);
+  const s = $('.scan', p); s.classList.remove('is-broken'); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
   const a = $('.peek-name a', p); a.href = href; a.textContent = d.name;
   $('.peek-meta', p).textContent = [cell.textContent.trim(), d.rar].filter(Boolean).join(', ');
-  const b = document.createElement('b'); const t = document.createElement('span'); const q = $('.price', p);
-  if (d.v) { b.textContent = eur.format(Number(d.v)); t.textContent = d.k; q.replaceChildren(b, ' ', t); } else { t.textContent = 'Sin precio aún'; q.replaceChildren(t); }
+  const b = document.createElement('b'); const t = document.createElement('span'); const q = $('.price', p); q.className = `price price-${d.c || 'none'}`;
+  if (d.v) { b.textContent = (d.c === 'l' || d.c === 'r' ? '~' : '') + eur.format(Number(d.v)); t.className = `pk pk-${d.c}`; t.textContent = d.k; q.replaceChildren(b, ' ', t); } else { t.textContent = 'Sin precio aún'; q.replaceChildren(t); }
 }
 let hover;
 document.addEventListener('pointerover', (e) => { const c = e.pointerType === 'mouse' && e.target.closest?.('.cell'); clearTimeout(hover); if (c) hover = setTimeout(() => peek(c), 90); });
@@ -111,16 +185,35 @@ for (const b of $$('[data-copy]')) b.hidden = false;
 
 /* ---------- ficha: estado, precio pagado y nota ---------- */
 const own = $('[data-item]');
+const cents = (v) => { const t = v.trim().replace(/\s*€$/, '').replace(',', '.'); return t === '' ? null : Math.round(Number(t) * 100); };
+const rellena = (f, i) => { f.cond.value = i.c ?? ''; f.paid.value = i.p != null ? (i.p / 100).toFixed(2).replace('.', ',') : ''; f.note.value = i.n ?? ''; };
 if (own) {
   const id = own.closest('[data-card]').dataset.card; const f = own.elements;
-  if (!user && mine[id]) { f.cond.value = mine[id].c ?? ''; f.paid.value = mine[id].p != null ? (mine[id].p / 100).toFixed(2).replace('.', ',') : ''; f.note.value = mine[id].n ?? ''; }
-  own.addEventListener('submit', (e) => e.preventDefault());
-  own.addEventListener('change', () => {
-    const t = f.paid.value.trim().replace(',', '.').replace(/\s*€$/, ''); const p = t === '' ? null : Math.round(Number(t) * 100);
-    const bad = p != null && !(p >= 0 && p <= 1e8); f.paid.setAttribute('aria-invalid', bad);
+  if (!user && mine[id]) rellena(f, mine[id]);
+  const guarda = () => {
+    const p = cents(f.paid.value); const bad = p != null && !(p >= 0 && p <= 1e8); f.paid.setAttribute('aria-invalid', bad);
     if (bad) return say('Escribe lo que pagaste con números, por ejemplo 3,50.');
     save(id, { q: qty(id) || 1, c: f.cond.value, p, n: f.note.value }); say('Guardado.');
-  });
+  };
+  own.addEventListener('submit', (e) => { e.preventDefault(); guarda(); }); own.addEventListener('change', guarda);
+}
+
+/* ---------- fotos propias ---------- */
+const modFotos = import('./fotos.js');
+const fotos = (raiz) => modFotos.then((m) => m.pintaFotos(raiz)).catch(() => {});
+fotos(document);
+const mifoto = $('[data-mifoto]');
+if (mifoto) {
+  const id = mifoto.dataset.mifoto; const txt = $('[data-mifoto-txt]', mifoto), quitar = $('[data-mifoto-quita]', mifoto), file = $('input', mifoto); mifoto.hidden = false;
+  const estado = (si) => { txt.textContent = si ? 'Cambiar mi foto' : 'Usar mi foto'; quitar.hidden = !si; };
+  modFotos.then(async (m) => {
+    estado((await m.conFoto()).has(id));
+    file.addEventListener('change', async () => {
+      const f = file.files[0]; file.value = ''; if (!f) return;
+      try { const c = await m.recorta(f, { apaisada: !!mifoto.dataset.apaisada }); if (!c) return; await m.guardaFoto(id, c); await m.pintaFotos(); estado(true); say('Tu foto ya sustituye al escaneo en este navegador.'); } catch { say('No se ha podido usar esa foto. Prueba con otra en JPG o PNG.'); }
+    });
+    quitar.addEventListener('click', async () => { await m.quitaFoto(id); location.reload(); });
+  }).catch(() => { mifoto.hidden = true; });
 }
 
 /* ---------- filtros sin recargar ---------- */
@@ -133,58 +226,187 @@ async function load(url, push) {
     if (!user && u.searchParams.get('tengo')) r = await fetch(`/parcial/cartas${u.search}`, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: localItems() }) });
     else { const p = new URL(u); p.searchParams.set('parcial', '1'); r = await fetch(p, { signal: ctl.signal }); }
     if (!r.ok) throw new Error(r.status);
-    results.innerHTML = await r.text(); paint(results); results.setAttribute('aria-busy', 'false');
-    if (toast.hidden) { $('.live').textContent = $('.count', results)?.textContent ?? 'Ninguna carta coincide'; }
+    results.innerHTML = await r.text(); paint(results); fotos(results); results.setAttribute('aria-busy', 'false');
+    cuentaFiltros(u.searchParams); if (toast.hidden) { $('.live').textContent = $('.count', results)?.textContent ?? 'Ninguna carta coincide'; }
   } catch (e) {
     if (e.name === 'AbortError') return;
     results.setAttribute('aria-busy', 'false'); say('No se han podido cargar las cartas. Comprueba la conexión.');
   }
 }
+const cuentaFiltros = (q) => { const n = ['serie', 'set', 'rareza', 'tipo', 'atributo', 'tengo', 'precio'].filter((k) => q.get(k)).length; $('[data-n-filtros]').textContent = n ? `Filtros (${n})` : 'Filtros'; $('[data-limpia]').hidden = !n; };
 if (filters) {
   const go = () => { const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); load(`/cartas${q.size ? `?${q}` : ''}`, true); };
   let t; filters.addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(go, e.target.type === 'search' ? 220 : 0); });
   filters.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(t); go(); });
   results.addEventListener('click', (e) => { const a = e.target.closest('.pager a'); if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); load(a.href, true).then(() => { scrollTo(0, 0); $('.count')?.focus(); }); } });
   addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.name) el.value = q.get(el.name) ?? ''; load(location.href); });
+  $('[data-limpia]').addEventListener('click', (e) => { e.preventDefault(); for (const x of filters.elements) if (x.name && x.name !== 'q' && x.name !== 'orden') x.value = ''; go(); $('[data-n-filtros]').focus(); });
   if (!user && new URLSearchParams(location.search).get('tengo')) load(location.href);
 }
 
 /* ---------- mi colección ---------- */
 const box = $('[data-collection]'); let tt;
+const guardado = (k, def) => { try { return localStorage.getItem(k) ?? def; } catch { return def; } }; const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin permiso */ } };
+const ORDEN = 'inazumatracker:orden', VISTA = 'inazumatracker:vista';
+const ver = { orden: guardado(ORDEN) === 'set' ? 'set' : 'valor', q: '', repes: '' };
+/** Pide la colección o un trozo: el servidor ordena, busca y pagina, así va igual con 10 cartas que con 4.000. */
+async function pide(extra = {}) {
+  const o = { ...ver, ...extra }; if (user) await queue;
+  const res = await (user ? fetch(`/coleccion?${new URLSearchParams({ ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '')), parcial: 1 })}`) : post('/parcial/coleccion', { items: localItems(), ver: o })); if (!res.ok) throw new Error(res.status); return res.text();
+}
+const vigila = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { vigila.unobserve(x.target); sigueCartas(x.target); } }, { rootMargin: '900px' });
+async function sigueCartas(a) {
+  if (a.dataset.va) return; a.dataset.va = 1; const caja = a.closest('[data-mias]');
+  try { const t = document.createElement('template'); t.innerHTML = await pide({ solo: 'cartas', desde: a.dataset.desde }); if (!a.isConnected) return; const lista = $('.mias', t.content);
+    if (lista) { $('.mias', caja).append(...lista.children); lista.remove(); } a.replaceWith(t.content); listo(caja); } catch { delete a.dataset.va; }
+}
+function listo(raiz) { fotos(raiz); for (const a of $$('.mias-mas', raiz)) vigila.observe(a); }
+/** Deja la barra y la vista como las eligió la persona. */
+function ponVista() {
+  const v = guardado(VISTA) === 'lista' ? 'lista' : 'grid'; const caja = $('[data-mias]', box ?? document); if (!caja) return; caja.dataset.vista = v; for (const b of $$('[data-vistas] [data-vista]')) b.setAttribute('aria-pressed', b.dataset.vista === v);
+  if (box) for (const b of $$('[data-ordena]')) b.setAttribute('aria-pressed', b.dataset.ordena === ver.orden); const vistas = $('[data-vistas]'); if (vistas) vistas.hidden = !!$('[data-ordena="set"][aria-pressed="true"]'); if (box) for (const x of $$('.orden [data-con-js]', box)) x.hidden = false;
+}
 async function drawCollection() {
+  const antes = textoCifra($('[data-cifra]', box));
   try {
-    const r = await (user ? fetch('/coleccion') : post('/parcial/coleccion', { items: localItems() }));
-    if (!r.ok) throw new Error(r.status);
-    const html = await r.text(); const only = $('[data-only-repes]', box)?.checked;
-    if (user) box.innerHTML = $('[data-collection]', new DOMParser().parseFromString(html, 'text/html')).innerHTML; else box.innerHTML = html;
-    if (only && $('[data-only-repes]', box)) { $('[data-only-repes]', box).checked = true; onlyRepes(); }
+    box.innerHTML = await pide(); const f = $('[data-only-repes]', box); if (f) f.checked = !!ver.repes; else if (ver.repes) { ver.repes = ''; return drawCollection(); }
+    ponVista(); listo(box); graficos(box); rueda($('[data-cifra]', box), antes);
   } catch { if ($('[data-skeleton]', box)) box.innerHTML = '<div class="empty"><h2>No se ha podido cargar</h2><p>Comprueba la conexión y recarga la página. Tus cartas siguen guardadas en este navegador.</p></div>'; }
 }
-function refreshTotals() { if (box) { clearTimeout(tt); tt = setTimeout(() => queue.then(drawCollection), 700); } }
-function onlyRepes() { const on = $('[data-only-repes]', box)?.checked; for (const tr of $$('.mine tbody tr', box)) tr.hidden = on && Number(tr.dataset.qty) < 2; }
-box?.addEventListener('change', (e) => { if (e.target.matches('[data-only-repes]')) onlyRepes(); });
+/** Solo la columna del valor: la lista no se vuelve a pintar y no se pierde el sitio. */
+async function drawValor() {
+  const col = $('[data-valor]', box); if (!col || !Object.keys(mine).length) return drawCollection(); const antes = textoCifra($('[data-cifra]', col)), abierto = $('[data-valor-abre]', col)?.getAttribute('aria-expanded');
+  try { const t = await pide({ solo: 'valor', q: '', repes: '' }); col.innerHTML = t; $('[data-valor-abre]', col)?.setAttribute('aria-expanded', abierto ?? 'false'); graficos(col); rueda($('[data-cifra]', col), antes); progreso(); } catch { /* se queda el valor de antes */ }
+}
+async function drawCartas() { const caja = $('[data-mias]', box); if (!caja) return; try { const t = await pide({ solo: 'cartas' }); caja.innerHTML = t; ponVista(); listo(caja); } catch { say('No se han podido cargar las cartas. Comprueba la conexión.'); } }
+let tf;
+function refreshTotals() {
+  if (filters && new URLSearchParams(location.search).get('tengo')) { clearTimeout(tf); tf = setTimeout(() => queue.then(() => load(location.href)), 1600); }
+  if (box) { clearTimeout(tt); tt = setTimeout(() => queue.then(drawValor), 500); for (const li of $$('.mia[data-qty="0"]', box)) seVa(li); }
+}
+/** La carta que se quita sale de la lista; deshacer la devuelve porque se vuelve a pedir. */
+function seVa(li) { const otra = li.nextElementSibling ?? li.previousElementSibling; const foco = li.contains(document.activeElement); const quita = () => { li.remove(); if (foco) $('h3 a', otra ?? box)?.focus({ preventScroll: true }); }; if (quieto.matches) quita(); else li.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.9)' }], { duration: 180, easing: 'ease-in' }).finished.then(quita, quita); }
+document.addEventListener('click', async (e) => {
+  const o = e.target.closest('[data-ordena]'); if (o && !box) { location.search = `orden=${o.dataset.ordena}`; return; } if (o) { ver.orden = o.dataset.ordena; guarda(ORDEN, ver.orden); ponVista(); drawCartas(); return; }
+  const v = e.target.closest('[data-vistas] [data-vista]'); if (v) { guarda(VISTA, v.dataset.vista); ponVista(); return; }
+  const m = e.target.closest('[data-valor-abre]'); if (m) { m.setAttribute('aria-expanded', m.getAttribute('aria-expanded') !== 'true'); return; }
+  const mas = e.target.closest('.mias-mas'); if (mas && box) { e.preventDefault(); sigueCartas(mas); return; }
+  const al = e.target.closest('[data-album]'); if (al && box) { al.disabled = true; const lista = $('.ranuras', al.closest('.pagina')); try { lista.innerHTML = await pide({ album: al.dataset.album }); fotos(lista); al.remove(); lista.querySelector('a, button')?.focus({ preventScroll: true }); } catch { al.disabled = false; say('No se ha podido abrir el álbum. Comprueba la conexión.'); } }
+});
+let tq; box?.addEventListener('input', (e) => { if (!e.target.matches('[data-mia-q]')) return; clearTimeout(tq); tq = setTimeout(() => { ver.q = e.target.value.trim(); drawCartas(); }, 220); });
+box?.addEventListener('change', (e) => { if (e.target.matches('[data-only-repes]')) { ver.repes = e.target.checked ? '1' : ''; drawCartas(); } });
 
 async function merge() { // al entrar, sube lo marcado como invitado sin pisar lo que ya hay en la cuenta
   const local = readLocal(); if (!Object.keys(local).length) return;
   const r = await post('/api/coleccion/fusionar', { items: localItems(local) }).catch(() => null);
   if (!r?.ok) return say('No se han podido añadir las cartas de este navegador. Recarga para reintentarlo.');
-  localStorage.removeItem(KEY); mine = Object.fromEntries((await r.json()).items.map((i) => [i.card, { q: i.qty }])); await drawCollection(); say('Hemos añadido lo que tenías marcado en este navegador.');
+  const data = await r.json();
+  if (!data.rejected) localStorage.removeItem(KEY);
+  mine = Object.fromEntries(data.items.map((i) => [i.card, { q: i.qty }])); await drawCollection();
+  say(data.rejected ? 'Algunas cartas no se han podido añadir; las mantenemos en este navegador.' : 'Hemos añadido lo que tenías marcado en este navegador.');
 }
 
 /* ---------- gráfico e imágenes ---------- */
-for (const fig of $$('[data-chart]')) {
+function graficos(raiz) { for (const fig of $$('[data-chart]', raiz)) {
   const tip = $('.tip', fig);
-  const show = (e) => { const g = e.target.closest('.pt'); if (!g) { tip.hidden = true; return; } tip.textContent = g.dataset.tip; tip.hidden = false; const a = g.getBoundingClientRect(), b = fig.getBoundingClientRect(); tip.style.transform = `translate(${Math.max(0, Math.min(b.width - tip.offsetWidth, a.x - b.x + a.width / 2 - tip.offsetWidth / 2))}px, ${Math.max(0, a.y - b.y - tip.offsetHeight - 4)}px)`; };
-  fig.addEventListener('pointerover', show); fig.addEventListener('focusin', show); fig.addEventListener('pointerleave', () => { tip.hidden = true; }); fig.addEventListener('focusout', () => { tip.hidden = true; });
+  const show = (e) => { const g = e.target.closest('.pt'); if (!g) { tip.hidden = true; return; } tip.textContent = g.dataset.tip; tip.hidden = false; const a = $('.hit', g).getBoundingClientRect(), b = fig.getBoundingClientRect(); tip.style.transform = `translate(${Math.max(0, Math.min(b.width - tip.offsetWidth, a.x - b.x + a.width / 2 - tip.offsetWidth / 2))}px, ${Math.max(0, a.y - b.y - tip.offsetHeight - 4)}px)`; };
+const cerca = (e) => { let g, d = 1e9; for (const p of $$('.pt', fig)) { const r = $('.hit', p).getBoundingClientRect(); const x = Math.hypot(r.x + r.width / 2 - e.clientX, (r.y + r.height / 2 - e.clientY) / 3); if (x < d) { d = x; g = p; } } show({ target: g }); };
+  const plano = $('.chart-p', fig); plano.addEventListener('pointermove', cerca); plano.addEventListener('pointerdown', cerca); plano.addEventListener('pointerleave', () => { tip.hidden = true; }); fig.addEventListener('focusin', show); fig.addEventListener('focusout', () => { tip.hidden = true; });
+} }
+graficos(document);
+if (user && box) { if (ver.orden === 'set') drawCartas(); ponVista(); listo(box); rueda($('[data-cifra]', box)); } else if (!box) { ponVista(); rueda($('.valor [data-cifra]')); }
+
+/* ---------- el panel de los precios ---------- */
+const panel = $('[data-panel]');
+document.addEventListener('click', (e) => { if (e.target.closest('[data-precios]') && panel?.showModal && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); panel.showModal(); } else if (e.target.closest('[data-cierra]') || e.target === panel) panel.close(); });
+
+/* ---------- tiras que se arrastran con el ratón, con inercia. Con el dedo ya lo hace el navegador ---------- */
+for (const t of $$('[data-arrastra]')) {
+  let id = null, x0, s0, lx, lt, v = 0, movida = false, raf; const mide = () => { for (const m of $$(`[aria-controls="${t.id}"]`)) m.parentElement.hidden = t.scrollWidth <= t.clientWidth + 4 || !matchMedia('(hover: hover)').matches; }; mide(); addEventListener('resize', mide);
+  t.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; cancelAnimationFrame(raf); id = e.pointerId; x0 = lx = e.clientX; s0 = t.scrollLeft; lt = e.timeStamp; v = 0; movida = false; });
+  t.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const dx = e.clientX - x0; if (!movida) { if (Math.abs(dx) < 6) return; movida = true; t.setPointerCapture(id); t.classList.add('is-cogida'); } v = v * 0.7 + ((lx - e.clientX) / Math.max(1, e.timeStamp - lt)) * 0.3; lx = e.clientX; lt = e.timeStamp; t.scrollLeft = s0 - dx; });
+  const suelta = (e) => { if (e.pointerId !== id) return; id = null; t.classList.remove('is-cogida'); if (!movida || quieto.matches || e.timeStamp - lt > 90) return; let antes = performance.now(), pos = t.scrollLeft; const anda = (n) => { const dt = Math.min(40, n - antes); antes = n; pos += v * dt; v *= 0.996 ** dt; t.scrollLeft = pos; if (Math.abs(v) > 0.02 && pos > 0 && pos < t.scrollWidth - t.clientWidth) raf = requestAnimationFrame(anda); }; raf = requestAnimationFrame(anda); };
+  t.addEventListener('pointerup', suelta); t.addEventListener('pointercancel', suelta); t.addEventListener('dragstart', (e) => e.preventDefault()); t.addEventListener('click', (e) => { if (movida) { e.preventDefault(); e.stopPropagation(); movida = false; } }, true);
 }
-const broken = (img) => { img.closest('.scan')?.classList.add('is-broken'); img.hidden = true; };
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-corre]'); if (!b) return; const t = document.getElementById(b.getAttribute('aria-controls')); t.scrollBy({ left: Number(b.dataset.corre) * t.clientWidth * 0.7, behavior: quieto.matches ? 'auto' : 'smooth' }); });
+
+/* ---------- las cartas asoman al llegar a ellas. Solo las que aún no se ven, y una vez ---------- */
+const asoma = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { asoma.unobserve(x.target); x.target.classList.remove('is-baja'); } }, { threshold: 0.3 });
+function prepara(raiz) { if (quieto.matches) return; for (const e of $$('.exp .escena, [data-sube]', raiz)) if (e.getBoundingClientRect().top > innerHeight * 0.9) { e.classList.add('is-baja'); asoma.observe(e); } }
+prepara(document);
+
+/* ---------- expansiones: una serie cada vez, con buscador ---------- */
+const exps = $('[data-expansiones]');
+if (exps) {
+  const busca = $('[data-exp-busca]', exps), q = $('input', busca), nada = $('[data-exp-nada]', exps), emp = $('[data-empezadas]', exps), fam = $$('[data-fam]', exps); let cual = fam.some((x) => `#${x.id}` === location.hash) ? location.hash.slice(1) : 'ie', solo = false; busca.hidden = false;
+  const pliega = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFKC').toLowerCase(); const empezada = (li) => Number($('[data-have]', li).textContent) > 0;
+  const pinta = () => {
+    const w = pliega(q.value).split(/\s+/).filter(Boolean); const todas = w.length > 0 || solo; let hay = 0;
+    for (const f of fam) { let n = 0; for (const li of $$('.exp', f)) { const si = w.every((x) => li.dataset.busca.includes(x)) && (!solo || empezada(li)); li.hidden = !si; if (si) n++; } for (const u of $$('.exps', f)) u.hidden = ![...u.children].some((x) => !x.hidden); const t = $('.familia-t', f); if (t) t.hidden = todas || t.nextElementSibling.hidden; f.hidden = !n || (!todas && f.id !== cual); if (!f.hidden) hay += n; }
+    exps.classList.toggle('is-una', !todas); nada.hidden = hay > 0; for (const a of $$('[data-familia]', exps)) a.setAttribute('aria-current', !todas && a.dataset.familia === cual); emp.setAttribute('aria-pressed', solo);
+  };
+  exps.repinta = () => { const n = $$('.exp', exps).filter(empezada).length; emp.hidden = !n; $('span', emp).textContent = n; if (!n) solo = false; pinta(); };
+  exps.addEventListener('click', (e) => { const a = e.target.closest('[data-familia]'); if (a) { e.preventDefault(); cual = a.dataset.familia; solo = false; q.value = ''; history.replaceState(null, '', `#${cual}`); pinta(); const nav = $('.familias', exps); if (nav.getBoundingClientRect().top <= 0) scrollTo(0, exps.offsetTop + nav.offsetTop - exps.offsetTop); } if (e.target.closest('[data-empezadas]')) { solo = !solo; pinta(); } });
+  q.addEventListener('input', pinta); busca.addEventListener('submit', (e) => e.preventDefault()); exps.repinta(); prepara(exps);
+}
+const broken = (img) => { img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
-for (const i of $$('.scan img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
+for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
+
+/* ---------- buscador del móvil ---------- */
+const lupa = $('[data-lupa]');
+lupa?.addEventListener('click', () => { const si = lupa.getAttribute('aria-expanded') !== 'true'; lupa.setAttribute('aria-expanded', si); $('.top').classList.toggle('is-buscando', si); if (si) $('#top-q').focus(); });
+$('#top-find')?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lupa.getAttribute('aria-expanded') === 'true') { lupa.click(); lupa.focus(); } });
+
+/* ---------- vitrina de la portada ---------- */
+const vit = $('[data-vitrina]'); const c3d = $('.c3d') ? import('./carta3d.js') : null;
+async function ponVitrina(b, seco) {
+  const { activa } = await c3d; const d = JSON.parse(b.dataset.vit); const caja = $('.c3d', vit); const carta = activa(caja);
+  for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b);
+  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = '380px'; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
+  await Promise.race([pre.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+  if (b.getAttribute('aria-pressed') !== 'true') return; // ya se ha elegido otra
+  const pinta = () => {
+    $('.c3d-talla', caja).setAttribute('viewBox', `0 0 ${d.w} ${d.h}`); $('.c3d-sin b', caja).textContent = d.n; $('.c3d-sin span', caja).textContent = d.c; caja.classList.remove('is-broken');
+    const img = $('.c3d-frente img', caja); img.hidden = false; img.alt = `Carta ${d.n}, ${d.c}`; if (d.ss) img.srcset = d.ss; else img.removeAttribute('srcset'); img.src = d.s; caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = 'g'; fotos(vit);
+    caja.dataset.brillo = d.b; caja.setAttribute('aria-label', `Carta ${d.n}, ${d.c}. Flechas izquierda y derecha para girarla, Intro para ampliarla.`);
+    const pie = $('[data-vit-pie]', vit); const a = $('a', pie); a.href = `/carta/${d.id}`; a.textContent = d.n; $('.vit-nom span', pie).textContent = [d.c, d.r].filter(Boolean).join(', ');
+    const p = $('.price', pie); p.className = `price price-${d.k}`; const n = document.createElement('b'), t = document.createElement('span'); n.textContent = (d.k === 'l' || d.k === 'r' ? '~' : '') + d.p; t.className = `pk pk-${d.k}`; t.textContent = d.kt; p.replaceChildren(n, ' ', t);
+  };
+  caja.dataset.serie = d.e; $('.c3d-dorso img', caja).src = d.d || `/img/dorso-${d.e}.svg`; if (d.d) caja.dataset.dorso = d.d; else delete caja.dataset.dorso;
+  if (seco) pinta(); else carta.cambia(pinta);
+}
+/* La carta grande cambia sola cada pocos segundos, dando una vuelta. Se para al mirarla de cerca, al elegir una, con el botón y si se pide menos movimiento */
+let turno, vitVista = true; const parada = () => $('[data-c3d-mando="pausa"]', vit)?.getAttribute('aria-pressed') === 'true';
+function espera(ms = 5200) {
+  clearTimeout(turno); if (!vit || quieto.matches) return;
+  turno = setTimeout(async () => {
+    const zona = [$('.vit-escena', vit), $('.vit-tira', vit)];
+    if (!document.hidden && vitVista && !parada() && !document.querySelector('dialog[open]') && !zona.some((z) => z.matches(':hover, :focus-within') || $('.is-cogida', z))) { const l = $$('[data-vit]', vit); $('[data-vit-pie]', vit).setAttribute('aria-live', 'off'); await ponVitrina(l[(l.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % l.length]); }
+    espera();
+  }, ms);
+}
+if (vit) { new IntersectionObserver((l) => { vitVista = l[0].isIntersecting; }, { threshold: 0.3 }).observe($('.vit-escena', vit)); espera(); }
+vit?.addEventListener('click', (e) => { const b = e.target.closest('[data-vit]'); if (b && b.getAttribute('aria-pressed') !== 'true') { $('[data-vit-pie]', vit).setAttribute('aria-live', 'polite'); ponVitrina(b); espera(14000); } });
+/** Quien ya tiene cartas ve las expansiones que tiene más cerca de completar. */
+function cercanas() { const t = $('[data-cerca]', vit); const casa = $('[data-casa]'); if (!t || !casa) return; casa.replaceChildren(...t.content.children); t.remove(); $('[data-casa-t]').textContent = 'Las que tienes más cerca'; prepara(casa); }
+/** La mejor carta de quien ya tiene colección va la primera de la tira. */
+function mejor() {
+  const t = $('[data-mejor]', vit); if (!t) return; const nueva = t.content.firstElementChild; const id = JSON.parse(nueva.dataset.vit).id; const tira = $('.vit-tira', vit); t.remove();
+  if (JSON.parse(tira.firstElementChild.dataset.vit).id === id) return;
+  $$('[data-vit]', tira).find((b) => JSON.parse(b.dataset.vit).id === id)?.remove(); $('[data-mia]', tira)?.remove(); if (tira.children.length > 5) tira.lastElementChild.remove(); nueva.dataset.mia = ''; tira.prepend(nueva); ponVitrina(nueva, true);
+}
+const small = $('[data-mini]'); const inicial = small?.innerHTML;
+async function drawHome() {
+  const t = Object.keys(mine).length ? await post('/parcial/resumen', { items: localItems() }).then((r) => (r.ok ? r.text() : '')).catch(() => '') : '';
+  small.innerHTML = t || inicial; small.classList.remove('is-cargando'); mejor(); cercanas(); rueda($('[data-cifra]', small));
+}
+function progreso() { if (user && !box) return; for (const tr of $$('[data-set]')) { const code = tr.dataset.set; const n = Object.keys(mine).filter((id) => new RegExp(`^${code}-\\d+$`).test(id)).length; $('[data-have]', tr).textContent = n; const p = $('progress', tr); p.value = n; tr.classList.toggle('is-full', n >= p.max); const al = $('[data-album]', tr); if (al && n < p.max) al.textContent = `Abrir el álbum, faltan ${p.max - n}`; } exps?.repinta(); }
 
 if (!user) {
-  paint();
-  for (const tr of $$('[data-set]')) { /* progreso por set para invitados */ const code = tr.dataset.set; const n = Object.keys(mine).filter((id) => new RegExp(`^${code}-\\d+$`).test(id)).length; $('[data-have]', tr).textContent = n; const p = $('progress', tr); p.value = n; tr.classList.toggle('is-full', n >= p.max); }
-  const small = $('[data-mini]'); if (small && Object.keys(mine).length) post('/parcial/resumen', { items: localItems() }).then((r) => (r.ok ? r.text() : '')).then((t) => { if (t) small.innerHTML = t; }).catch(() => {});
-  if (box) drawCollection();
-  addEventListener('storage', (e) => { if (e.key === KEY) { mine = readLocal(); paint(); if (box) drawCollection(); } });
-} else if ($('[data-merge]')) { history.replaceState(null, '', '/coleccion'); merge(); }
+  const dibuja = () => { paint(); progreso(); if (small) drawHome(); if (box) drawCollection(); };
+  if (small && Object.keys(mine).length) small.classList.add('is-cargando');
+  dibuja(); const relee = () => { mine = readLocal(); dibuja(); };
+  addEventListener('storage', (e) => { if (e.key === KEY) relee(); }); addEventListener('pageshow', (e) => { if (e.persisted) relee(); });
+} else if (small) { mejor(); cercanas(); rueda($('[data-cifra]', small)); }
+else if ($('[data-merge]')) { history.replaceState(null, '', '/coleccion'); merge(); }

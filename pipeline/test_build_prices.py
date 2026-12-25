@@ -1,0 +1,491 @@
+"""Tests unitarios (sin red) para pipeline/build_prices.py.
+
+Cubre los 10 puntos de la auditoria y las reglas del formato nuevo de data/lecturas/*.json.
+"""
+import datetime as dt
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import build_prices as bp
+
+
+def make_fixture(tmp: pathlib.Path, cards, sets, raw_mercari=None, lecturas=None, vistos_eu=None, espana=None, fx_rates=None):
+    app = tmp / "app"
+    app.mkdir(parents=True, exist_ok=True)
+    (tmp / "lecturas").mkdir(exist_ok=True)
+    (app / "cards.json").write_text(json.dumps(cards, ensure_ascii=False), encoding="utf8")
+    (app / "sets.json").write_text(json.dumps(sets, ensure_ascii=False), encoding="utf8")
+    if espana is None:
+        espana = {
+            "visto": "2026-12-24",
+            "tipos": [
+                {"tipo": "EU 1", "eur": 0.20, "src": "Wallapop", "url": "https://w/1", "comun": True, "grupo": "Comunes europeas"},
+                {"tipo": "EU 2", "eur": 0.34, "src": "Vinted", "url": "https://v/2", "comun": True, "grupo": "Comunes europeas"},
+                {"tipo": "JP C1", "eur": 0.20, "src": "Vinted", "url": "https://v/3", "grupo": "Comunes japonesas"},
+                {"tipo": "JP C2", "eur": 0.50, "src": "Vinted", "url": "https://v/4", "grupo": "Comunes japonesas"},
+                {"tipo": "Plat", "eur": 1.50, "src": "Vinted", "url": "https://v/5", "grupo": "Plateadas"},
+                {"tipo": "Dor", "eur": 4.00, "src": "Wallapop", "url": "https://w/6", "grupo": "Doradas"},
+            ],
+        }
+    (app / "espana.json").write_text(json.dumps(espana, ensure_ascii=False), encoding="utf8")
+    if fx_rates is None:
+        fx_rates = {"2026-12-24": {"JPY": 173.21, "USD": 1.0695, "GBP": 0.83}}
+    (tmp / "fx_rates.json").write_text(json.dumps(fx_rates, ensure_ascii=False), encoding="utf8")
+    if raw_mercari is not None:
+        (tmp / "raw_mercari.jsonl").write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in raw_mercari),
+            encoding="utf8",
+        )
+    if vistos_eu is not None:
+        (tmp / "vistos_eu.txt").write_text(vistos_eu, encoding="utf8")
+    if lecturas:
+        for name, data in lecturas.items():
+            (tmp / "lecturas" / name).write_text(json.dumps(data, ensure_ascii=False), encoding="utf8")
+    return tmp
+
+
+def card(cid, set_code, num, rar="", name="Carta", jp="円堂 守", var=""):
+    return {
+        "id": cid, "set": set_code, "num": num, "name": name, "romaji": "", "jp": jp,
+        "eu": "", "type": "Jugador", "pos": "FW", "attr": "F", "team": "Raimon",
+        "rar": rar, "var": var, "img": [["a/aa/x.png", 1, 200, 280]],
+    }
+
+
+def set_obj(code, serie="go", kind="sobre", n=68, eu=False):
+    return {"code": code, "serie": serie, "name": code, "kind": kind, "prod": code, "jp": "", "date": "2012-01-01", "n": n, "eu": eu}
+
+
+class TestBuildPrices(unittest.TestCase):
+    def run_pipeline(self, tmp, **kw):
+        return bp.build_prices(
+            data_dir=tmp,
+            offline=kw.pop("offline", True),
+            fx_date=kw.pop("fx_date", "2026-12-24"),
+            today=kw.pop("today", dt.date(2026, 12, 24)),
+            use_db=False,
+            write_outputs=kw.pop("write_outputs", True),
+            **kw,
+        )
+
+    def test_01_mercari_floor_suelo_and_monotonic_reference(self):
+        # 10 comunes + 10 U (caras) + 10 R (mas baratas) + 10 SR + 10 LR en serie ie
+        sets = [set_obj("1-1", serie="ie", n=100)]
+        cards = (
+            [card(f"1-1-{i:03}", "1-1", f"{i:03}", "C") for i in range(1, 13)]
+            + [card(f"1-1-{i:03}", "1-1", f"{i:03}", "U") for i in range(21, 33)]
+            + [card(f"1-1-{i:03}", "1-1", f"{i:03}", "R") for i in range(41, 53)]
+            + [card(f"1-1-{i:03}", "1-1", f"{i:03}", "SR") for i in range(61, 73)]
+        )
+        # Anuncios a 300 JPY (suelo) en C y R, mas precios no-suelo donde U > R (debe aplanarse monotonicamente)
+        raw = [
+            {"url": f"/item/c{i}", "title": f"イナズマイレブンTCG 1-1 {i:03}/100[C]：円堂 守", "price": "¥300", "sold": False, "seen": "2026-12-24"}
+            for i in range(1, 10)
+        ] + [
+            {"url": f"/item/u{i}", "title": f"イナズマイレブンTCG 1-1 {i:03}/100[U]：円堂 守", "price": "¥500", "sold": False, "seen": "2026-12-24"}
+            for i in range(21, 30)
+        ] + [
+            {"url": f"/item/sr{i}", "title": f"イナズマイレブンTCG 1-1 {i:03}/100[SR]：円堂 守", "price": "¥900", "sold": False, "seen": "2026-12-24"}
+            for i in range(61, 70)
+        ]
+        # R a 1,00 EUR en Vinted (no suelo), mas barato que U (500 JPY = 2,89 EUR)
+        lecturas = {
+            "r.json": [
+                {"w": "vinted", "url": f"https://www.vinted.es/items/{i}", "precio": 1.0, "moneda": "EUR", "por": "carta", "cartas": f"1-1-{i:03}", "tipo": "oferta", "visto": "2026-12-24"}
+                for i in range(41, 51)
+            ]
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, raw_mercari=raw, lecturas=lecturas)
+            out, stats, refs, _ = self.run_pipeline(tmp)
+            # Comun con anuncio a 300 JPY sigue existiendo pero marcada con suelo: True
+            self.assertEqual(out["1-1-001"]["k"], "o")
+            self.assertTrue(out["1-1-001"]["suelo"])
+            self.assertTrue(out["1-1-001"]["obs"][0]["suelo"])
+            # Comun sin anuncio usa orientativo de lote (0,35 EUR), NO 1,73 EUR
+            self.assertEqual(out["1-1-012"]["k"], "r")
+            self.assertAlmostEqual(out["1-1-012"]["v"], 0.35, places=2)
+            # Monotonicidad: C <= U <= R <= SR
+            self.assertLessEqual(out["1-1-012"]["v"], out["1-1-032"]["v"])
+            self.assertLessEqual(out["1-1-032"]["v"], out["1-1-052"]["v"])
+            self.assertLessEqual(out["1-1-052"]["v"], out["1-1-072"]["v"])
+
+    def test_02_lot_splitting_scale_eu_foreign_and_absurd_ratio(self):
+        sets = [
+            set_obj("IG-08", serie="go", n=68, eu=False),
+            set_obj("FF", serie="ie", n=100, eu=True),
+            set_obj("S1", serie="ie", n=25, eu=True),
+        ]
+        cards = [
+            card("IG-08-010", "IG-08", "010", "C"),
+            card("IG-08-011", "IG-08", "011", "C"),
+            card("IG-08-012", "IG-08", "012", "SR"),
+            card("IG-08-013", "IG-08", "013", "C"),
+            card("S1-02", "S1", "02", "C"),
+            card("S1-03", "S1", "03", "C"),
+        ]
+        # IG-08-010 tiene anuncio suelo 300 JPY: en el reparto del lote NO debe usar 1,73 frente a 0,35
+        raw = [
+            {"url": "/item/fl1", "title": "イナズマイレブンTCG IG-08 010/068[C]：円堂 守", "price": "¥300", "sold": False, "seen": "2026-12-24"}
+        ]
+        lecturas = {
+            "lotes.json": {
+                "visto": "2026-12-24",
+                "lotes": [
+                    # Lote normal JP: 1 comun identificada + 1 comun suelo + 1 SR + 1 comun sin identificar = 5 EUR
+                    {"w": "vinted", "id": "ok1", "eur": 5.0, "por": "lote", "n": 4, "cartas": "IG-08-010 IG-08-011 IG-08-012"},
+                    # Lote con objeto ajeno (llavero): descartado
+                    {"w": "ebay", "id": "llavero", "eur": 45.0, "por": "lote", "n": 4, "cartas": "IG-08-013", "nota": "incluye un llavero"},
+                    # Lote con relacion precio/suma absurda (50 EUR por 2 comunes): descartado
+                    {"w": "ebay", "id": "absurdo", "eur": 50.0, "por": "lote", "n": 2, "cartas": "IG-08-013"},
+                    # Lote europeo valido: 4 comunes EU a 1,08 EUR (0,27 c/u)
+                    {"w": "vinted", "id": "eu1", "eur": 1.08, "por": "lote", "n": 4, "cartas": "S1-02 S1-03"},
+                ],
+            }
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, raw_mercari=raw, lecturas=lecturas)
+            out, stats, _, _ = self.run_pipeline(tmp)
+            # En ok1, IG-08-010 (con suelo) e IG-08-011 (sin anuncio) deben recibir exactamente la misma parte (~0,35)
+            l10 = [o["eur"] for o in out["IG-08-010"]["obs"] if o["k"] == "lote"][0]
+            l11 = [o["eur"] for o in out["IG-08-011"]["obs"] if o["k"] == "lote"][0]
+            self.assertAlmostEqual(l10, l11, places=2)
+            # IG-08-013 no debe recibir nada de los lotes descartados (ajeno / absurdo)
+            self.assertEqual(out["IG-08-013"]["k"], "r")
+            self.assertEqual(stats["drop"]["lote con objetos ajenos"], 1)
+            self.assertEqual(stats["drop"]["lote relación absurda"], 1)
+            # Lote europeo reparte a 0,27 EUR por carta con escala europea
+            self.assertEqual(out["S1-02"]["k"], "l")
+            self.assertAlmostEqual(out["S1-02"]["v"], 0.27, places=2)
+
+    def test_03_sale_capped_by_direct_ask_divergence_and_damaged(self):
+        sets = [set_obj("IG-08", serie="go", n=68), set_obj("IG-13", serie="go", n=78)]
+        cards = [
+            card("IG-08-011", "IG-08", "011", "C"),
+            card("IG-13-078", "IG-13", "078", "XR"),
+            card("IG-08-005", "IG-08", "005", "LR"),
+        ]
+        raw = [
+            # Venta normal 800 JPY (4,62 EUR) en IG-08-011
+            {"url": "/item/s1", "title": "イナズマイレブンTCG IG-08 011/068[C]：円堂 守", "price": "¥800", "sold": True, "seen": "2026-12-24"},
+            # IG-08-005: una venta normal 15000 JPY y una danada 状態B 4000 JPY
+            {"url": "/item/b1", "title": "イナズマイレブンTCG IG-08 005/068[IR]：ベータ", "price": "¥15000", "sold": True, "seen": "2026-12-24"},
+            {"url": "/item/b2", "title": "状態B イナズマイレブンTCG IG-08 005/068[IR]：ベータ", "price": "¥4000", "sold": True, "seen": "2026-12-24"},
+        ]
+        lecturas = {
+            "x.json": [
+                # Oferta directa a 0,50 EUR limita la venta de 4,62 EUR
+                {"w": "wallapop", "url": "https://es.wallapop.com/item/1", "precio": 0.50, "moneda": "EUR", "por": "carta", "cartas": "IG-08-011", "tipo": "oferta", "visto": "2026-12-24"},
+                # Dos ventas muy distintas (25,49 y 3,18) en IG-13-078: no hace media
+                {"w": "ebay", "url": "https://www.ebay.es/itm/1", "precio": 25.49, "moneda": "EUR", "por": "carta", "cartas": "IG-13-078", "tipo": "venta", "vendida": "2026-11-26", "visto": "2026-12-24"},
+                {"w": "mercari", "url": "https://jp.mercari.com/item/2", "precio": 550, "moneda": "JPY", "por": "carta", "cartas": "IG-13-078", "tipo": "venta", "vendida": "sin fecha", "visto": "2026-12-24"},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, raw_mercari=raw, lecturas=lecturas)
+            out, _, _, _ = self.run_pipeline(tmp)
+            # Tope por anuncio directo mas barato
+            self.assertEqual(out["IG-08-011"]["k"], "v")
+            self.assertAlmostEqual(out["IG-08-011"]["v"], 0.50, places=2)
+            self.assertAlmostEqual(out["IG-08-011"]["tope_oferta"], 0.50, places=2)
+            # Dos ventas dispares: sin precio fijo, muestra rango y observaciones
+            self.assertNotIn("k", out["IG-13-078"])
+            self.assertEqual(out["IG-13-078"]["motivo"], "ventas_dispares")
+            self.assertEqual(len(out["IG-13-078"]["obs"]), 2)
+            # Danada excluida del precio normal de IG-08-005 (queda 86,60 EUR, no 54,84)
+            self.assertEqual(out["IG-08-005"]["k"], "v")
+            self.assertAlmostEqual(out["IG-08-005"]["v"], round(15000 / 173.21, 2), places=2)
+            self.assertEqual(out["IG-08-005"]["n"], 1)
+            self.assertTrue(any(o.get("danada") for o in out["IG-08-005"]["obs"]))
+
+    def test_04_ebay_only_open_without_reference_has_no_price_but_keeps_obs(self):
+        sets = [set_obj("IG-13", serie="go", n=78)]
+        cards = [card("IG-13-071", "IG-13", "071", "XR")]
+        lecturas = {
+            "e.json": [
+                {"w": "ebay", "url": "https://www.ebay.es/itm/999", "precio": 22.99, "moneda": "EUR", "por": "carta", "cartas": "IG-13-071", "tipo": "oferta", "visto": "2026-12-24"}
+            ]
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, lecturas=lecturas)
+            out, _, _, _ = self.run_pipeline(tmp)
+            self.assertIn("IG-13-071", out)
+            self.assertNotIn("k", out["IG-13-071"])
+            self.assertNotIn("v", out["IG-13-071"])
+            self.assertEqual(out["IG-13-071"]["motivo"], "solo_ebay")
+            self.assertEqual(len(out["IG-13-071"]["obs"]), 1)
+
+    def test_05_buyee_auctions_marked_and_ignored_as_min_or_cap(self):
+        sets = [set_obj("IG-P4", serie="go", kind="promo", n=35)]
+        cards = [
+            card("IG-P4-003", "IG-P4", "003", "P"),
+            card("IG-P4-004", "IG-P4", "004", "P"),
+        ]
+        lecturas = {
+            "b.json": [
+                # Venta 39,09 EUR + subasta Buyee a 540 JPY (3,12 EUR): la subasta NO hace de tope
+                {"w": "ebay", "url": "https://www.ebay.es/itm/10", "precio": 39.09, "moneda": "EUR", "por": "carta", "cartas": "IG-P4-003", "tipo": "venta", "vendida": "2026-12-21", "visto": "2026-12-24"},
+                {"w": "buyee", "url": "https://buyee.jp/item/jdirectitems/auction/b123", "jpy": 540, "por": "carta", "cartas": "IG-P4-003", "visto": "2026-12-24"},
+                # Solo subasta Buyee en IG-P4-004: NO fija precio
+                {"w": "buyee", "url": "https://buyee.jp/item/jdirectitems/auction/b456", "jpy": 300, "por": "carta", "cartas": "IG-P4-004", "visto": "2026-12-24"},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, lecturas=lecturas)
+            out, _, _, _ = self.run_pipeline(tmp)
+            self.assertEqual(out["IG-P4-003"]["k"], "v")
+            self.assertAlmostEqual(out["IG-P4-003"]["v"], 39.09, places=2)
+            self.assertNotIn("tope_oferta", out["IG-P4-003"])
+            self.assertTrue(any(o.get("subasta") for o in out["IG-P4-003"]["obs"]))
+            self.assertNotIn("k", out["IG-P4-004"])
+            self.assertEqual(out["IG-P4-004"]["motivo"], "solo_subasta")
+            self.assertTrue(out["IG-P4-004"]["obs"][0]["subasta"])
+
+    def test_06_bad_assignments_denom_tapete_two_card_variant_and_r2_fix(self):
+        sets = [
+            set_obj("IG-08", serie="go", n=68),
+            set_obj("IG-09", serie="go", n=65),
+            set_obj("R2", serie="ie", n=171),
+            set_obj("2-1", serie="ie", n=58),
+            set_obj("P", serie="ie", kind="promo", n=60),
+            set_obj("IGS-08", serie="go", kind="mazo", n=26),
+        ]
+        cards = [
+            card("IG-08-027", "IG-08", "027", "C"),
+            card("IG-09-056", "IG-09", "056", "R"),
+            card("R2-100", "R2", "100", ""),
+            card("R2-111", "R2", "111", ""),
+            card("2-1-11", "2-1", "11", "SR"),
+            card("P-36", "P", "36", "", jp="円堂 守"),
+            card("IG-08-014", "IG-08", "014", "R"),
+            card("IGS-08-018", "IGS-08", "018", "C"),
+        ]
+        raw = [
+            {"url": "/item/d1", "title": "イナズマイレブンGO TCG 雨宮太陽 IG-08 027/086", "price": "¥4500", "sold": False, "seen": "2026-12-24"},
+            {"url": "/item/d2", "title": "イナズマイレブンGO TCG フラン IG-09 056/068", "price": "¥2000", "sold": False, "seen": "2026-12-24"},
+            {"url": "/item/t1", "title": "イナズマイレブン 下敷き + カード R2-100/171", "price": "¥2500", "sold": False, "seen": "2026-12-24"},
+            {"url": "/item/p1", "title": "【中古】イナズマイレブンTCG P-36/37[PR]：円堂 守 /吹雪 士郎", "price": "¥330", "sold": True, "seen": "2026-12-24"},
+            {"url": "/item/v1", "title": "【中古】イナズマイレブンTCG IG-08 014/068[爆熱モードキラ]：錦 龍馬", "price": "¥600", "sold": True, "seen": "2026-12-24"},
+            {"url": "/item/v2", "title": "【中古】イナズマイレブンTCG IGS-08 018/026[-]：剣城 京介(箔押しホロ仕様)", "price": "¥600", "sold": True, "seen": "2026-12-24"},
+            # R2-111/171 NO debe chocar con 2-1-11
+            {"url": "/item/r2", "title": "【中古】イナズマイレブンTCG R2-111/171[C]：松野空介", "price": "¥400", "sold": False, "seen": "2026-12-24"},
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, raw_mercari=raw)
+            out, stats, _, _ = self.run_pipeline(tmp)
+            self.assertEqual(stats["drop"]["denominador incorrecto"], 2)
+            self.assertEqual(stats["drop"]["lote o sellado"], 1)
+            self.assertEqual(stats["drop"]["varias cartas"], 1)
+            self.assertEqual(stats["drop"]["variante"], 2)
+            self.assertNotIn("IG-09-056", out)
+            self.assertNotIn("R2-100", out)
+            self.assertNotIn("P-36", out)
+            self.assertEqual(out["R2-111"]["k"], "o")
+            self.assertEqual(out["R2-111"]["obs"][0]["orig"], 400)
+
+    def test_07_reproducibility_cards_unchanged_rar_after_filters_and_fx_offline(self):
+        sets = [set_obj("EP-03", serie="ep", n=60), set_obj("R1", serie="ie", n=108)]
+        cards = [
+            card("EP-03-018", "EP-03", "018", ""),
+            card("R1-010", "R1", "010", ""),
+        ]
+        raw = [
+            # Variante descartada: NO debe rellenar rar_seen para EP-03-018
+            {"url": "/item/var", "title": "【中古】イナズマイレブンTCG EP-03-018[IR]：吹雪 アツヤ(パラレル版)", "price": "¥2000", "sold": True, "seen": "2026-12-24"},
+            {"url": "/item/ok", "title": "【中古】イナズマイレブンTCG R1 010/108[SR]：円堂 守", "price": "¥500", "sold": False, "seen": "2026-12-24"},
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, raw_mercari=raw)
+            before_cards = (tmp / "app" / "cards.json").read_text(encoding="utf8")
+            out1, stats1, _, _ = self.run_pipeline(tmp, offline=True, fx_date="2026-12-24")
+            after_cards = (tmp / "app" / "cards.json").read_text(encoding="utf8")
+            out2, stats2, _, _ = self.run_pipeline(tmp, offline=True, fx_date="2026-12-24")
+            self.assertEqual(before_cards, after_cards)  # Nunca modifica cards.json
+            self.assertEqual(out1, out2)
+            self.assertEqual(stats1, stats2)
+            self.assertNotIn("EP-03-018", out1)
+            # Conserva precio original y moneda
+            self.assertEqual(out1["R1-010"]["obs"][0]["orig"], 500)
+            self.assertEqual(out1["R1-010"]["obs"][0]["cur"], "JPY")
+
+    def test_08_duplicates_same_url_and_espejo_de(self):
+        sets = [set_obj("P2", serie="ie", kind="promo", n=60)]
+        cards = [card("P2-15", "P2", "15", "P")]
+        vistos = "# 2026-12-24\nwallapop|item-1|4.00||Shawn P2-15\nvinted|222|5.00||Shawn P2-15\n"
+        lecturas = {
+            "a.json": [
+                # Duplicado exacto de URL con vistos_eu.txt
+                {"w": "wallapop", "url": "https://es.wallapop.com/item/item-1", "precio": 4.0, "moneda": "EUR", "por": "carta", "cartas": "P2-15", "tipo": "oferta", "visto": "2026-12-24"},
+                # Espejo de Wallapop en Vinted: no debe contarse en n
+                {"w": "vinted", "url": "https://www.vinted.es/items/222", "precio": 5.0, "moneda": "EUR", "por": "carta", "cartas": "P2-15", "tipo": "oferta", "espejo_de": "https://es.wallapop.com/item/item-1", "visto": "2026-12-24"},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, vistos_eu=vistos, lecturas=lecturas)
+            out, stats, _, _ = self.run_pipeline(tmp)
+            self.assertEqual(len(out["P2-15"]["obs"]), 2)  # 1 wallapop + 1 vinted (sin duplicar URL)
+            self.assertEqual(out["P2-15"]["n"], 1)  # Solo cuenta el original, no el espejo
+            self.assertAlmostEqual(out["P2-15"]["v"], 4.0, places=2)
+            self.assertGreaterEqual(stats["drop"]["duplicado url"], 2)
+
+    def test_09_mercari_thumbnail_ts_not_used_as_sale_date(self):
+        sets = [set_obj("IG-08", serie="go", n=68)]
+        cards = [card("IG-08-001", "IG-08", "001", "LR"), card("IG-08-002", "IG-08", "002", "LR")]
+        raw = [
+            {"url": "/item/ts1", "title": "イナズマイレブンTCG IG-08 001/068[IR]：円堂 守", "price": "¥5000", "sold": True, "ts": "1760000000", "seen": "2026-12-24"},
+            {"url": "/item/ts2", "title": "イナズマイレブンTCG IG-08 002/068[IR]：円堂 守", "price": "¥5000", "sold": True, "ts": "1760000000", "sold_on": "2026-12-20", "seen": "2026-12-24"},
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, raw_mercari=raw)
+            out, _, _, _ = self.run_pipeline(tmp)
+            self.assertIsNone(out["IG-08-001"]["obs"][0]["d"])
+            self.assertEqual(out["IG-08-002"]["obs"][0]["d"], "2026-12-20")
+
+    def test_10_new_lecturas_format_tipos_monedas_seguridad_y_ediciones(self):
+        sets = [
+            set_obj("IG-14", serie="go", n=80, eu=False),
+            set_obj("FF", serie="ie", n=100, eu=True),
+        ]
+        cards = [
+            card("IG-14-001", "IG-14", "001", "LR"),
+            card("IG-14-002", "IG-14", "002", "LR"),
+            card("IG-14-003", "IG-14", "003", "LR"),
+            card("IG-14-004", "IG-14", "004", "LR"),
+            card("IG-14-005", "IG-14", "005", "LR"),
+            card("FF-001", "FF", "001", "SR"),
+            card("FF-002", "FF", "002", "SR"),
+        ]
+        lecturas = {
+            "nuevas.json": [
+                # tienda con stock en GBP -> cuenta como oferta abierta y convierte GBP->EUR conservando orig/cur
+                {"w": "surugaya", "url": "https://shop.example/1", "titulo": "IG-14-001", "precio": 8.30, "moneda": "GBP", "por": "carta", "cartas": "IG-14-001", "tipo": "tienda", "edicion": "japonesa", "seguridad": "alta", "visto": "2026-12-24", "nota": "en stock"},
+                # tienda agotada -> NO fija precio
+                {"w": "surugaya", "url": "https://shop.example/2", "titulo": "IG-14-002", "precio": 1000, "moneda": "JPY", "por": "carta", "cartas": "IG-14-002", "tipo": "tienda", "edicion": "japonesa", "seguridad": "alta", "visto": "2026-12-24", "nota": "agotado"},
+                # compra (buylist) e historico -> NO fijan precio por si solos
+                {"w": "surugaya", "url": "https://shop.example/3a", "titulo": "IG-14-003", "precio": 1500, "moneda": "JPY", "por": "carta", "cartas": "IG-14-003", "tipo": "compra", "visto": "2026-12-24"},
+                {"w": "magi", "url": "https://magi.camp/3b", "titulo": "IG-14-003", "precio": 2000, "moneda": "JPY", "por": "carta", "cartas": "IG-14-003", "tipo": "historico", "vendida": "2022-05-01", "visto": "2026-12-24"},
+                # seguridad baja -> NO fija precio
+                {"w": "ebay", "url": "https://www.ebay.es/itm/low", "titulo": "IG-14-004", "precio": 12.0, "moneda": "USD", "por": "carta", "cartas": "IG-14-004", "tipo": "venta", "vendida": "2026-12-20", "seguridad": "baja", "visto": "2026-12-24"},
+                # edicion espanola en carta japonesa -> NO se mezcla
+                {"w": "vinted", "url": "https://www.vinted.es/items/es1", "titulo": "IG-14-005", "precio": 5.0, "moneda": "EUR", "por": "carta", "cartas": "IG-14-005", "tipo": "venta", "edicion": "espanola", "seguridad": "alta", "visto": "2026-12-24"},
+                # carta europea FF-001: venta espanola 40 EUR + oferta francesa 20 EUR -> NO mezcla idiomas
+                {"w": "vinted", "url": "https://www.vinted.es/items/ffes", "titulo": "FF-001 ES", "precio": 40.0, "moneda": "EUR", "por": "carta", "cartas": "FF-001", "tipo": "oferta", "edicion": "espanola", "seguridad": "alta", "visto": "2026-12-24"},
+                {"w": "vinted", "url": "https://www.vinted.es/items/fffr", "titulo": "FF-001 FR", "precio": 20.0, "moneda": "EUR", "por": "carta", "cartas": "FF-001", "tipo": "oferta", "edicion": "francesa", "seguridad": "alta", "visto": "2026-12-24"},
+                # carta europea FF-002: solo edicion japonesa -> NO fija precio
+                {"w": "mercari", "url": "https://jp.mercari.com/item/ffjp", "titulo": "FF-002 JP", "precio": 1000, "moneda": "JPY", "por": "carta", "cartas": "FF-002", "tipo": "venta", "edicion": "japonesa", "seguridad": "alta", "visto": "2026-12-24"},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, lecturas=lecturas)
+            out, _, _, _ = self.run_pipeline(tmp)
+            # tienda con stock en GBP
+            self.assertEqual(out["IG-14-001"]["k"], "o")
+            self.assertAlmostEqual(out["IG-14-001"]["v"], 10.0, places=2)  # 8.30 / 0.83
+            self.assertEqual(out["IG-14-001"]["obs"][0]["orig"], 8.3)
+            self.assertEqual(out["IG-14-001"]["obs"][0]["cur"], "GBP")
+            # tienda agotada no fija precio
+            self.assertNotIn("k", out["IG-14-002"])
+            self.assertTrue(out["IG-14-002"]["obs"][0]["agotado"])
+            # compra e historico no fijan precio
+            self.assertNotIn("k", out["IG-14-003"])
+            self.assertEqual(len(out["IG-14-003"]["obs"]), 2)
+            # seguridad baja no fija precio
+            self.assertNotIn("k", out["IG-14-004"])
+            self.assertEqual(out["IG-14-004"]["motivo"], "seguridad_baja")
+            # edicion espanola no fija precio de carta japonesa
+            self.assertNotIn("k", out["IG-14-005"])
+            self.assertEqual(out["IG-14-005"]["motivo"], "otra_edicion")
+            # FF-001 mantiene 40 EUR (espanola), sin mezclarse con 20 EUR francesa
+            self.assertEqual(out["FF-001"]["k"], "o")
+            self.assertAlmostEqual(out["FF-001"]["v"], 40.0, places=2)
+            self.assertEqual(out["FF-001"]["n"], 1)
+            self.assertTrue(any(o.get("otra_edicion") and o.get("edicion") == "francesa" for o in out["FF-001"]["obs"]))
+            # FF-002 solo japonesa -> sin precio
+            self.assertNotIn("k", out["FF-002"])
+            self.assertEqual(out["FF-002"]["motivo"], "otra_edicion")
+
+
+    def test_reparto_compartido_con_la_app(self):
+        j = json.loads((pathlib.Path(__file__).parent.parent / "test" / "reparto_casos.json").read_text(encoding="utf8"))
+        for c in j["casos"]:
+            with self.subTest(c["nombre"]):
+                self.assertEqual(bp.repartir_lote(c["eur"], c["ids"], c["pesos"], c["n"], j["tipos"]), c["partes"])
+
+    def test_buzon_venta_sustituye_a_la_oferta_y_guarda_los_pesos(self):
+        sets = [set_obj("IG-06", serie="go")]
+        cards = [card("IG-06-001", "IG-06", "001", "SR"), card("IG-06-002", "IG-06", "002", "R"), card("IG-06-003", "IG-06", "003", "SR")]
+        una = {"w": "Vinted", "moneda": "EUR", "por": "carta", "n": None, "cartas": "IG-06-001", "edicion": "japonesa", "estado": "", "seguridad": "alta", "nota": "", "espejo_de": None}
+        lecturas = {
+            "buzon.json": [
+                {**una, "url": "https://www.vinted.es/items/111", "titulo": "Carta", "precio": 6, "eur": 6, "tipo": "venta", "vendida": "2026-12-23", "visto": "2026-12-23"},
+                {**una, "url": "https://www.vinted.es/items/222", "titulo": "Lote", "precio": 9, "eur": 9, "por": "lote", "n": 6, "cartas": "IG-06-001 IG-06-002", "tipo": "oferta", "vendida": None, "visto": "2026-12-23"},
+                {**una, "url": "https://www.vinted.es/items/333", "titulo": "Rebajada", "precio": 5, "eur": 5, "cartas": "IG-06-003", "tipo": "oferta", "vendida": None, "visto": "2026-12-23"},
+            ],
+            "vinted_wallapop.json": [{**una, "url": "https://www.vinted.es/items/333", "titulo": "Vieja", "precio": 8, "eur": 8, "cartas": "IG-06-003", "tipo": "oferta", "vendida": None, "visto": "2026-12-01"}],
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, lecturas=lecturas, vistos_eu="# leido el 2026-12-01\nvinted|111|8.00||Carta IG-06 001\n")
+            out, stats, _, _ = self.run_pipeline(tmp)
+            self.assertEqual((out["IG-06-001"]["k"], out["IG-06-001"]["v"]), ("v", 6.0))
+            self.assertEqual(sum(o["url"].endswith("/111") for o in out["IG-06-001"]["obs"]), 1)
+            self.assertEqual(out["IG-06-003"]["v"], 5.0)
+            self.assertEqual(stats["lots"], 1)
+            rep = json.loads((tmp / "app" / "reparto.json").read_text(encoding="utf8"))
+            self.assertEqual(rep["pesos"]["IG-06-001"], 6.0)
+            self.assertEqual(rep["pesos"]["IG-06-002"], "plateada")
+            partes = bp.repartir_lote(9, ["IG-06-001", "IG-06-002"], rep["pesos"], 6, rep["tipos"]["jp"])
+            self.assertEqual(out["IG-06-002"]["v"], partes["IG-06-002"])
+
+
+class SinRecogida(unittest.TestCase):
+    def test_huella_igual_que_la_de_la_app(self):
+        for nl in ("\n", "\r\n"):
+            with tempfile.TemporaryDirectory() as t:
+                d = pathlib.Path(t)
+                (d / "lecturas").mkdir()
+                (d / "vistos_eu.txt").write_bytes(f"eBay|1|2,50{nl}円堂{nl}".encode("utf8"))
+                (d / "lecturas" / "b.json").write_bytes(f'{{"b":1}}{nl}'.encode("utf8"))
+                (d / "lecturas" / "a.json").write_bytes(f'{{"a":"ñ"}}{nl}'.encode("utf8"))
+                self.assertEqual(bp.huella_lecturas(d), "c7305256f084c5cb5b0f586e3357b6f3919d18a6")
+
+    def test_los_anuncios_no_caducan_por_el_calendario(self):
+        def pasada(hoy, vistos):
+            raw = [{"title": f"イナズマイレブン IG-01-00{i} 円堂 守", "price": 1000 * i, "cur": "JPY", "sold": False, "seen": s, "url": f"https://jp.mercari.com/item/m{i}"} for i, s in enumerate(vistos, 1)]
+            with tempfile.TemporaryDirectory() as t:
+                d = make_fixture(pathlib.Path(t), [card("IG-01-001", "IG-01", "001"), card("IG-01-002", "IG-01", "002")], [set_obj("IG-01")], raw_mercari=raw)
+                out, stats, *_ = bp.build_prices(data_dir=d, offline=True, today=dt.date.fromisoformat(hoy))
+                return out, stats, json.loads((d / "historial" / f"{hoy}.json").read_text(encoding="utf8"))
+        a, b = pasada("2026-12-25", ["2026-12-24"] * 2), pasada("2027-06-01", ["2026-12-24"] * 2)
+        self.assertEqual(b[1]["listings"], 2)
+        self.assertEqual(a[2], b[2], "sin recogida, el mes repite los valores")
+        self.assertEqual(b[1]["read"], "2026-12-24")
+        self.assertTrue(b[2] and all(x[2] == "2026-12-24" for x in b[2].values()))
+        self.assertEqual(pasada("2027-06-01", ["2026-12-24", "2027-05-30"])[1]["listings"], 1, "si se vuelve a recoger, lo que ya no sale caduca")
+
+
+class CartaDanada(unittest.TestCase):
+    def test_sin_aranazos_no_es_danada(self):
+        from build_prices import esta_danada
+        for t in ("目立った傷や汚れなし", "傷なし 美品", "汚れはありません", ""):
+            self.assertFalse(esta_danada(t), t)
+        for t in ("状態B", "やや傷や汚れあり", "傷あり", "ジャンク"):
+            self.assertTrue(esta_danada(t), t)
+
+
+class TopeDeVenta(unittest.TestCase):
+    def test_un_solo_anuncio_no_hunde_una_venta(self):
+        from build_prices import tope
+        self.assertIsNone(tope(86.6, []))
+        self.assertIsNone(tope(86.6, [5.0]))
+        self.assertEqual(tope(86.6, [60.0]), 60.0)
+        self.assertEqual(tope(4.62, [0.5]), 0.5)
+        self.assertEqual(tope(16.99, [0.25, 0.5]), 0.25)
+        self.assertEqual(tope(20.0, [1.0, 15.0]), 15.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

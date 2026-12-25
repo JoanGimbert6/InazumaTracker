@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sin conexión | InazumaTracker</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-maskable-192.png">
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/pwa.css">
+  <script src="/js/pwa.js" type="module"></script>
+  <script src="/js/offline.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="mark" href="/" aria-label="InazumaTracker, inicio">
+        <svg class="simbolo" viewBox="4 4 56 56" width="34" height="34" aria-hidden="true"><clipPath id="rayo-s"><path d="M24 5h26a6 6 0 0 1 6 6V30H18V11a6 6 0 0 1 6-6z"/></clipPath><clipPath id="rayo-i"><path d="M8 34H46V53a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z"/></clipPath><path d="M24 5h26a6 6 0 0 1 6 6V30H18V11a6 6 0 0 1 6-6zM8 34H46V53a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z"/><path class="rayo" clip-path="url(#rayo-s)" d="M46 8.5L23 36.5L34.5 36.5L28 55.5L51 27.5L39.5 27.5z"/><path class="rayo" clip-path="url(#rayo-i)" d="M36 8.5L13 36.5L24.5 36.5L18 55.5L41 27.5L29.5 27.5z"/></svg>
+        <span><b>Inazuma</b>Tracker</span>
+      </a>
+      <nav class="top-nav" aria-label="Principal">
+        <a href="/sets">Expansiones</a>
+        <a href="/cartas">Cartas</a>
+        <a href="/coleccion">Mi colección</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="offline-banner">
+      <div class="wrap">
+        <div>
+          <h1>Sin conexión</h1>
+          <p>Puedes consultar y ajustar las cartas guardadas en este navegador. Las cuentas y precios nuevos volverán cuando recuperes la red.</p>
+        </div>
+        <button type="button" class="btn btn-bolt" data-retry>Reintentar</button>
+      </div>
+    </section>
+    <div class="wrap block">
+      <h2>Tu colección local</h2>
+      <dl class="offline-stats" data-offline-stats hidden>
+        <div class="offline-stat"><dt>Cartas distintas</dt><dd data-stat-cards>0</dd></div>
+        <div class="offline-stat"><dt>Copias</dt><dd data-stat-copies>0</dd></div>
+        <div class="offline-stat"><dt>Repes</dt><dd data-stat-repes>0</dd></div>
+        <div class="offline-stat"><dt>Valor estimado</dt><dd data-stat-value>0,00 €</dd></div>
+      </dl>
+      <div class="offline-tools" data-offline-tools hidden>
+        <label class="vh" for="offline-q">Filtrar tu colección local</label>
+        <input id="offline-q" type="search" placeholder="Filtrar por nombre o código" autocomplete="off" data-offline-filter>
+      </div>
+      <div data-offline-collection>
+        <p class="lead">Cargando tu colección local…</p>
+      </div>
+    </div>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <p>InazumaTracker en modo sin conexión. Tus cambios locales se guardan en este navegador.</p>
+    </div>
+  </footer>
+</body>
+</html>

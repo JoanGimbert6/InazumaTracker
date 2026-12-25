@@ -11,6 +11,6 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test \"test/*.test.js\"",
-    "precios": "python -X utf8 pipeline/collect_mercari.py && python -X utf8 pipeline/build_prices.py && python -X utf8 pipeline/build_art.py"
+    "precios": "node lib/actualiza.js"
   }
 }
