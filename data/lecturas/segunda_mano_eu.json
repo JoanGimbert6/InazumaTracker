@@ -3998,7 +3998,7 @@
   "eur": 7,
   "por": "carta",
   "n": 1,
-  "cartas": "IG-12-040",
+  "cartas": "IG-13-043",
   "tipo": "oferta",
   "vendida": null,
   "visto": "2026-12-24",
@@ -4006,7 +4006,7 @@
   "estado": "Nuevo sin etiquetas",
   "envio": null,
   "seguridad": "alta",
-  "prueba": "codigo impreso IG-12 y nombre SARU en la foto; es la unica SARU de ese set",
+  "prueba": "mismo dibujo que IG-13-043, comparado con el escaneo; IG-12-040 es otro",
   "nota": "",
   "espejo_de": null
  },
