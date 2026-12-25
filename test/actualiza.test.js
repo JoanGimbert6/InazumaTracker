@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createUpdater, isAutoEnabled, validateCandidate } from '../lib/actualiza.js';
+import { createUpdater, huellaLecturas, isAutoEnabled, recogeMercari, validateCandidate } from '../lib/actualiza.js';
 import * as D from '../lib/data.js';
 
 function makeDataDir(updated = '2026-12-01') {
@@ -32,7 +32,7 @@ test('PRECIOS_AUTO=0 y entorno de test desactivan el arranque automático', () =
   assert.equal(isAutoEnabled({}, []), true);
 });
 
-test('no ejecuta si los precios tienen 7 días o menos', async () => {
+test('no ejecuta si el mes está medido y no hay lecturas nuevas', async () => {
   const { dir } = makeDataDir('2026-12-20');
   fs.mkdirSync(path.join(dir, 'historial')); fs.writeFileSync(path.join(dir, 'historial', '2026-12-20.json'), '{"1-1-001":[10,"v"]}'); // diciembre ya está medido
   let called = 0;
@@ -204,3 +204,68 @@ test('cartas sin precio conservan sus anuncios en c.obs', () => {
   }
 });
 
+/* ---------- recogida apagada por defecto ---------- */
+const CARTAS = ['1-1-001', '1-1-002'];
+/** Un proyecto de mentira: scripts que solo apuntan que los han llamado y copian los precios que ya había. */
+function proyecto() {
+  const { dir: raiz } = makeDataDir(); fs.rmSync(path.join(raiz, 'app'), { recursive: true }); const pipe = path.join(raiz, 'pipeline'), data = path.join(raiz, 'data');
+  for (const d of [pipe, path.join(data, 'app'), path.join(data, 'lecturas'), path.join(data, 'historial')]) fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(pipe, 'collect_mercari.py'), "import pathlib\nopen(pathlib.Path(__file__).parent / 'llamadas.txt', 'a').write('mercari\\n')\n");
+  fs.writeFileSync(path.join(pipe, 'build_prices.py'), `import json, pathlib, sys
+a = sys.argv; d, o = (pathlib.Path(a[a.index(x) + 1]) for x in ('--data-dir', '--out-dir'))
+open(pathlib.Path(__file__).parent / 'llamadas.txt', 'a').write('calculo offline\\n' if '--offline' in a else 'calculo\\n')
+for f in ('prices.json', 'stats.json'): (o / f).write_text((d / 'app' / f).read_text(encoding='utf8'), encoding='utf8')
+`);
+  fs.writeFileSync(path.join(data, 'app', 'prices.json'), JSON.stringify(Object.fromEntries(CARTAS.map((c) => [c, { k: 'v', v: 5, n: 1 }]))));
+  fs.writeFileSync(path.join(data, 'lecturas', 'japon.json'), '{"lecturas":[]}');
+  fs.writeFileSync(path.join(data, 'app', 'stats.json'), JSON.stringify({ updated: '2026-12-20', cards: 2, listings: 100, lecturas: huellaLecturas(data) }));
+  fs.writeFileSync(path.join(data, 'historial', '2026-12-20.json'), '{"1-1-001":[5,"v","2026-12-20"]}');
+  const lee = () => { const f = path.join(pipe, 'llamadas.txt'); const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split(/\r?\n/) : []; fs.rmSync(f, { force: true }); return t; };
+  return { raiz, data, lee, borra: () => fs.rmSync(raiz, { recursive: true, force: true }) };
+}
+
+test('la recogida de Mercari está apagada salvo con PRECIOS_AUTO=1', () => {
+  for (const v of [undefined, '', '0', 'false', 'true', 'si']) assert.equal(recogeMercari({ PRECIOS_AUTO: v }), false, String(v));
+  assert.equal(recogeMercari({ PRECIOS_AUTO: '1' }), true);
+});
+
+test('sin PRECIOS_AUTO recalcula en local: cada mes, con lecturas nuevas y con precios apuntados, sin tocar Mercari', async () => {
+  const p = proyecto(); let hoy = '2026-12-31', avisos = '';
+  try {
+    const up = createUpdater({ rootDir: p.raiz, dataDir: p.data, env: { ...process.env, PRECIOS_AUTO: '' }, avisos: () => avisos, now: () => new Date(`${hoy}T12:00:00Z`) });
+    assert.equal((await up.runOnce()).reason, 'fresh', 'once días sin recogida no obligan a nada'); assert.deepEqual(p.lee(), []);
+    hoy = '2027-01-02'; assert.equal((await up.runOnce()).ok, true); assert.deepEqual(p.lee(), ['calculo offline'], 'mes nuevo sin lecturas: ni Mercari ni divisas'); assert.equal(up.readState().motivo, 'mes');
+    assert.equal((await up.runOnce()).reason, 'fresh');
+    fs.writeFileSync(path.join(p.data, 'lecturas', 'buzon.json'), '{"lecturas":[1]}'); assert.equal((await up.runOnce()).ok, true); assert.deepEqual(p.lee(), ['calculo']); assert.equal(up.readState().motivo, 'lecturas');
+    assert.equal((await up.runOnce()).reason, 'fresh', 'la misma lectura no cuenta dos veces');
+    avisos = '1:1'; assert.equal((await up.runOnce()).ok, true); assert.deepEqual(p.lee(), ['calculo']); assert.equal((await up.runOnce()).reason, 'fresh');
+  } finally { p.borra(); }
+});
+
+test('con PRECIOS_AUTO=1 recoge cada siete días, y un recálculo local no lo mueve', async () => {
+  const p = proyecto(); let hoy = '2026-12-24';
+  try {
+    const up = createUpdater({ rootDir: p.raiz, dataDir: p.data, env: { ...process.env, PRECIOS_AUTO: '1' }, now: () => new Date(`${hoy}T12:00:00Z`) });
+    assert.equal((await up.runOnce()).ok, true); assert.deepEqual(p.lee(), ['mercari', 'calculo']);
+    hoy = '2026-12-29'; assert.equal((await up.runOnce()).reason, 'fresh');
+    fs.writeFileSync(path.join(p.data, 'lecturas', 'buzon.json'), '{"lecturas":[1]}'); assert.equal((await up.runOnce()).ok, true); assert.deepEqual(p.lee(), ['calculo'], 'solo recalcula');
+    hoy = '2027-01-01'; assert.equal((await up.runOnce()).ok, true); assert.deepEqual(p.lee(), ['mercari', 'calculo']);
+  } finally { p.borra(); }
+});
+
+test('si falta el archivo con los anuncios de Mercari no se tocan los precios', () => {
+  const { dir, prices, stats } = makeDataDir(); fs.rmSync(dir, { recursive: true, force: true }); const viejo = { ...stats, listings: 2714 };
+  const r = validateCandidate(prices, viejo, prices, { ...stats, listings: 0 }); assert.equal(r.ok, false); assert.match(r.reason, /raw_mercari\.jsonl/);
+  assert.equal(validateCandidate(prices, viejo, prices, viejo).ok, true); assert.equal(validateCandidate(prices, viejo, prices, { ...stats, listings: 900 }, { minListingsRatio: 0 }).ok, true, 'recién recogido sí pueden caducar');
+});
+
+test('la huella no depende de los finales de línea y es la que guarda el cálculo de precios', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inazuma-huella-')); fs.mkdirSync(path.join(dir, 'lecturas'));
+  try {
+    assert.equal(huellaLecturas(dir), null, 'sin lecturas no hay nada nuevo');
+    for (const n of ['\n', '\r\n']) {
+      fs.writeFileSync(path.join(dir, 'vistos_eu.txt'), `eBay|1|2,50${n}円堂${n}`); fs.writeFileSync(path.join(dir, 'lecturas', 'b.json'), `{"b":1}${n}`); fs.writeFileSync(path.join(dir, 'lecturas', 'a.json'), `{"a":"ñ"}${n}`);
+      assert.equal(huellaLecturas(dir), 'c7305256f084c5cb5b0f586e3357b6f3919d18a6'); // el mismo valor se comprueba en pipeline/test_build_prices.py
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

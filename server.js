@@ -417,5 +417,5 @@ if (import.meta.main) {
   const onListen = () => console.log(`InazumaTracker en http://${HOST || 'localhost'}:${server.address().port}`);
   if (HOST) server.listen(PORT, HOST, onListen);
   else server.listen(PORT, onListen);
-  startAutoUpdate({ reload: D.reload });
+  startAutoUpdate({ reload: D.reload, avisos: db.huellaAvisos });
 }

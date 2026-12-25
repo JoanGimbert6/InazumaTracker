@@ -521,3 +521,9 @@ test('una venta limitada por un anuncio suma como anuncio', () => {
   const r = D.summary([{ card: c.id, qty: 2, cond: '', paid: null, note: '' }]);
   assert.equal(r.by.v, 0); assert.equal(r.by.o, c.value * 2); assert.equal(r.count.o, 1);
 });
+
+test('la app dice de cuándo es la última lectura y que Mercari no se lee solo', async () => {
+  const f = await (await get('/carta/1-1-001')).text(); assert.match(f, /Última lectura de sus anuncios: 24 dic 2026/); assert.match(f, /Última lectura de precios: \d+ \w+ \d{4}/);
+  const m = await (await get('/metodo')).text(); assert.match(m, /Programa \(apagado\) y a mano/); assert.match(m, /la app no entra sola en ninguna/); assert.match(m, /una vez al mes y cuando hay lecturas nuevas/);
+  process.env.PRECIOS_AUTO = '1'; try { const on = await (await get('/metodo')).text(); assert.match(on, /Con programa y a mano/); assert.doesNotMatch(on, /no entra sola/); } finally { delete process.env.PRECIOS_AUTO; }
+});

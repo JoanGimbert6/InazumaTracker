@@ -39,6 +39,16 @@ test('gráfico con 1, 2, 6 y 18 meses', () => {
   assert.equal(chart(k, [{ k: 'venta', d: '2026-12-01', eur: 3 }], []), '', 'sin mediciones no hay gráfico');
 });
 
+test('un mes sin lecturas nuevas repite el valor y dice de cuándo es', () => {
+  const l = [['2026-12-24', 10, 'v', '2026-12-24'], ['2027-01-02', 10, 'v', '2026-12-24'], ['2027-02-01', 10, 'v', '2026-12-24']];
+  assert.deepEqual(D.variacion(D.porMes(l)), { caso: 'igual', mes: '2027-01', lectura: '2026-12-24', repite: true });
+  const t = String(chart(k, [], l)); assert.equal(cuenta(t, /class="pt pt-v pt-repite"/g), 2); assert.equal(cuenta(t, /class="pt pt-v"/g), 1);
+  assert.match(t, /Sin lecturas nuevas desde el 24 dic 2026: el último punto repite el precio/); assert.doesNotMatch(t, /Sin cambios/); assert.match(t, /Mes sin lecturas nuevas/);
+  const otro = String(chart(k, [], [l[0], ['2027-01-02', 10.4, 'v', '2026-12-24']])); assert.match(otro, /la diferencia sale de recalcular/); assert.doesNotMatch(otro, /repite el precio|\+0,40/);
+  const leida = String(chart(k, [], [l[0], ['2027-01-20', 10, 'v', '2027-01-18']])); assert.match(leida, /Sin cambios/); assert.doesNotMatch(leida, /pt-repite/);
+  assert.match(String(miniEvolucion([{ card: k.id, qty: 2 }], new Map([[k.id, l]]))), /Sin lecturas nuevas/);
+});
+
 test('un mes sin medir queda como hueco y un cambio de tipo no se une ni se compara', () => {
   const hueco = String(chart(k, [], serie(6).filter((x) => !x[0].startsWith('2026-10')))); assert.equal(cuenta(hueco, /class="pt pt-v"/g), 5); assert.equal(cuenta(hueco, /class="line"/g), 3); assert.match(hueco, />oct</); assert.match(hueco, /Sin medición/);
   const tipo = String(chart(k, [], serie(6, (j) => [10, j < 5 ? 'o' : 'v']))); assert.equal(cuenta(tipo, /class="line"/g), 4); assert.equal(cuenta(tipo, /class="corte"/g), 1); assert.match(tipo, /No es una subida ni una bajada real/); assert.match(tipo, /Sin comparar/);
@@ -103,7 +113,7 @@ test('con la app apagada varios meses queda el hueco y se mide al volver', async
 test('una pasada rechazada o una medición rota no tocan el historial', async () => {
   const dir = carpeta('2026-12-01', { '2026-12-01': { a: [10, 'v'] } });
   try {
-    const up = createUpdater({ dataDir: dir, now: () => new Date('2026-12-24T12:00:00Z'), runner: pasada('2026-12-24', { a: { k: 'v', v: 9999, n: 1 }, b: { k: 'o', v: 2, n: 1 } }) });
+    const up = createUpdater({ dataDir: dir, now: () => new Date('2027-01-24T12:00:00Z'), runner: pasada('2027-01-24', { a: { k: 'v', v: 9999, n: 1 }, b: { k: 'o', v: 2, n: 1 } }) });
     assert.equal((await up.runOnce()).ok, false); assert.deepEqual(fs.readdirSync(path.join(dir, 'historial')), ['2026-12-01.json']);
     const st = tmp(); fs.writeFileSync(path.join(st, '2026-12-01.json'), '{"b":[2,"o"]}'); fs.writeFileSync(path.join(st, '2026-12-02.json'), '{"a":'); fs.writeFileSync(path.join(st, '2026-12-03.json'), '{}');
     assert.deepEqual(guardaHistorial(st, path.join(dir, 'historial')), ['2026-12-01.json']); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'historial', '2026-12-01.json'))), { a: [10, 'v'], b: [2, 'o'] }, 'repetir el mismo día suma, no borra'); fs.rmSync(st, { recursive: true, force: true });

@@ -13,19 +13,25 @@ Variables opcionales: `PORT`, `HOST` (si no se indica, escucha en toda la red lo
 
 ## Actualizar precios
 
-Hace falta Python con `playwright` y Chrome instalado.
+La app no entra sola en ninguna web. En segundo plano recalcula los precios con los datos que ya tiene (`pipeline/build_prices.py`, hace falta Python) en dos casos: cuando el mes en curso todavía no tiene medición y cuando hay lecturas nuevas en `data/lecturas/`, por ejemplo del buzón, en `data/vistos_eu.txt` o entre los precios que apunta la gente. Lo comprueba al arrancar y cada seis horas. El resultado se valida antes de sustituir nada: si faltan cartas, ventas o anuncios guardados, se quedan los precios de antes y el motivo se anota en `data/actualiza_estado.json`.
 
-    npm run precios
+A mano: `npm run precios`, con las mismas comprobaciones, y reiniciar. Si cambian los precios de portada, `pipeline/build_art.py` vuelve a elegir las cartas de cada expansión.
 
-Lee Mercari Japón, junta esos anuncios con los de `data/vistos_eu.txt`, recalcula `data/app/prices.json` y guarda una foto del día en `data/historial/`. Reinicia la app para ver los precios nuevos. La app también lo hace sola cada semana, y siempre que el mes en curso no tenga todavía ninguna medición.
+Con la variable `PRECIOS_AUTO`:
+
+- Sin poner: solo el recálculo local.
+- `PRECIOS_AUTO=1`: además lee Mercari Japón con un programa cada siete días, y también al lanzar `npm run precios` (`pipeline/collect_mercari.py`, necesita `playwright` y Chrome). Está apagado porque no está claro que sus normas lo permitan.
+- `PRECIOS_AUTO=0`: apaga también el recálculo en segundo plano.
+
+`data/raw_mercari.jsonl` guarda lo que se recogió y no está en git. Sin ese archivo el recálculo se rechaza, para no perder esos anuncios.
 
 ### Evolución mensual
 
-Cada archivo de `data/historial/` es una medición: `{ "carta": [valor, tipo] }`, con tipo `v` vendida, `o` en venta o `l` estimado por lote. Las orientativas no se guardan. La ficha enseña un punto por mes, el de la última medición. Un mes con la app apagada queda como hueco y no se rellena. Si el tipo cambia, la línea se corta, porque pasar de anuncio a venta no es una subida.
+Cada archivo de `data/historial/` es una medición: `{ "carta": [valor, tipo, última lectura] }`, con tipo `v` vendida, `o` en venta o `l` estimado por lote. Las orientativas no se guardan. La ficha enseña un punto por mes, el de la última medición. Un mes sin lecturas nuevas repite el valor, en gris y con la fecha de la última lectura. Un mes con la app apagada queda como hueco y no se rellena. Si el tipo cambia, la línea se corta, porque pasar de anuncio a venta no es una subida.
 
 ### eBay, Vinted y Wallapop
 
-No hay recogida automática: sus normas no la permiten. `data/vistos_eu.txt` es una lista leída a mano el 24 de diciembre de 2026, una línea por anuncio (`web|id|precio|fecha de venta|título con el código`). Se pueden añadir líneas y volver a lanzar `build_prices.py`. Los precios por tipo de carta de Wallapop y Vinted están en `data/app/espana.json`. Para que eBay se actualice solo haría falta su API oficial, con claves propias.
+No hay recogida automática: sus normas no la permiten. `data/vistos_eu.txt` es una lista leída a mano el 24 de diciembre de 2026, una línea por anuncio (`web|id|precio|fecha de venta|título con el código`). Se pueden añadir líneas y la app recalcula sola. Los precios por tipo de carta de Wallapop y Vinted están en `data/app/espana.json`. Para que eBay se actualice solo haría falta su API oficial, con claves propias.
 
 ## Buzón de anuncios
 

@@ -461,6 +461,8 @@ tbody th a, .mine-name a { font-weight: 600; }
 .pt-o circle:not(.hit) { fill: var(--color-surface); stroke: var(--color-accent); stroke-width: 2.5; }
 .pt-l circle:not(.hit) { fill: var(--color-surface); stroke: var(--color-accent); stroke-width: 2.5; stroke-dasharray: 3 2; }
 .chart-mini .pt circle { stroke-width: 1; }
+.pt-repite circle:not(.hit) { stroke: var(--color-control); }
+.pt-repite.pt-v circle:not(.hit) { fill: var(--color-control); stroke: var(--color-surface); }
 .pt-suelta path { fill: var(--color-ink); stroke: var(--color-surface); stroke-width: 1.5; }
 .pt-antiguo path { fill: var(--color-surface); stroke: var(--color-ink-2); stroke-width: 2; }
 .chart .salto { fill: var(--color-surface); }
@@ -471,6 +473,7 @@ tbody th a, .mine-name a { font-weight: 600; }
 .key-v::before { background: var(--color-accent); }
 .key-l::before { border-style: dashed; }
 .key-suelta::before { width: 9px; height: 9px; border: 0; border-radius: 0; background: var(--color-ink); transform: rotate(45deg); }
+.key-repite::before { background: var(--color-control); border-color: var(--color-control); }
 .key-antiguo::before { width: 10px; height: 10px; border: 2px solid var(--color-ink-2); border-radius: 0; }
 .key-corte::before { width: 0; height: 14px; border: 0; border-left: 2px dotted var(--color-control); border-radius: 0; margin-inline: 5px; }
 .chart .why { margin-top: var(--space-sm); }
