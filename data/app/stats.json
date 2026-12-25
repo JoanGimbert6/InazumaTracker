@@ -7,11 +7,11 @@
  "lot_cards": 702,
  "fx_date": "2026-12-24",
  "listings": 2714,
- "used": 5569,
+ "used": 5671,
  "sold": 311,
  "cards": 4006,
  "floor": 1.73,
- "commons_at_floor": 70,
+ "commons_at_floor": 72,
  "hand": {
   "eBay": 171,
   "Wallapop": 18,
@@ -25,6 +25,9 @@
   "Kleinanzeigen": 1,
   "hatatoy.shop": 86,
   "inazumacards.store": 201,
+  "Card Shop Avalon": 69,
+  "PRICE BASE": 3,
+  "au PAY Market": 30,
   "Rakuma": 3
  },
  "hand_date": "2026-12-24",
@@ -35,11 +38,11 @@
  },
  "kinds": {
   "v": 298,
-  "o": 2111,
-  "r": 1152,
+  "o": 2104,
+  "r": 1159,
   "l": 235
  },
- "obs_without_price": 46,
+ "obs_without_price": 48,
  "drop": {
   "sin código": 1465,
   "promo dudosa": 9,
