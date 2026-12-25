@@ -26,18 +26,18 @@ test('sin la carpeta de escaneos todo sale de la wiki y la ruta da 404', async (
   assert.ok(D.cards.every((c) => c.img === c.wiki && !propia(c.img[0])));
   for (const u of ['/', '/cartas', '/sets', '/set/1-1', '/carta/1-1-001', '/metodo']) { const r = await fetch(base + u); assert.equal(r.status, 200, u); const t = await r.text(); assert.doesNotMatch(t, /\/img\/carta\//, u); assert.match(t, /href="https:\/\/inazumaelevencartas\.com"/, u); assert.match(t, /Inazuma Eleven Wiki/, u); }
   assert.equal((await fetch(`${base}/img/carta/1-1-001-0-160.webp`)).status, 404);
-  assert.match(foto(de('1-1-001').img[0], 100), /^https:\/\/static\.wikia\.nocookie\.net\/.+\/scale-to-width-down\/100\?cb=\d+$/);
+  assert.match(foto(de('1-1-001').img[0], 100), /^https:\/\/static\.wikia\.nocookie\.net\/.+\/scale-to-width-down\/160\?cb=\d+$/);
 });
 
 test('con escaneos se usan los propios, con todas sus caras y tamaños, y el resto sigue en la wiki', async () => {
-  indice({ '1-1-001': [[1000, 1400, '123', 'abcd1234']], 'IG-00-001': [[200, 279, '555', 'aaaa0000']], 'Y6-01': [[600, 420, '000', 'c1c1c1c1'], [500, 700, '111', 'c2c2c2c2']], '1-1-002': [[1000, 1400, '123', 'ffff0000']], inventada: [[200, 279, '000', '00000000']] });
-  pon('1-1-001', 0, [160, 320, 480, 720, 1000]); pon('IG-00-001', 0, [160, 200]); pon('Y6-01', 0, [160, 320, 480, 600]); pon('Y6-01', 1, [160, 320, 480, 500]); pon('1-1-002', 0, [160, 320]); // esta, a medias
+  indice({ '1-1-001': [[1000, 1400, '#112233', 'abcd1234']], 'IG-00-001': [[200, 279, '555', 'aaaa0000']], 'Y6-01': [[600, 420, '000', 'c1c1c1c1'], [500, 700, '111', 'c2c2c2c2']], '1-1-002': [[1000, 1400, '123', 'ffff0000']], inventada: [[200, 279, '000', '00000000']] });
+  pon('1-1-001', 0, [160, 240, 320, 480, 640, 1000]); pon('IG-00-001', 0, [160, 200]); pon('Y6-01', 0, [160, 240, 320, 480, 600]); pon('Y6-01', 1, [160, 240, 320, 500]); pon('1-1-002', 0, [160, 320]); // esta, a medias
   const etiqueta = D.etiqueta; assert.equal(D.repasaEscaneos(), true); assert.equal(D.repasaEscaneos(), false); assert.notEqual(D.etiqueta, etiqueta);
-  assert.deepEqual(de('1-1-001').img, [['/img/carta/1-1-001-0', 'abcd1234', 1000, 1400, '123']]); assert.equal(de('Y6-01').img.length, 2); assert.ok(!propia(de('1-1-002').img[0])); assert.ok(!propia(de('1-1-003').img[0]));
+  assert.deepEqual(de('1-1-001').img, [['/img/carta/1-1-001-0', 'abcd1234', 1000, 1400]]); assert.equal(de('Y6-01').img.length, 2); assert.ok(!propia(de('1-1-002').img[0])); assert.ok(!propia(de('1-1-003').img[0]));
   assert.equal(foto(de('1-1-001').img[0], 300), '/img/carta/1-1-001-0-320.webp?v=abcd1234'); assert.equal(foto(de('1-1-001').img[0]), '/img/carta/1-1-001-0-1000.webp?v=abcd1234'); assert.equal(foto(de('IG-00-001').img[0], 720), '/img/carta/IG-00-001-0-200.webp?v=aaaa0000');
-  assert.equal(juego(de('IG-00-001').img[0]), '/img/carta/IG-00-001-0-160.webp?v=aaaa0000 160w, /img/carta/IG-00-001-0-200.webp?v=aaaa0000 200w');
-  const t = await (await fetch(`${base}/carta/1-1-001`)).text(); assert.match(t, /src="\/img\/carta\/1-1-001-0-720\.webp\?v=abcd1234"/); assert.match(t, /1000w/); assert.match(await (await fetch(`${base}/carta/Y6-01`)).text(), /data-dorso="\/img\/carta\/Y6-01-1-500\.webp\?v=c2c2c2c2"/);
-  assert.match(await (await fetch(`${base}/cartas?q=1-1-001`)).text(), /class="tn-123"/);
+  assert.equal(juego(de('IG-00-001').img[0], 320), '/img/carta/IG-00-001-0-160.webp?v=aaaa0000 160w, /img/carta/IG-00-001-0-200.webp?v=aaaa0000 200w'); assert.equal(juego(de('IG-00-001').img[0]), '/img/carta/IG-00-001-0-200.webp?v=aaaa0000 200w');
+  const t = await (await fetch(`${base}/carta/1-1-001`)).text(); assert.match(t, /src="\/img\/carta\/1-1-001-0-1000\.webp\?v=abcd1234"/); assert.match(t, /1000w/); assert.match(await (await fetch(`${base}/carta/Y6-01`)).text(), /data-dorso="\/img\/carta\/Y6-01-1-500\.webp\?v=c2c2c2c2"/);
+  assert.match(await (await fetch(`${base}/cartas?q=1-1-001`)).text(), /data-tono="#112233"/);
   // todo lo que enseña una página existe
   const pedidas = [...(await (await fetch(`${base}/set/IG-00`)).text()).matchAll(/\/img\/carta\/[^" ]+/g)].map((m) => m[0]); assert.ok(pedidas.length); for (const u of new Set(pedidas)) assert.equal((await fetch(base + u)).status, 200, u);
   const [, , , , , , , , , ruta, ver, w, h] = JSON.parse(D.escaneables).find((x) => x[0] === '1-1-001'); assert.deepEqual([ruta, ver, w, h], ['/img/carta/1-1-001-0', 'abcd1234', 1000, 1400]);

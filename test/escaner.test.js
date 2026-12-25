@@ -75,3 +75,13 @@ test('encuentra la carta en una foto con fondo liso y descarta lo que no tiene s
   const w = 150, h = 200, foto = (x0, y0, x1, y1) => { const d = new Uint8ClampedArray(w * h * 4).fill(120); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) d.set([x % 2 ? 200 : 30, 60, 20, 255], 4 * (y * w + x)); return d; };
   assert.deepEqual(busca(foto(30, 40, 102, 140), w, h), { x: 30, y: 40, w: 72, h: 100 }); assert.equal(busca(foto(20, 90, 140, 110), w, h), null); assert.equal(busca(foto(0, 0, 0, 0), w, h), null);
 });
+test('la foto que se guarda sale enderezada: encuentra los bordes de una carta torcida y respeta su parte de arriba', async () => {
+  const { ajustaBordes, esquinasDe } = await import('../public/js/fotos.js'); const m = { x: 60, y: 50, w: 252, h: 352 };
+  assert.deepEqual(esquinasDe(m)[0], { x: 60, y: 50 }); assert.deepEqual(esquinasDe(m, 1)[0], { x: 60, y: 402 }); assert.deepEqual(esquinasDe(m, 1)[1], { x: 60, y: 50 }); assert.deepEqual(esquinasDe(m, -1)[0], { x: 312, y: 50 });
+  // una carta de borde oscuro, girada 2 grados y algo desplazada, sobre una mesa clara
+  const w = 372, h = 452, a = (2 * Math.PI) / 180, cx = 190, cy = 230, real = [[-126, -176], [126, -176], [126, 176], [-126, 176]].map(([x, y]) => ({ x: cx + x * Math.cos(a) - y * Math.sin(a), y: cy + x * Math.sin(a) + y * Math.cos(a) }));
+  for (const borde of [[25, 25, 30, 255], [205, 165, 70, 255]]) { // oscuro, y dorado casi como la mesa
+  const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x - cx) * Math.cos(a) + (y - cy) * Math.sin(a), v = -(x - cx) * Math.sin(a) + (y - cy) * Math.cos(a), dentro = Math.abs(u) <= 126 && Math.abs(v) <= 176, marco = Math.abs(u) > 116 || Math.abs(v) > 166; d.set(dentro ? (marco ? borde : [220, 60 + ((x * 7 + y * 3) % 90), 40, 255]) : [186, 160 + ((x + y) % 5), 130, 255], (y * w + x) * 4); }
+  const r = ajustaBordes(d, w, h, esquinasDe(m)); assert.ok(r); r.forEach((p, i) => assert.ok(Math.hypot(p.x - real[i].x, p.y - real[i].y) < 3, `esquina ${i}: ${JSON.stringify([p, real[i]])}`)); }
+  assert.equal(ajustaBordes(new Uint8ClampedArray(w * h * 4).fill(120), w, h, esquinasDe(m)), null, 'sin bordes claros no se inventa nada');
+});

@@ -1,20 +1,24 @@
 // Direcciones de las imágenes de carta. Lo usan el servidor y las páginas, para que las dos partes pidan lo mismo.
 // Una imagen es [ruta, versión, ancho, alto, tono]. Si la ruta empieza por /img/carta/ es un escaneo propio; si no, está en la wiki.
 const WIKI = 'https://static.wikia.nocookie.net/inazuma-eleven/images';
-/** Anchos a los que se guardan los escaneos propios (pipeline/prepara_escaneos.py), además del original. */
-export const ANCHOS = [160, 320, 480, 720];
+/** Anchos a los que se guardan los escaneos propios, además del original (pipeline/prepara_escaneos.py usa los mismos). */
+export const ANCHOS = [160, 240, 320, 480, 640, 960];
 export const propia = (im) => im[0].startsWith('/img/carta/');
-const anchos = (w) => [...ANCHOS.filter((a) => a < w), w];
-/** La imagen a `w` píxeles de ancho, o la más cercana por arriba. Sin `w`, o si no llega, el original. */
+/** Los que existen de un escaneo propio de `w` píxeles: los que son bastante menores que él, y él mismo. */
+export const anchosDe = (w) => [...ANCHOS.filter((a) => a < w * 0.9), w];
+/** La imagen a `w` píxeles de ancho, o al siguiente tamaño que haya. Sin `w`, o si no llega, el original. */
 export function foto(im, w) {
   const [ruta, ver, ancho] = im;
-  if (propia(im)) return `${ruta}-${anchos(ancho).find((a) => w && a >= w) ?? ancho}.webp?v=${ver}`;
-  return `${WIKI}/${ruta}/revision/latest${w && w < ancho ? `/scale-to-width-down/${w}` : ''}?cb=${ver}`;
+  if (propia(im)) return `${ruta}-${(w && anchosDe(ancho).find((a) => a >= w)) || ancho}.webp?v=${ver}`;
+  const a = ANCHOS.find((x) => x >= w) ?? w; return `${WIKI}/${ruta}/revision/latest${a && a < ancho ? `/scale-to-width-down/${a}` : ''}?cb=${ver}`;
 }
-/** Todas las resoluciones útiles hasta el original, para que el navegador elija según el tamaño y la densidad de la pantalla. */
-export function juego(im) {
-  const w = im[2]; if (propia(im)) return anchos(w).map((a) => `${foto(im, a)} ${a}w`).join(', ');
-  return [...[320, 480, 720, 960, 1280, 1680].filter((a) => a < w).map((a) => `${foto(im, a)} ${a}w`), `${foto(im, w > 2400 ? 2000 : 0)} ${w > 2400 ? 2000 : w}w`].join(', ');
+/** Las resoluciones que se ofrecen, para que elija el navegador. Sin `tope`, todas las útiles hasta el original; con él, solo miniaturas. */
+export function juego(im, tope) {
+  const w = im[2]; const l = (as) => as.map((a) => `${foto(im, a)} ${a}w`);
+  if (propia(im)) return l(anchosDe(w).filter((a) => (tope ? a <= tope : a >= Math.min(320, w)))).join(', ');
+  if (tope) return [...l(ANCHOS.filter((a) => a < w * 0.9 && a <= tope)), ...(w <= tope ? [`${foto(im)} ${w}w`] : [])].join(', ');
+  const u = (a) => `${WIKI}/${im[0]}/revision/latest/scale-to-width-down/${a}?cb=${im[1]}`; const grande = w > 2400;
+  return [...[320, 480, 720, 960, 1280, 1680].filter((a) => a < w).map((a) => `${u(a)} ${a}w`), `${grande ? u(2000) : foto(im)} ${grande ? 2000 : w}w`].join(', ');
 }
 /** De una dirección ya hecha a su imagen, sabiendo el ancho del original. Null si es de otro sitio, como una foto del usuario. */
 export function deUrl(src, w) {

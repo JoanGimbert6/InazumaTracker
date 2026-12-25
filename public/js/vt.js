@@ -1,4 +1,5 @@
 // La carta viaja de la lista a la ficha y vuelve. Va en un archivo aparte y sin type="module" porque `pagereveal` salta antes de que carguen los módulos.
+document.documentElement.classList.add('js'); // con JavaScript, las imágenes aparecen al llegar; sin él se ven directamente
 (() => {
   if (!('onpagereveal' in window)) return;
   const id = (u) => { const m = /^\/carta\/([^/]+)$/.exec(new URL(u, location.href).pathname); return m && m[1]; };

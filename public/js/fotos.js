@@ -36,7 +36,7 @@ export async function pintaFotos(raiz = document) {
 }
 export function pon(hueco, f) {
   const img = hueco.querySelector('.c3d-frente img') ?? hueco.querySelector('img'); if (!img) return;
-  img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.hidden = false; hueco.classList.remove('is-broken'); hueco.dataset.mia = ''; img.src = f.url;
+  delete img.dataset.src; delete img.dataset.srcset; img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.hidden = false; hueco.classList.remove('is-broken'); hueco.dataset.mia = ''; img.src = f.url;
   if (hueco.classList.contains('c3d')) { hueco.dataset.talla = 'g'; hueco.querySelector('.c3d-talla').setAttribute('viewBox', `0 0 ${f.w} ${f.h}`); }
 }
 
@@ -64,12 +64,40 @@ export async function endereza(foto, esquinas) {
 }
 
 const el = (t, c, p = {}, ...h) => { const e = Object.assign(document.createElement(t), { className: c, ...p }); e.append(...h); return e; };
-/** Abre una foto para marcar las cuatro esquinas de la carta. Devuelve el canvas enderezado, o null si se cancela. */
-export async function recorta(archivo, { apaisada = false } = {}) {
+/** Las esquinas de una carta encerrada en un marco recto, empezando por la de arriba a la izquierda DE LA CARTA.
+ * giro: 1 si es apaisada y está de pie con su parte de arriba a la izquierda de la foto, -1 si la tiene a la derecha. */
+export function esquinasDe({ x, y, w, h }, giro = 0) { const a = { x, y }, b = { x: x + w, y }, c = { x: x + w, y: y + h }, d = { x, y: y + h }; return giro === 1 ? [d, a, b, c] : giro === -1 ? [b, c, d, a] : [a, b, c, d]; }
+/** Acerca unas esquinas aproximadas a los bordes de verdad de la carta. `d` son píxeles RGBA. En cada lado busca el cambio de color
+ * más de fuera, traza la recta en la que coinciden más puntos y cruza las cuatro. Si algún lado no se ve claro, null. */
+export function ajustaBordes(d, w, h, esquinas) {
+  const corto = Math.min(...esquinas.map((p, i) => Math.hypot(p.x - esquinas[(i + 1) % 4].x, p.y - esquinas[(i + 1) % 4].y))), R = Math.round(corto * 0.09), cx = esquinas.reduce((a, p) => a + p.x, 0) / 4, cy = esquinas.reduce((a, p) => a + p.y, 0) / 4; const rectas = [];
+  const media = (x, y, nx, ny) => { let r = 0, g = 0, b = 0; for (let k = 2; k < 5; k++) { const X = Math.max(0, Math.min(w - 1, Math.round(x + nx * k))), Y = Math.max(0, Math.min(h - 1, Math.round(y + ny * k))), i = (Y * w + X) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; } return [r / 3, g / 3, b / 3]; };
+  for (let l = 0; l < 4; l++) {
+    const p = esquinas[l], q = esquinas[(l + 1) % 4], L = Math.hypot(q.x - p.x, q.y - p.y); let nx = -(q.y - p.y) / L, ny = (q.x - p.x) / L; if ((cx - p.x) * nx + (cy - p.y) * ny < 0) { nx = -nx; ny = -ny; } // hacia dentro
+    const pts = []; for (let i = 0; i < 36; i++) {
+      const t = 0.12 + (0.76 * i) / 35, x = p.x + (q.x - p.x) * t, y = p.y + (q.y - p.y) * t, c = [];
+      for (let s = -R; s <= R; s++) { const a = media(x + nx * s, y + ny * s, -nx, -ny), b = media(x + nx * s, y + ny * s, nx, ny); c.push(Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])); }
+      const max = Math.max(...c); if (max < 40) continue; let s = c.findIndex((v) => v > Math.max(40, max * 0.25)); // el borde de fuera, aunque el de dentro contraste más
+      while (c[s + 1] > c[s]) s++; pts.push([t * L, s - R]);
+    }
+    let mejor = []; for (let i = 0; i < pts.length; i++) for (let j = i + 6; j < pts.length; j++) { const m = (pts[j][1] - pts[i][1]) / (pts[j][0] - pts[i][0]); if (Math.abs(m) > 0.2) continue; const n = pts[i][1] - m * pts[i][0], dentro = pts.filter((z) => Math.abs(z[1] - m * z[0] - n) <= 1.3); if (dentro.length > mejor.length) mejor = dentro; }
+    if (mejor.length < 18) return null; const N = mejor.length, sx = mejor.reduce((a, z) => a + z[0], 0) / N, sy = mejor.reduce((a, z) => a + z[1], 0) / N, m = mejor.reduce((a, z) => a + (z[0] - sx) * (z[1] - sy), 0) / mejor.reduce((a, z) => a + (z[0] - sx) ** 2, 0), n = sy - m * sx;
+    const en = (u) => ({ x: p.x + ((q.x - p.x) / L) * u + nx * (m * u + n), y: p.y + ((q.y - p.y) / L) * u + ny * (m * u + n) }); rectas.push([en(0), en(L)]);
+  }
+  const cruce = ([a, b], [c, e]) => { const x1 = b.x - a.x, y1 = b.y - a.y, x2 = e.x - c.x, y2 = e.y - c.y, k = ((c.x - a.x) * y2 - (c.y - a.y) * x2) / (x1 * y2 - y1 * x2); return { x: a.x + x1 * k, y: a.y + y1 * k }; };
+  const r = [3, 0, 1, 2].map((l, i) => cruce(rectas[l], rectas[i])); return r.every((p, i) => Math.hypot(p.x - esquinas[i].x, p.y - esquinas[i].y) < R * 2) ? r : null;
+}
+/** Lo mismo sobre un canvas, a tamaño reducido para que sea inmediato. Si no lo ve claro devuelve las esquinas que le dieron. */
+export function afina(lienzo, esquinas) {
+  const k = Math.min(1, 800 / Math.max(lienzo.width, lienzo.height)), c = document.createElement('canvas'); c.width = Math.round(lienzo.width * k); c.height = Math.round(lienzo.height * k); const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(lienzo, 0, 0, c.width, c.height);
+  return ajustaBordes(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, esquinas.map((p) => ({ x: p.x * k, y: p.y * k })))?.map((p) => ({ x: p.x / k, y: p.y / k })) ?? esquinas;
+}
+/** Abre una foto para marcar las cuatro esquinas de la carta. `esquinas`, si se sabe por dónde anda, es de donde se parte. Devuelve el canvas enderezado, o null si se cancela. */
+export async function recorta(archivo, { apaisada = false, esquinas } = {}) {
   const mapa = await createImageBitmap(archivo, { imageOrientation: 'from-image' }); const k = Math.min(1, 3000 / Math.max(mapa.width, mapa.height));
   const lienzo = el('canvas', 'recorte-foto', { width: Math.round(mapa.width * k), height: Math.round(mapa.height * k) }); lienzo.getContext('2d').drawImage(mapa, 0, 0, lienzo.width, lienzo.height); mapa.close();
   const W = lienzo.width, H = lienzo.height, r = apaisada ? 88 / 63 : 63 / 88; let w = W * 0.8, h = w / r; if (h > H * 0.86) { h = H * 0.86; w = h * r; }
-  const P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: W / 2 + (a * w) / 2, y: H / 2 + (b * h) / 2 }));
+  const P = esquinas ? esquinas.map((p) => ({ x: Math.max(0, Math.min(W, p.x * k)), y: Math.max(0, Math.min(H, p.y * k)) })) : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: W / 2 + (a * w) / 2, y: H / 2 + (b * h) / 2 }));
   const NS = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'recorte-linea'); svg.setAttribute('aria-hidden', 'true'); const sombra = document.createElementNS(NS, 'path'), linea = document.createElementNS(NS, 'path'); sombra.setAttribute('class', 'fuera'); linea.setAttribute('class', 'borde'); svg.append(sombra, linea);
   const asas = ['arriba a la izquierda', 'arriba a la derecha', 'abajo a la derecha', 'abajo a la izquierda'].map((t) => { const b = el('button', 'recorte-asa', { type: 'button' }); b.setAttribute('aria-label', `Esquina ${t}. Se mueve con las flechas.`); return b; });
   const pinta = () => { const d = `M${P.map((p) => `${p.x} ${p.y}`).join('L')}Z`; linea.setAttribute('d', d); sombra.setAttribute('d', `M0 0H${W}V${H}H0Z${d}`); asas.forEach((a, i) => { a.style.left = `${(P[i].x / W) * 100}%`; a.style.top = `${(P[i].y / H) * 100}%`; }); };

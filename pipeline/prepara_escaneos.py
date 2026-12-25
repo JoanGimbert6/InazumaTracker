@@ -5,7 +5,7 @@
 Entrada:  data/privado/escaneos/<carpeta>/<archivo> (pipeline/baja_escaneos.py) y data/escaneos_manual.json
 Salida:   data/escaneos/<id>-<cara>-<ancho>.webp (fuera de git) y data/app/escaneos.json (en git):
           {id: [[ancho, alto, tono, version], ...una por cara]}
-  tono:    color medio, de 000 a 555, para el hueco mientras carga (public/css/tonos.css)
+  tono:    color medio (#rrggbb), para el hueco mientras carga
   version: hash del original y de como se ha preparado; cambia la direccion de la imagen si cambia el archivo
 Con --raiz escribe en otra copia del proyecto. Lo que ya esta hecho no se repite. Necesita Pillow y numpy.
 """
@@ -16,9 +16,10 @@ import numpy as np
 from PIL import Image, ImageOps
 
 AQUI = pathlib.Path(__file__).parent.parent
-ANCHOS = [160, 320, 480, 720]  # los mismos que en public/js/imagen.js
+ANCHOS = [160, 240, 320, 480, 640, 960]  # los mismos que en public/js/imagen.js
 MAXIMO = 1400  # de ancho; mas no se nota en ninguna pantalla de la app
 RECETA = "1"  # subirlo rehace todas las imagenes
+anchos = lambda w: [a for a in ANCHOS if a < w * 0.9] + [w]
 SETS = {"1-1 ESP": "FF", "y1": "S1"}
 
 
@@ -89,9 +90,9 @@ def prepara(tarea):
         im = im.resize((MAXIMO, round(im.height * MAXIMO / im.width)), Image.Resampling.LANCZOS)
     w, h = im.size
     r, g, bl = np.asarray(im.resize((8, 11), Image.Resampling.BOX), dtype=np.float32).reshape(-1, 3).mean(0)
-    tono = "".join(str(min(5, max(0, round((v - 20) / 45)))) for v in (r, g, bl))
+    tono = "#" + "".join(f"{round(v):02x}" for v in (r, g, bl))
     pesos = {}
-    for a in [x for x in ANCHOS if x < w] + [w]:
+    for a in anchos(w):
         f = salida / f"{cid}-{cara}-{a}.webp"
         marca = salida / f"{cid}-{cara}-{a}.{ver}"  # nunca se escribe: solo da nombre a la version en el temporal
         q = im if a == w else im.resize((a, round(h * a / w)), Image.Resampling.LANCZOS)
@@ -134,7 +135,7 @@ def main():
         for i, a in enumerate(archivos):
             arreglo = manual.get("arregla", {}).get(a, {})
             v = antes.get(cid, [])
-            if len(v) > i and v[i][3] == version(origen, a, arreglo) and all(f"{cid}-{i}-{x}.webp" in hay for x in [x for x in ANCHOS if x < v[i][0]] + [v[i][0]]):
+            if len(v) > i and v[i][3] == version(origen, a, arreglo) and all(f"{cid}-{i}-{x}.webp" in hay for x in anchos(v[i][0])):
                 indice.setdefault(cid, {})[i] = v[i]
             else:
                 tareas.append((origen, salida, cid, i, a, arreglo))
@@ -151,7 +152,7 @@ def main():
     tmp.write_text(txt, encoding="utf8", newline="\n")
     os.replace(tmp, indice_f)
     # lo que ya no esta en el indice sobra en el disco
-    vale = {f"{i}-{k}-{a}.webp" for i in orden for k, (w, *_) in enumerate(indice[i]) for a in [x for x in ANCHOS if x < w] + [w]}
+    vale = {f"{i}-{k}-{a}.webp" for i in orden for k, (w, *_) in enumerate(indice[i]) for a in anchos(w)}
     viejos = [f for f in os.listdir(salida) if f not in vale and re.fullmatch(r"[\w-]+-\d-\d+\.(webp|\w+\.tmp)", f)]
     for f in viejos:
         (salida / f).unlink()
