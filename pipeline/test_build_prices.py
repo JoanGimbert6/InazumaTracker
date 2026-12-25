@@ -441,6 +441,15 @@ class TestBuildPrices(unittest.TestCase):
             self.assertEqual(out["IG-06-002"]["v"], partes["IG-06-002"])
 
 
+class CartaDanada(unittest.TestCase):
+    def test_sin_aranazos_no_es_danada(self):
+        from build_prices import esta_danada
+        for t in ("目立った傷や汚れなし", "傷なし 美品", "汚れはありません", ""):
+            self.assertFalse(esta_danada(t), t)
+        for t in ("状態B", "やや傷や汚れあり", "傷あり", "ジャンク"):
+            self.assertTrue(esta_danada(t), t)
+
+
 class TopeDeVenta(unittest.TestCase):
     def test_un_solo_anuncio_no_hunde_una_venta(self):
         from build_prices import tope

@@ -329,6 +329,17 @@ def build_monotonic_refs(pool: dict, jp_common: dict) -> dict:
     return refs
 
 
+SIN_DANO = re.compile(r"(?:目立った|大きな)?(?:傷|キズ|汚れ|折れ|や|・|、)+(?:は|が|も)?(?:なし|無し|無い|ない|ありません|見当たりません)")
+# Tiendas con tarifa propia: sirven de techo, y solo fijan precio si cuadran con la referencia de su rareza.
+TIENDAS = {"hatatoy.shop", "inazumacards.store"}
+TIENDA_RATIO = 2.5
+
+
+def esta_danada(texto):
+    """«Sin arañazos visibles» no es una carta dañada."""
+    return bool(DMG.search(SIN_DANO.sub("", texto or "")))
+
+
 CAP_RATIO = 4.0
 CAP_BARATA = 10.0
 
@@ -461,7 +472,7 @@ def build_prices(
             drop["variante"] += 1
             continue
 
-        is_dmg = bool(DMG.search(t))
+        is_dmg = bool(esta_danada(t))
         # rar_seen SOLO despues de TODOS los filtros y en cartas normales (y solo en memoria, nunca reescribe cards.json)
         m = re.search(r"\[([A-Z0-9]{1,3})\]\s*[:：]\s*(.+?)(?:\((.*)\))?$", t)
         if m:
@@ -553,7 +564,7 @@ def build_prices(
                 "seen": HAND_DATE or TODAY.isoformat(),
                 "t": title,
             }
-            if DMG.search(title):
+            if esta_danada(title):
                 entry["danada"] = True
             if norm_url(url) in mirror_by_url:
                 entry["espejo_de"] = mirror_by_url[norm_url(url)]
@@ -618,7 +629,7 @@ def build_prices(
             else:
                 kind = "venta" if sold_raw and not is_auction else "oferta"
             is_agotado = raw_tipo == "tienda" and bool(AGOTADO.search(all_txt))
-            is_dmg = bool(DMG.search(all_txt))
+            is_dmg = bool(esta_danada(all_txt))
             ed = normalize_edicion(l.get("edicion"), nota, titulo)
             seg = (l.get("seguridad") or "").strip().lower()
             espejo = l.get("espejo_de") or mirror_by_url.get(norm_url(url))
@@ -721,7 +732,7 @@ def build_prices(
             continue
         ok = [o for o in v if is_usable(o) and not o.get("suelo") and not o.get("u") and o["k"] != "lote"]
         sold = [o for o in ok if o["k"] == "venta"]
-        ask = [o for o in ok if o["k"] == "oferta" and o["src"] != "eBay"]
+        ask = [o for o in ok if o["k"] == "oferta" and o["src"] != "eBay" and o["src"] not in TIENDAS]
         if len(sold) == 2:
             vals = sorted(o["eur"] for o in sold)
             if vals[1] / max(vals[0], 0.01) >= DIVERGENCE_RATIO:
@@ -773,7 +784,7 @@ def build_prices(
             vals = sorted(o["eur"] for o in s)
             if vals[1] / max(vals[0], 0.01) >= DIVERGENCE_RATIO:
                 s = []
-        a = [o["eur"] for o in v if o["k"] == "oferta" and o["src"] != "eBay"]
+        a = [o["eur"] for o in v if o["k"] == "oferta" and o["src"] != "eBay" and o["src"] not in TIENDAS]
         r = reference(c)
         if s:
             return wmedian(s, TODAY)
@@ -821,7 +832,7 @@ def build_prices(
         v_ok = [o for o in v_all if is_usable(o)]
         sold = [o for o in v_ok if o["k"] == "venta"]
         ask = [o for o in v_ok if o["k"] == "oferta"]
-        near = [o for o in ask if o["src"] != "eBay"]
+        near = [o for o in ask if o["src"] != "eBay" and (o["src"] not in TIENDAS or (r and o["eur"] <= TIENDA_RATIO * r["v"]))]
         lot = [o for o in v_ok if o["k"] == "lote"]
         r = reference(c)
 
@@ -861,7 +872,7 @@ def build_prices(
         elif v_all:
             # Punto 4 y regla general: sin precio fijo, pero ensenando los anuncios vistos
             if ask:
-                motivo = "solo_ebay"
+                motivo = "solo_ebay" if any(o["src"] == "eBay" for o in ask) else "solo_tienda"
             elif any(o.get("subasta") for o in v_all):
                 motivo = "solo_subasta"
             elif any(o.get("danada") for o in v_all):
