@@ -263,6 +263,7 @@ function ajusta() {
   if (!filtroMio()) return; const todas = $$('.tile', results); let foco = -1;
   todas.forEach((li, i) => { const fuera = !encaja(li); if (fuera && !li.hidden && li.contains(document.activeElement)) foco = i; li.hidden = fuera; });
   for (const g of $$('[data-grupo]', results)) g.hidden = !$('.tile:not([hidden])', g);
+  for (const e of $$('[data-edicion]', results)) e.hidden = !$('.tile:not([hidden])', e);
   const quedan = todas.filter((x) => !x.hidden); if (!quedan.length) { if (todas.length) load(location.href); return; }
   if (foco >= 0) $('h3 a', todas.slice(foco).find((x) => !x.hidden) ?? quedan.at(-1)).focus({ preventScroll: true });
   const c = $('.count', results), n = Number(c.dataset.n) - (todas.length - quedan.length); c.textContent = `${n.toLocaleString('es-ES', { useGrouping: 'always' })} ${n === 1 ? 'carta' : 'cartas'}`;
@@ -271,16 +272,23 @@ function prepaMas() {
   abajo.disconnect(); const nav = $('.pager', results); if (!nav) return; const sig = $('[rel="next"]', nav); nav.classList.add('is-tramos'); if (!sig) { nav.hidden = true; return; }
   sig.className = 'btn btn-quiet'; sig.textContent = 'Ver más cartas'; if (seguidas < 5) abajo.observe(sig);
 }
+const hijos = (el, sel) => [...el.children].filter((x) => x.matches(sel));
+function fundeBloques(origen, destino, antes) {
+  for (const g of hijos(origen, '[data-grupo]')) { const u = hijos(destino, '[data-grupo]').at(-1); if (u?.dataset.grupo === g.dataset.grupo) { $('.tiles', u).append(...$('.tiles', g).children); g.remove(); } else if (antes) antes.before(g); else destino.append(g); }
+  const sueltas = hijos(origen, '.tiles')[0]; if (sueltas) { const ul = hijos(destino, '.tiles').at(-1); if (ul) ul.append(...sueltas.children); else if (antes) antes.before(sueltas); else destino.append(sueltas); }
+}
 async function anade(aMano) {
   const nav = $('.pager', results), sig = nav && $('[rel="next"]', nav); if (!sig || nav.dataset.va) return; nav.dataset.va = 1; const mio = ctl; abajo.disconnect(); seguidas = aMano ? 1 : seguidas + 1;
   try {
     const t = document.createElement('template'), u = new URL(sig.href), mias = filtroMio();
     if (mias) { await queue; u.searchParams.set('p', primera + Math.floor($$('.tile', results).filter(encaja).length / nav.dataset.por)); } // las que ya no cumplen no cuentan para saber por dónde seguir
     t.innerHTML = await trae(u); if (!nav.isConnected || mio !== ctl) return;
-    if (mias) { const ya = new Set($$('.tile', results).map((x) => x.dataset.card)); for (const x of $$('.tile', t.content)) if (ya.has(x.dataset.card)) x.remove(); for (const g of $$('[data-grupo]', t.content)) if (!$('.tile', g)) g.remove(); }
+    if (mias) { const ya = new Set($$('.tile', results).map((x) => x.dataset.card)); for (const x of $$('.tile', t.content)) if (ya.has(x.dataset.card)) x.remove(); for (const g of $$('[data-grupo]', t.content)) if (!$('.tile', g)) g.remove(); for (const e of $$('[data-edicion]', t.content)) if (!$('.tile', e)) e.remove(); }
     const nuevas = $$('.tile', t.content), n = $('.count', t.content)?.dataset.n;
-    for (const g of $$('[data-grupo]', t.content)) { const u = $$('[data-grupo]', results).at(-1); if (u?.dataset.grupo === g.dataset.grupo) { $('.tiles', u).append(...$('.tiles', g).children); g.remove(); } else nav.before(g); }
-    const sueltas = $(':scope > .tiles', t.content) ?? [...t.content.children].find((x) => x.matches('.tiles')); if (sueltas) $$('.tiles', results).at(-1).append(...sueltas.children);
+    const eds = hijos(t.content, '[data-edicion]');
+    if (eds.length) {
+      for (const e of eds) { const u = hijos(results, '[data-edicion]').at(-1); if (u?.dataset.edicion === e.dataset.edicion) { fundeBloques(e, u); e.remove(); } else nav.before(e); }
+    } else fundeBloques(t.content, results, nav);
     const otro = $('.pager', t.content); if (otro) nav.replaceWith(otro); else nav.remove(); for (const x of nuevas) paint(x); progreso(); fotos(results); encola(results); if (mias && n) { $('.count', results).dataset.n = Number(n) + $$('.tile', results).filter((x) => !encaja(x)).length; ajusta(); } if (aMano) $('h3 a', nuevas[0])?.focus({ preventScroll: true }); prepaMas();
   } catch { delete nav.dataset.va; say('No se han podido cargar más cartas. Comprueba la conexión.'); }
 }
@@ -391,19 +399,26 @@ const asoma = new IntersectionObserver((l) => { for (const x of l) if (x.isInter
 function prepara(raiz) { if (quieto.matches) return; for (const e of $$('.exp .escena', raiz)) if (e.getBoundingClientRect().top > innerHeight * 0.9) { e.classList.add('is-baja'); asoma.observe(e); } }
 prepara(document);
 
-/* ---------- expansiones: una serie cada vez, con buscador ---------- */
+/* ---------- expansiones: todas las series seguidas, con salto rápido y buscador ---------- */
 const exps = $('[data-expansiones]');
 if (exps) {
-  const busca = $('[data-exp-busca]', exps), q = $('input', busca), nada = $('[data-exp-nada]', exps), emp = $('[data-empezadas]', exps), fam = $$('[data-fam]', exps); let cual = fam.some((x) => `#${x.id}` === location.hash) ? location.hash.slice(1) : 'ie', solo = false;
+  const busca = $('[data-exp-busca]', exps), q = $('input', busca), nada = $('[data-exp-nada]', exps), emp = $('[data-empezadas]', exps), fam = $$('[data-fam]', exps); let solo = false, actual = fam[0]?.id ?? 'eu';
   const pliega = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFKC').toLowerCase(); const empezada = (li) => Number($('[data-have]', li).textContent) > 0;
+  const marcaFam = (id) => { actual = id; const filtra = !!q.value.trim() || solo; for (const a of $$('[data-familia]', exps)) a.setAttribute('aria-current', !filtra && a.dataset.familia === id); };
   const pinta = () => {
-    const w = pliega(q.value).split(/\s+/).filter(Boolean); const todas = w.length > 0 || solo; let hay = 0;
-    for (const f of fam) { let n = 0; for (const li of $$('.exp', f)) { const si = w.every((x) => li.dataset.busca.includes(x)) && (!solo || empezada(li)); li.hidden = !si; if (si) n++; } for (const u of $$('.exps', f)) u.hidden = ![...u.children].some((x) => !x.hidden); const t = $('.familia-t', f); if (t) t.hidden = todas || t.nextElementSibling.hidden; f.hidden = !n || (!todas && f.id !== cual); if (!f.hidden) hay += n; }
-    exps.classList.add('is-lista'); exps.classList.toggle('is-todas', todas); nada.hidden = hay > 0; for (const a of $$('[data-familia]', exps)) a.setAttribute('aria-current', !todas && a.dataset.familia === cual); emp.setAttribute('aria-pressed', solo);
+    const w = pliega(q.value).split(/\s+/).filter(Boolean); const filtra = w.length > 0 || solo; let hay = 0;
+    for (const f of fam) { let n = 0; for (const li of $$('.exp', f)) { const si = w.every((x) => li.dataset.busca.includes(x)) && (!solo || empezada(li)); li.hidden = !si; if (si) n++; } for (const u of $$('.exps', f)) u.hidden = ![...u.children].some((x) => !x.hidden); const t = $('.familia-t', f); if (t) t.hidden = filtra || t.nextElementSibling.hidden; f.hidden = !n; hay += n; }
+    nada.hidden = hay > 0; marcaFam(actual); emp.setAttribute('aria-pressed', solo);
   };
   exps.repinta = () => { const n = $$('.exp', exps).filter(empezada).length; emp.hidden = !n; $('span', emp).textContent = n; if (!n) solo = false; pinta(); };
-  exps.addEventListener('click', (e) => { const a = e.target.closest('[data-familia]'); if (a) { e.preventDefault(); cual = a.dataset.familia; solo = false; q.value = ''; history.replaceState(null, '', `#${cual}`); pinta(); const nav = $('.familias', exps); if (nav.getBoundingClientRect().top <= 0) scrollTo(0, exps.offsetTop + nav.offsetTop - exps.offsetTop); } if (e.target.closest('[data-empezadas]')) { solo = !solo; pinta(); } });
-  q.addEventListener('input', pinta); busca.addEventListener('submit', (e) => e.preventDefault()); exps.repinta(); prepara(exps);
+  exps.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-familia]');
+    if (a) { e.preventDefault(); const id = a.dataset.familia; if (q.value || solo) { q.value = ''; solo = false; pinta(); } marcaFam(id); history.replaceState(null, '', `#${id}`); document.getElementById(id)?.scrollIntoView({ behavior: quieto.matches ? 'auto' : 'smooth', block: 'start' }); return; }
+    if (e.target.closest('[data-empezadas]')) { solo = !solo; pinta(); }
+  });
+  let rafEsp; const sigue = () => { rafEsp = 0; if (q.value.trim() || solo) return; const v = fam.filter((f) => !f.hidden); const en = v.findLast((f) => f.getBoundingClientRect().top <= 120) ?? v[0]; if (en && en.id !== actual) marcaFam(en.id); };
+  addEventListener('scroll', () => { if (!rafEsp) rafEsp = requestAnimationFrame(sigue); }, { passive: true });
+  q.addEventListener('input', pinta); busca.addEventListener('submit', (e) => e.preventDefault()); exps.repinta(); if (location.hash && fam.some((x) => `#${x.id}` === location.hash)) marcaFam(location.hash.slice(1)); prepara(exps);
 }
 /* Las imágenes aparecen al llegar, sin saltos. Las que asoman detrás o están más abajo esperan su turno: primero lo que se ve, y seis a la vez como mucho */
 const TOPE = 6, cola = []; let bajando = 0;

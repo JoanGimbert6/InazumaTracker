@@ -293,6 +293,26 @@ h1 + .lead { margin-top: var(--space-sm); }
 .exp-primera .escena.escena .scan.is-wide.is-wide:first-child { width: 48cqw; }
 .escena[data-forma="izquierda"] .scan.is-wide:first-child { --x: -19cqw; }
 .escena[data-forma="derecha"] .scan.is-wide:first-child { --x: 19cqw; }
+/* expansión entera de carnés apaisados (Eleven License): varios asoman escalonados detrás del principal */
+.escena.is-apaisadas { aspect-ratio: 1.9; }
+.escena.is-apaisadas .scan.is-wide.is-wide { aspect-ratio: 384 / 272; border-radius: 3.3% / 4.6%; }
+.escena.is-apaisadas .scan.is-wide.is-el.is-el, .escena.is-apaisadas .scan.is-wide.is-el.is-el img { aspect-ratio: 860 / 540; }
+.escena.is-apaisadas .scan:nth-child(n + 2) { width: 50cqw; }
+.escena.is-apaisadas .scan:nth-child(n + 4) { width: 44cqw; }
+.exp-primera .escena.is-apaisadas .scan:nth-child(n + 2) { width: 42cqw; }
+.exp-primera .escena.is-apaisadas .scan:nth-child(n + 4) { width: 36cqw; }
+.escena.is-apaisadas .scan:nth-child(2) { --x: -23cqw; --y: -14%; --r: -6deg; }
+.escena.is-apaisadas .scan:nth-child(3) { --x: 23cqw; --y: -14%; --r: 6deg; }
+.escena.is-apaisadas .scan:nth-child(4) { --x: -27cqw; --y: -28%; --r: -10deg; }
+.escena.is-apaisadas .scan:nth-child(5) { --x: 27cqw; --y: -28%; --r: 10deg; }
+.escena.is-apaisadas[data-forma="izquierda"] .scan:nth-child(2) { --x: 6cqw; --y: -6%; --r: 2deg; }
+.escena.is-apaisadas[data-forma="izquierda"] .scan:nth-child(3) { --x: 18cqw; --y: -16%; --r: 5deg; }
+.escena.is-apaisadas[data-forma="izquierda"] .scan:nth-child(4) { --x: 25cqw; --y: -24%; --r: 8deg; }
+.escena.is-apaisadas[data-forma="izquierda"] .scan:nth-child(5) { --x: 30cqw; --y: -30%; --r: 10deg; }
+.escena.is-apaisadas[data-forma="derecha"] .scan:nth-child(2) { --x: -6cqw; --y: -6%; --r: -2deg; }
+.escena.is-apaisadas[data-forma="derecha"] .scan:nth-child(3) { --x: -18cqw; --y: -16%; --r: -5deg; }
+.escena.is-apaisadas[data-forma="derecha"] .scan:nth-child(4) { --x: -25cqw; --y: -24%; --r: -8deg; }
+.escena.is-apaisadas[data-forma="derecha"] .scan:nth-child(5) { --x: -30cqw; --y: -30%; --r: -10deg; }
 .escena.is-baja .scan:nth-child(n) { --y: 78%; }
 
 /* expansiones en grande */
@@ -349,12 +369,9 @@ h1 + .lead { margin-top: var(--space-sm); }
 .familias span { color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 460; }
 .familias button { margin-left: auto; }
 .familia { scroll-margin-top: 72px; }
-.familia + .familia { margin-top: var(--space-3xl); }
-.familia > h2 { margin-bottom: var(--space-md); }
-/* con JavaScript se ve una familia cada vez. Se decide aquí, antes del primer pintado, para que nada salte al llegar app.js */
+.familia + .familia { margin-top: var(--space-3xl); padding-top: var(--space-2xl); border-top: 1px solid var(--color-rule); }
+.familia > h2 { margin-bottom: var(--space-lg); }
 html:not(.js) [data-exp-busca] { display: none; }
-.js .exp-pag:not(.is-lista):not(:has(.familia:target)) .familia:not(#ie), .js .exp-pag:not(.is-lista):has(.familia:target) .familia:not(:target) { display: none; }
-.js .exp-pag:not(.is-todas) .familia > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .familia-t { margin-block: var(--space-3xl) var(--space-lg); font-size: var(--text-2xl); }
 
 /* portada */
@@ -478,6 +495,7 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
 .scan.is-wide:not(.is-broken) { background: none; border-radius: 0; }
 /* la imagen mide lo que la carta tumbada, para redondear sus esquinas y no enseñar el fondo del escaneo */
 .scan.is-wide img { inset: auto 0 0; height: auto; aspect-ratio: 384 / 272; border-radius: 3.3% / 4.6%; }
+.scan.is-wide.is-el img { aspect-ratio: 860 / 540; }
 .scan.is-wide:not(.is-broken)::after { content: none; }
 .scan:not(.is-wide)::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-sombra-3); }
 /* un reflejo cruza la carta al pasar por encima */
@@ -488,6 +506,9 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
   .venta a:hover .scan, .cima a:hover .scan, .tile-img:hover > .scan, .ranura:hover > .scan { transform: translateY(-8px); }
   .exp a:hover .scan { --y: 3%; }
   .exp a:hover .scan:nth-child(n + 4) { --y: 22%; }
+  .exp a:hover .escena.is-apaisadas .scan:first-child { --y: 0%; }
+  .exp a:hover .escena.is-apaisadas .scan:nth-child(2), .exp a:hover .escena.is-apaisadas .scan:nth-child(3) { --y: -22%; }
+  .exp a:hover .escena.is-apaisadas .scan:nth-child(n + 4) { --y: -38%; }
 }
 :is(.venta, .cima) a:active .scan, .tile-img:active > .scan { transform: translateY(-4px) scale(0.985); }
 .scan.is-brilla::after { opacity: 0.9; animation: cruza 800ms var(--ease-out); }
@@ -500,6 +521,9 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
 /* fichas del catalogo */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--space-xl) var(--space-lg); }
 .tiles-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.edicion + .edicion { margin-top: var(--space-2xl); }
+.edicion-t { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-md); color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 660; font-stretch: 100%; letter-spacing: 0.02em; }
+.edicion-t::after { content: ""; flex: 1; height: 1px; background: var(--color-rule); }
 .grupo + .grupo { margin-top: var(--space-3xl); }
 .grupo .setbars { margin-bottom: var(--space-lg); }
 .tile { min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 360px; }
