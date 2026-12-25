@@ -924,7 +924,8 @@ def build_prices(
         atomic_write(OUT / "stats.json", json.dumps(stats, ensure_ascii=False, indent=1) + "\n")
         # Punto 7: NO se escribe cards.json
         h = D / "historial" if out_dir is None else (OUT / "historial")
-        atomic_write(h / f"{TODAY}.json", dump({i: p["v"] for i, p in out.items() if p.get("k") and p["k"] != "r"}))
+        # [valor, tipo]: con el tipo se distingue una subida de un cambio de anuncio a venta. Las orientativas no se guardan.
+        atomic_write(h / f"{TODAY}.json", dump({i: [p["v"], "o" if p.get("tope_oferta") else p["k"]] for i, p in out.items() if p.get("k") and p["k"] != "r"}))
 
     return out, stats, refs, (RATE, mercari_dev)
 

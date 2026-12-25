@@ -34,6 +34,7 @@ test('PRECIOS_AUTO=0 y entorno de test desactivan el arranque automático', () =
 
 test('no ejecuta si los precios tienen 7 días o menos', async () => {
   const { dir } = makeDataDir('2026-12-20');
+  fs.mkdirSync(path.join(dir, 'historial')); fs.writeFileSync(path.join(dir, 'historial', '2026-12-20.json'), '{"1-1-001":[10,"v"]}'); // diciembre ya está medido
   let called = 0;
   try {
     const up = createUpdater({
