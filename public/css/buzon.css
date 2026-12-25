@@ -116,3 +116,6 @@ label.btn { cursor: pointer; }
   .bz-mas .bz-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bz-pie .btn { flex: 0 0 auto; }
 }
+/* que la barra de abajo no tape lo que tiene el foco */
+.bz :is(a, button, input, select, summary, label) { scroll-margin-block: var(--space-lg) calc(var(--tabs-h) + var(--space-lg)); }
+.bz-form :is(a, button, input, select, summary, label) { scroll-margin-bottom: calc(var(--tabs-h) + 7rem); }
