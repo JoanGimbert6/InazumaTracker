@@ -13,9 +13,9 @@ Variables opcionales: `PORT`, `HOST` (si no se indica, escucha en toda la red lo
 
 ## Escanear cartas
 
-`/escanear` abre la cámara (o una foto), busca el código impreso en el borde de abajo y lo compara con los códigos del catálogo. Todo se hace en el dispositivo, las imágenes no se envían. La cámara en directo pide HTTPS o localhost; la foto funciona siempre.
+`/escanear` abre la cámara (o una foto), encuentra la carta en la imagen, la compara por el dibujo con las conocidas y lee el código impreso en el borde de abajo. Solo la da por segura si lo dice el código; si solo la reconoce por el dibujo, pregunta. Todo se hace en el dispositivo, las imágenes no se envían. La cámara en directo pide HTTPS o localhost; la foto funciona siempre.
 
-- `public/js/lector.js` encuentra el código y decide si la lectura es segura, `red.js` es la red que lee las letras (pesos en `public/datos/lector.bin`, 92 KB) y `escaner.js` la página.
+- `public/js/lector.js` encuentra el código y decide si la lectura es segura, `ojo.js` busca la carta y compara el dibujo, `red.js` calcula las redes (sus pesos, unos 750 KB, en `public/datos`) y `escaner.js` la página.
 - Tras reconocer una carta se puede guardar esa misma foto como su imagen. `afina` (en `fotos.js`) propone las esquinas y la persona las confirma; si no se pide, no se guarda nada.
 - Una carta solo se da por buena si sale segura en varias miradas. El umbral es `SEGURA`, en `lector.js`.
 
