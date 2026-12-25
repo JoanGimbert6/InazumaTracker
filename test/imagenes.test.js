@@ -27,7 +27,7 @@ test('sin la carpeta de escaneos todo sale de la wiki y la ruta da 404', async (
   assert.ok(D.cards.every((c) => c.img === c.wiki && !propia(c.img[0])));
   for (const u of ['/', '/cartas', '/sets', '/set/1-1', '/carta/1-1-001', '/metodo']) { const r = await fetch(base + u); assert.equal(r.status, 200, u); const t = await r.text(); assert.doesNotMatch(t, /\/img\/carta\//, u); assert.match(t, /href="https:\/\/inazumaelevencartas\.com"/, u); assert.match(t, /Inazuma Eleven Wiki/, u); }
   assert.equal((await fetch(`${base}/img/carta/1-1-001-0-160.webp`)).status, 404);
-  assert.match(foto(de('1-1-001').img[0], 100), /^https:\/\/static\.wikia\.nocookie\.net\/.+\/scale-to-width-down\/160\?cb=\d+$/);
+  assert.match(foto(de('1-1-001').img[0], 100), /^https:\/\/static\.wikia\.nocookie\.net\/.+\/scale-to-width-down\/100\?cb=\d+$/);
 });
 
 test('con escaneos se usan los propios, con todas sus caras y tamaños, y el resto sigue en la wiki', async () => {
