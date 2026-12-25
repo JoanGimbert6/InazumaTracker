@@ -14,13 +14,15 @@ export function juego(src, w) {
 }
 /** Tamaño máximo según el escaneo, igual que en views.js: p por debajo de 350 px de lado corto, m hasta 600, g el resto. */
 export const talla = (w, h) => { const n = Math.min(w, h); return n < 350 ? 'p' : n < 600 ? 'm' : 'g'; };
-const ANCHO = { p: 210, m: 320, g: 380 };
+/** Todas miden lo mismo, sea cual sea su escaneo; solo cambia si es vertical o apaisada. */
+const ANCHO = 380, ANCHO_H = 532;
+const formato = (w, h) => (w > h ? '0 0 880 630' : '0 0 630 880');
 const vista = new IntersectionObserver((l) => { for (const e of l) vivas.get(e.target)?.ve(e.isIntersecting); }, { rootMargin: '40px' });
 
 class Carta {
   constructor(caja) {
     this.caja = caja; const c = this.carta = caja.querySelector('.c3d-carta'); const f = this.frente = c.querySelector('.c3d-frente');
-    this.img = f.querySelector('img');
+    this.img = f.querySelector('img:not(.previa)');
     for (let i = 0; i < 4; i++) c.prepend(el('span', `c3d-canto c3d-canto-${i}`));
     const d = el('div', 'c3d-cara c3d-dorso'); const { dorso, serie } = caja.dataset;
     d.append(el('img', '', { src: dorso || `/img/dorso-${serie || 'ie'}.svg`, alt: '', draggable: false, referrerPolicy: 'no-referrer' })); c.append(d);
@@ -90,8 +92,13 @@ class Carta {
   apunta(e) { const r = this.caja.getBoundingClientRect(); this.dentro = true; this.mx = lim(((e.clientX - r.x) / r.width - 0.5) * 38, 19); this.my = lim(-((e.clientY - r.y) / r.height - 0.5) * 26, 13); this.anda(); }
   gira() { this.tecla = undefined; this.base += 180; this.anda(); return Math.abs(this.base / 180) % 2 === 1; }
   derecha() { this.tecla = undefined; this.base = Math.round(this.base / 360) * 360; this.anda(); }
-  /** Cambia de carta mientras da una vuelta entera. */
-  cambia(hazlo) { this.derecha(); if (quieto.matches || !this.visible) { hazlo(); return; } this.trueque?.(); this.trueque = hazlo; this.base += 360; this.rapido = 1.7; this.anda(); }
+  /** Cambia de carta mientras da una vuelta entera. Si ya estaba girando, aprovecha esa vuelta: así no se ve a medias la de antes. */
+  cambia(hazlo) {
+    if (quieto.matches || !this.visible) { this.trueque = null; hazlo(); return; }
+    const girando = !!this.trueque; this.trueque = hazlo; if (girando) return; this.derecha(); this.base += 360; this.rapido = 1.7; this.anda();
+  }
+  /** Deja la carta de frente y con el cambio que estuviera a medias ya hecho. */
+  asienta() { const t = this.trueque; this.trueque = null; t?.(); this.derecha(); if (t) { this.y = this.base; this.vy = 0; } this.pinta(); this.anda(); }
   /** Se acaba de conseguir: sube, da una vuelta y cae. */
   salta() { if (quieto.matches) return; this.derecha(); this.base += 360; this.rapido = 2.2; this.anda(); this.caja.animate([{ transform: 'none' }, { transform: 'translateY(-34px)', offset: 0.4, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' }, { transform: 'translateY(4px)', offset: 0.8 }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }); }
   pausa(si) { this.reposo = !si; this.anda(); }
@@ -102,30 +109,34 @@ export function activa(caja) { if (!vivas.has(caja)) vivas.set(caja, new Carta(c
 export const de = (caja) => vivas.get(caja);
 
 /** Crea una carta. `w` y `h` son el tamaño del escaneo original; `detras` es el escaneo de la otra cara, si la hay. */
-export function carta3d({ src, w, h, srcset = juego(src, w), sizes = '', rar = '', variante = '', alt = '', nombre = '', codigo = '', serie = 'ie', detras = '', entra = false, reposo = false, libre = false, ampliar = false }) {
+export function carta3d({ src, w, h, previa = '', srcset = juego(src, w), sizes = '', rar = '', variante = '', alt = '', nombre = '', codigo = '', serie = 'ie', detras = '', entra = false, reposo = false, libre = false, ampliar = false }) {
   const caja = el('div', 'c3d'); const d = caja.dataset; d.brillo = brillo(rar, variante); d.serie = serie; d.talla = talla(w, h); if (detras) d.dorso = detras; if (entra) d.entra = ''; if (reposo) d.reposo = ''; if (libre) d.libre = ''; if (ampliar) d.ampliar = '';
-  caja.classList.toggle('is-wide', w > h); const hueco = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); hueco.setAttribute('viewBox', `0 0 ${w} ${h}`); hueco.setAttribute('class', 'c3d-talla'); hueco.setAttribute('aria-hidden', 'true');
-  const img = el('img', '', { alt, decoding: 'async', referrerPolicy: 'no-referrer' }); if (srcset) { img.sizes = sizes || `${Math.round(ANCHO[d.talla] * (w > h ? 1.4 : 1))}px`; img.srcset = srcset; } img.src = src;
+  caja.classList.toggle('is-wide', w > h); const hueco = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); hueco.setAttribute('viewBox', formato(w, h)); d.px = Math.min(w, h); hueco.setAttribute('class', 'c3d-talla'); hueco.setAttribute('aria-hidden', 'true');
+  const img = el('img', '', { alt, decoding: 'async', referrerPolicy: 'no-referrer' }); if (srcset) { img.sizes = sizes || `${w > h ? ANCHO_H : ANCHO}px`; img.srcset = srcset; } img.src = src;
   const sin = el('span', 'c3d-sin'); sin.setAttribute('aria-hidden', 'true'); sin.append(el('b', '', { textContent: nombre || alt.replace(/^Carta /, '') }), el('span', '', { textContent: codigo }));
-  const f = el('div', 'c3d-cara c3d-frente'); f.append(sin, img); const c = el('div', 'c3d-carta'); c.append(hueco, f); caja.append(el('span', 'c3d-suelo'), c);
+  const f = el('div', 'c3d-cara c3d-frente'); f.append(sin); if (previa) f.append(el('img', 'previa', { src: previa, alt: '', referrerPolicy: 'no-referrer' })); f.append(img); const c = el('div', 'c3d-carta'); c.append(hueco, f); caja.append(el('span', 'c3d-suelo'), c);
   caja.tabIndex = 0; caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', `${alt}. Flechas izquierda y derecha para girarla${ampliar ? ', Intro para ampliarla' : ''}.`);
   activa(caja); return caja;
 }
 
 /* ---------- vista ampliada ---------- */
-let visor;
+let visor, abierto = 0;
+/** Enseña la carta a pantalla completa: siempre más grande que donde estaba, entera y centrada. La medida la pone el CSS, así que vale también al girar el móvil. */
 function amplia(caja) {
-  const i = caja.querySelector('.c3d-frente img'); const [w, h] = caja.querySelector('.c3d-talla').getAttribute('viewBox').split(' ').slice(2).map(Number); const { serie, dorso } = caja.dataset;
-  const pantalla = Math.min(innerWidth * (w > h ? 0.94 : 0.9), (innerHeight - 120) * (w / h)); const ancho = Math.round(Math.min(pantalla, Math.max(w > h ? 360 : 260, w * 1.25))); // nunca mucho más que los píxeles que hay
-  const grande = carta3d({ src: i.src, srcset: i.srcset || juego(i.src, w), sizes: `${ancho}px`, w, h, alt: i.alt, nombre: caja.querySelector('.c3d-sin b')?.textContent, codigo: caja.querySelector('.c3d-sin span')?.textContent, serie, detras: dorso, libre: true, entra: true });
-  grande.dataset.brillo = caja.dataset.brillo; grande.style.setProperty('--ancho', `${ancho}px`);
+  if (visor?.open) return; de(caja)?.asienta();
+  const i = caja.querySelector('.c3d-frente img:not(.previa)'); const [w, h] = caja.querySelector('.c3d-talla').getAttribute('viewBox').split(' ').slice(2).map(Number); const { serie, dorso, px, foto } = caja.dataset; const r = w / h;
+  const ancho = Math.round(Math.min(innerWidth - 12, (innerHeight - 92) * r));
+  const grande = carta3d({ src: i.src, srcset: i.srcset || juego(i.src, w), sizes: `${ancho}px`, previa: i.naturalWidth ? i.currentSrc || i.src : '', w, h, alt: i.alt, nombre: caja.querySelector('.c3d-sin b')?.textContent, codigo: caja.querySelector('.c3d-sin span')?.textContent, serie, detras: dorso, libre: true, entra: true });
+  grande.dataset.brillo = caja.dataset.brillo; grande.style.setProperty('--r', r);
   if (!visor) {
-    visor = el('dialog', 'visor'); const b = el('div', 'visor-mandos'); const g = el('button', 'btn btn-quiet', { type: 'button', textContent: 'Dar la vuelta' }), x = el('button', 'btn', { type: 'button', textContent: 'Cerrar' });
-    g.onclick = () => de(visor.querySelector('.c3d')).gira(); x.onclick = () => visor.close(); b.append(g, x); visor.append(el('div', 'visor-carta'), b);
-    visor.addEventListener('click', (e) => { if (e.target === visor || e.target.classList.contains('visor-carta')) visor.close(); }); visor.addEventListener('close', () => visor.querySelector('.visor-carta').replaceChildren()); document.body.append(visor);
+    visor = el('dialog', 'visor'); const b = el('div', 'visor-mandos'); const g = el('button', 'btn btn-quiet', { type: 'button', textContent: 'Dar la vuelta' }), x = el('button', 'btn', { type: 'button', textContent: 'Cerrar' }), n = el('a', 'visor-nota', { textContent: 'Escaneo pequeño. Usar mi foto' });
+    g.onclick = () => de(visor.querySelector('.c3d')).gira(); x.onclick = () => visor.close(); n.onclick = () => visor.close(); b.append(g, x, n); visor.append(el('div', 'visor-carta'), b);
+    // el segundo toque de un doble toque cae ya sobre la vista ampliada: no debe cerrarla
+    visor.addEventListener('click', (e) => { if (performance.now() - abierto > 450 && (e.target === visor || e.target.classList.contains('visor-carta'))) visor.close(); }); visor.addEventListener('close', () => visor.querySelector('.visor-carta').replaceChildren()); addEventListener('pagehide', () => visor.close()); document.body.append(visor);
   }
+  const nota = visor.querySelector('.visor-nota'); nota.hidden = !(Number(px) < 350) || 'mia' in caja.dataset || !foto; nota.href = `/carta/${foto}#mifoto`;
   visor.setAttribute('aria-label', `${i.alt}, ampliada`); visor.querySelector('.visor-carta').replaceChildren(grande);
-  visor.showModal(); grande.focus({ preventScroll: true });
+  visor.showModal(); abierto = performance.now(); grande.focus({ preventScroll: true });
 }
 
 /* ---------- mandos y giroscopio ---------- */

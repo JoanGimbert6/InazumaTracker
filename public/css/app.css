@@ -76,6 +76,9 @@ button, summary, select { cursor: pointer; }
 .btn-quiet:hover, .btn-claro:hover { background: var(--color-paper-2); border-color: var(--color-ink); }
 .btn-danger { background: var(--color-surface); color: var(--color-error); border-color: var(--color-error); }
 .btn-danger:hover { background: var(--color-error); border-color: var(--color-error); color: var(--color-surface); }
+/* el código impreso de cada expansión */
+.cod { display: inline-block; padding: 0.08em 0.38em 0.06em; border: 1.5px solid currentColor; border-radius: 0.22em; color: var(--color-ink); font-size: 0.86em; font-weight: 740; font-stretch: 100%; letter-spacing: 0; line-height: 1.15; white-space: nowrap; margin-right: 0.15em; }
+:is(h1, h2, h3) .cod { font-size: 0.62em; vertical-align: 0.18em; }
 .menuda { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-ink-2); font-size: var(--text-sm); text-decoration-thickness: 1px; text-decoration-color: var(--color-control); }
 .menuda:hover { color: var(--color-ink); }
 .why .menuda { display: inline; padding-block: 12px; }
@@ -161,13 +164,10 @@ h1 + .lead { margin-top: var(--space-sm); }
 .auth-in > p { margin-top: var(--space-lg); }
 .con-dorsos p + p { margin-top: var(--space-lg); }
 
-/* carta en 3D. El tamaño lo pone la resolucion del escaneo: una carta pequeña se queda pequeña y nitida */
+/* carta en 3D. Mide siempre lo mismo, tenga el escaneo que tenga: solo cambia si es vertical o apaisada */
 .c3d { --s: 2; --ancho: 380px; position: relative; width: min(100%, var(--ancho)); perspective: 1800px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: var(--radius-card); }
-.c3d[data-talla="m"] { --ancho: 320px; }
-.c3d[data-talla="p"] { --ancho: 210px; }
 .c3d.is-wide { --ancho: 532px; }
-.c3d.is-wide[data-talla="m"] { --ancho: 448px; }
-.c3d.is-wide[data-talla="p"] { --ancho: 294px; }
+.c3d-frente .previa { filter: none; }
 .c3d:focus-visible { outline-offset: 8px; }
 .c3d[data-libre] { touch-action: pinch-zoom; }
 .c3d.is-cogida { cursor: grabbing; }
@@ -201,9 +201,10 @@ h1 + .lead { margin-top: var(--space-sm); }
 .visor, .recorte { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border: 0; background: var(--color-surface); color: var(--color-ink); overflow: hidden; }
 .visor[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .visor::backdrop, .recorte::backdrop { background: var(--color-surface); }
-.visor-carta { display: grid; place-items: center; min-height: 0; padding: var(--space-md); }
-.visor .c3d { max-width: 100%; }
-.visor-mandos { display: flex; justify-content: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md) var(--space-lg); }
+.visor-carta { display: grid; place-items: center; min-height: 0; padding: 6px; }
+.visor .c3d.c3d { --ancho: min(100vw - 12px, (100dvh - 92px) * var(--r)); max-width: 100%; }
+.visor-nota { flex: 1 0 100%; color: var(--color-ink-2); font-size: var(--text-sm); text-align: center; }
+.visor-mandos { display: flex; justify-content: center; gap: var(--space-sm); flex-wrap: wrap; gap: 0 var(--space-sm); padding: var(--space-xs) var(--space-md) var(--space-sm); }
 
 /* foto propia y recorte de esquinas */
 .mifoto { display: contents; }
@@ -358,7 +359,10 @@ h1 + .lead { margin-top: var(--space-sm); }
 .vit-btns { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
 .vit-act .find { max-width: 27rem; color: var(--color-ink); }
 .vit-escena { grid-area: escena; display: grid; align-content: end; justify-items: center; gap: var(--space-md); }
-.vit-escena .c3d { order: 2; }
+/* el hueco tiene la altura de una carta vertical; una apaisada se apoya en la misma linea */
+.vit-escena { --alto: 531px; grid-template-rows: auto var(--alto); }
+.vit-escena .c3d { order: 2; align-self: end; }
+.vit-escena .c3d.is-wide { --ancho: 380px; }
 .vit-escena .mandos { order: 1; }
 .vit-pie { grid-area: pie; display: flex; align-items: start; justify-content: space-between; gap: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-ink); }
 .vit-nom { display: grid; margin-top: calc(-1 * var(--space-xs)); line-height: 1.35; }
@@ -522,7 +526,7 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
 .pastilla select:hover { background-color: var(--color-paper-2); }
 .pastillas .pastilla:has(option:checked:not([value=""])) select { background-color: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-ink); font-weight: 740; }
 .pastilla option, .pastilla optgroup { background: var(--color-surface); color: var(--color-ink); font-weight: 400; }
-.orden-seg { display: flex; width: max-content; max-width: 100%; margin: var(--space-sm) 0 0; border: 0; overflow-x: auto; scrollbar-width: none; }
+.orden-seg { display: flex; width: max-content; min-width: 0; max-width: 100%; margin: var(--space-sm) 0 0; border: 0; overflow-x: auto; scrollbar-width: none; }
 .orden-seg i { font-style: normal; white-space: pre; }
 .orden-seg label { position: relative; flex: none; cursor: pointer; }
 .orden-seg input { position: absolute; opacity: 0; }
@@ -828,7 +832,7 @@ tbody th a { font-weight: 600; }
   .vit-txt .vit-tuya { font-size: var(--text-md); }
   .vit-txt .value { margin-block: var(--space-2xs) var(--space-md); }
   .vit-escena { padding-top: var(--space-md); gap: var(--space-xs); }
-  .vit-escena .c3d { --ancho: 254px; }
+  .vit-escena { --alto: 369px; }
   .vit-tira { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-xs); padding-top: var(--space-md); max-width: 480px; }
   .vit-op .scan { width: 100%; }
   .vit-act { display: contents; }
@@ -864,8 +868,7 @@ tbody th a { font-weight: 600; }
   .set-hero .abanico { width: min(100%, 380px); justify-self: center; }
   .card-in { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); padding-block: var(--space-lg) 0; }
   .card-scan { gap: 0; }
-  .c3d:not(.is-wide)[data-talla="g"] { --ancho: 264px; }
-  .c3d:not(.is-wide)[data-talla="m"] { --ancho: 264px; }
+  .c3d:not(.is-wide) { --ancho: 264px; }
   .card-info .value { margin-top: var(--space-md); }
   .own { max-width: none; margin-top: var(--space-md); }
   .card-cols { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); padding-top: var(--space-2xl); }
@@ -967,7 +970,8 @@ tbody th a { font-weight: 600; }
 }
 @media (max-width: 359px) {
   :root { --text-huge: 2.625rem; }
-  .vit-escena .c3d, .c3d:not(.is-wide)[data-talla="g"], .c3d:not(.is-wide)[data-talla="m"] { --ancho: 220px; }
+  .c3d:not(.is-wide) { --ancho: 220px; }
+  .vit-escena { --alto: 307px; }
   .vit-tira { gap: var(--space-2xs); }
   .legend { column-gap: var(--space-sm); }
   .valor .cifra { font-size: 1.75rem; }
@@ -988,4 +992,8 @@ tbody th a { font-weight: 600; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   @view-transition { navigation: none; }
   .scan::after { display: none; }
+}
+
+@media (max-width: 379px) {
+  .orden-seg span { padding-inline: 4px; font-size: 0.75rem; }
 }

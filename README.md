@@ -62,7 +62,7 @@ Los escaneos vienen del servidor de Fandom. Toda imagen de carta pasa por `foto(
 
 ## La carta en 3D
 
-`public/js/carta3d.js` da vida a cualquier `.c3d` de la página y exporta `carta3d({ src, w, h, rar, alt, ... })` para crear una desde código. Arrastrar en horizontal la gira, un toque la amplía, y con teclado: flechas, espacio (dar la vuelta), Inicio (enderezar), Intro (ampliar) y Escape (cerrar). Solo brillan las rarezas altas. El tamaño máximo depende de los píxeles del escaneo (`data-talla`: `p`, `m`, `g`). Los dorsos (`public/img/dorso-*.svg`) son dibujos propios. `/js/app.js` se carga sin `?v=` para que quien lo importe use la misma copia.
+`public/js/carta3d.js` da vida a cualquier `.c3d` de la página y exporta `carta3d({ src, w, h, rar, alt, ... })` para crear una desde código. Arrastrar en horizontal la gira, un toque la amplía, y con teclado: flechas, espacio (dar la vuelta), Inicio (enderezar), Intro (ampliar) y Escape (cerrar). Solo brillan las rarezas altas. El tamaño es siempre el mismo por formato (vertical o apaisada), tenga los píxeles que tenga el escaneo; si es pequeño, al ampliar se avisa y se ofrece usar una foto propia. Los dorsos (`public/img/dorso-*.svg`) son dibujos propios. `/js/app.js` se carga sin `?v=` para que quien lo importe use la misma copia.
 
 ## Fotos propias
 
@@ -78,7 +78,7 @@ En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del us
 
 - `server.js`: rutas, sesiones y API. `lib/data.js`: catálogo, búsqueda y sumas. `lib/views.js`: HTML. `lib/db.js`: SQLite.
 - `public/`: CSS, scripts, dorsos y la tipografía Archivo (licencia OFL).
-- `pipeline/build_catalog.py` y `build_app_data.py`: catálogo a partir del wiki. `collect_mercari.py` y `build_prices.py`: precios. `build_art.py`: color y cartas de cada expansión.
+- `pipeline/build_catalog.py` y `build_app_data.py`: catálogo a partir del wiki. `collect_mercari.py` y `build_prices.py`: precios. `build_art.py`: color y cartas de cada expansión. Los nombres de las expansiones se cambian en `build_app_data.py`; los anteriores van en `ANTES`, para que se sigan encontrando.
 
 ## Datos
 
