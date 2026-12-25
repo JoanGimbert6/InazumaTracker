@@ -2,9 +2,9 @@
 // Solo cambia transform y opacity. El bucle se para cuando la carta está quieta, fuera de pantalla o con la pestaña oculta.
 import { deUrl, juego as todas } from './imagen.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
-const FUERTE = ['LR', 'DR', 'XR', 'VS', '11R'];
+const FUERTE = ['LR', 'DR', 'XR', 'VS', '11R', '★6'];
 /** 0 sin brillo, 1 suave, 2 fuerte */
-export const brillo = (rar, variante = '') => (FUERTE.includes(rar) ? 2 : rar === 'SR' || /kira|parallel/i.test(variante) ? 1 : 0);
+export const brillo = (rar, variante = '') => (FUERTE.includes(rar) ? 2 : rar === 'SR' || rar === '★5' || /kira|parallel|kakugen/i.test(variante) ? 1 : 0);
 const el = (t, c, p = {}) => Object.assign(document.createElement(t), { className: c, ...p });
 const lim = (v, a) => Math.max(-a, Math.min(a, v));
 const vivas = new WeakMap();
@@ -14,7 +14,7 @@ export const juego = (src, w) => { const im = w ? deUrl(src, w) : null; return i
 export const talla = (w, h) => { const n = Math.min(w, h); return n < 350 ? 'p' : n < 600 ? 'm' : 'g'; };
 /** Todas miden lo mismo, sea cual sea su escaneo; solo cambia si es vertical o apaisada. */
 const ANCHO = 380, ANCHO_H = 532;
-const formato = (w, h) => (w > h ? '0 0 880 630' : '0 0 630 880');
+const formato = (w, h) => (w > h ? (w / h > 1.52 ? '0 0 860 540' : '0 0 880 630') : '0 0 630 880');
 const vista = new IntersectionObserver((l) => { for (const e of l) vivas.get(e.target)?.ve(e.isIntersecting); }, { rootMargin: '40px' });
 
 class Carta {

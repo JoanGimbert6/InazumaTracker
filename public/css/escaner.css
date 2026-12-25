@@ -70,6 +70,7 @@
 .esc-op { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-md) var(--space-sm); }
 .esc-op button { display: grid; align-content: start; gap: 2px; width: 100%; height: 100%; padding: var(--space-2xs); border: 0; border-radius: var(--radius-card); background: transparent; text-align: left; }
 .esc-op .is-wide img { height: 100%; }
+.esc-op .is-el img { height: auto; }
 .esc-mifoto { padding-inline: var(--space-xs); border-color: transparent; background: none; font-weight: 560; text-decoration: underline 1px color-mix(in oklch, currentColor 45%, transparent); text-underline-offset: .2em; }
 .esc-op button:hover { background: var(--color-paper-2); }
 .esc-op button:active { background: var(--color-rule); }

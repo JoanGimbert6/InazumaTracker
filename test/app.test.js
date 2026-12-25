@@ -541,9 +541,9 @@ test('la portada enseña jugadores de las rarezas más altas y cada expansión s
   assert.doesNotMatch(t.slice(t.indexOf('<nav class="top-nav"'), t.indexOf('</nav>')), /metodo/, 'los precios ya no tienen apartado'); assert.match(t, /<a href="\/metodo" data-precios>/); assert.match(t, /data-panel/);
 });
 
-test('las 80 expansiones salen una vez, en su familia', async () => {
+test('las expansiones salen una vez, en su familia', async () => {
   const t = await (await get('/sets')).text(); const codes = [...t.matchAll(/<li class="exp [^>]*data-set="([^"]+)"/g)].map((m) => m[1]); assert.equal(codes.length, D.sets.length); assert.equal(new Set(codes).size, D.sets.length);
-  const eu = t.slice(t.indexOf('id="eu"')); assert.deepEqual([...eu.matchAll(/data-set="([^"]+)"/g)].map((m) => m[1]).sort(), D.sets.filter((s) => s.eu).map((s) => s.code).sort());
+  const i = t.indexOf('id="eu"'), eu = t.slice(i, t.indexOf('</section>', i)); assert.deepEqual([...eu.matchAll(/data-set="([^"]+)"/g)].map((m) => m[1]).sort(), D.sets.filter((s) => s.eu).map((s) => s.code).sort());
 });
 
 test('la colección se pide por partes: orden, búsqueda, repes, más cartas, álbum y solo el valor', async () => {
@@ -668,7 +668,7 @@ test('Cartas: la cabecera con el nombre solo sale si se busca a esa persona', as
 });
 
 test('Cartas y expansión: solo se piden de entrada las primeras imágenes, y desde la página 3 se puede volver', async () => {
-  for (const [u, max] of [['/cartas', 4], ['/set/2-1', 6]]) { const t = await (await get(u)).text(); const i = [...t.matchAll(/<img ([^>]+)>/g)].map((m) => m[1]).filter((x) => /scale-to|revision/.test(x)); assert.ok(i.filter((x) => /(^| )src=/.test(x)).length <= max, u); assert.ok(i.filter((x) => /data-src=/.test(x)).length > 40, u); }
+  for (const [u, max] of [['/cartas', 4], ['/set/2-1', 6]]) { const t = await (await get(u)).text(); const i = [...t.matchAll(/<img ([^>]+)>/g)].map((m) => m[1]).filter((x) => /scale-to|revision|\/img\/carta\//.test(x)); assert.ok(i.filter((x) => /(^| )src=/.test(x)).length <= max, u); assert.ok(i.filter((x) => /data-src=/.test(x)).length > 40, u); }
   assert.match(await (await get('/cartas?p=3')).text(), /href="\/cartas\?p=2">Ver las anteriores/); assert.doesNotMatch(await (await get('/cartas')).text(), /Ver las anteriores/);
 });
 

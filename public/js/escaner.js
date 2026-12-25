@@ -189,7 +189,7 @@ const precio = (c) => el('p', { className: `price price-${c[8] || 'none'}` }, ..
 const boton = (t, cls, f) => el('button', { type: 'button', className: `btn ${cls}`, textContent: t, onclick: f });
 let hacer3d; const c3d = import('./carta3d.js').then((m) => { hacer3d = m.carta3d; }, () => {}); // sin ese módulo, la carta sale plana
 const conId = (e, c) => { e.dataset.foto = c[0]; return e; };
-const grande = (c) => { const alt = `Carta ${c[4]}, ${codigo(c)}`; return conId(hacer3d ? hacer3d({ src: src(c, 480), w: c[11], h: c[12], rar: c[5], variante: c[6], alt, nombre: c[4], codigo: codigo(c), serie: /^IG/.test(c[1]) ? 'go' : /^EP/.test(c[1]) ? 'ep' : 'ie', entra: true, ampliar: true }) : el('div', { className: 'scan esc-carta' }, imagen(c, 480, alt)), c); };
+const grande = (c) => { const alt = `Carta ${c[4]}, ${codigo(c)}`; return conId(hacer3d ? hacer3d({ src: src(c, 480), w: c[11], h: c[12], rar: c[5], variante: c[6], alt, nombre: c[4], codigo: codigo(c), serie: /^IG/.test(c[1]) ? 'go' : /^EP/.test(c[1]) ? 'ep' : /^EL/.test(c[1]) ? 'el' : 'ie', entra: true, ampliar: true }) : el('div', { className: 'scan esc-carta' }, imagen(c, 480, alt)), c); };
 const muestra = (e, ...h) => { estado(e); hoja.replaceChildren(...h); const t = $('h2', hoja); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } hoja.scrollIntoView({ block: 'nearest' }); };
 
 function encontrada(ids) {
@@ -201,7 +201,7 @@ function encontrada(ids) {
     el('div', { className: 'esc-act' }, boton(t ? 'Añadir otra' : 'Añadir a mi colección', 'btn-rayo', () => { apunta(c); vuelve(); }), boton('No es esta', 'btn-quiet', () => { dejada = `${c[1]}|${c[2]}`; vista = performance.now(); aMano(); }), toma && boton('Usar mi foto como imagen de la carta', 'btn-quiet esc-mifoto', (e) => usaToma(c, e.currentTarget))));
   pintaFotos(hoja).catch(() => {}); // si ya tiene foto propia, se enseña esa
 }
-const opciones = (ids, elige) => el('ul', { className: 'esc-op' }, ...ids.map((id) => { const c = cartas.get(id); return el('li', {}, el('button', { type: 'button', onclick: () => elige(id) }, el('span', { className: `scan${c[11] > c[12] ? ' is-wide' : ''}` }, imagen(c, 200)), el('b', { textContent: c[4] }), el('span', {}, ...marcado(c)))); }));
+const opciones = (ids, elige) => el('ul', { className: 'esc-op' }, ...ids.map((id) => { const c = cartas.get(id); return el('li', {}, el('button', { type: 'button', onclick: () => elige(id) }, el('span', { className: `scan${c[11] > c[12] ? ' is-wide' : ''}${c[1].startsWith('EL') ? ' is-el' : ''}` }, imagen(c, 200)), el('b', { textContent: c[4] }), el('span', {}, ...marcado(c)))); }));
 function duda(ids, titulo = '¿Es alguna de estas?') {
   di('Elige la tuya'); const elige = (id) => { const k = cartas.get(id), v = [...cartas.values()].filter((c) => c[1] === k[1] && c[2] === k[2]).map((c) => c[0]); if (v.length > 1 && !v.every((x) => ids.includes(x))) duda(v, 'Esta carta tiene varias versiones. ¿Cuál es la tuya?'); else { apunta(cartas.get(id)); vuelve(); } };
   muestra('duda', el('h2', { textContent: titulo }), opciones([...new Set(ids)].slice(0, 8), elige), el('div', { className: 'esc-act' }, boton('Ninguna, buscar por código', 'btn-quiet', aMano), boton(stream ? 'Volver a escanear' : 'Volver', 'btn-quiet', vuelve)));
@@ -228,7 +228,7 @@ function apunta(c) { cambia(c[0], 1); dejada = `${c[1]}|${c[2]}`; vista = perfor
 function pintaTanda() {
   const s = $('[data-sesion]'), l = [...tanda].reverse(), n2 = l.reduce((a, [, k]) => a + k, 0), v = l.reduce((a, [id, k]) => a + (cartas.get(id)[7] ?? 0) * k, 0); s.hidden = !l.length;
   $('[data-total]').textContent = `${n2 === 1 ? '1 carta' : `${n2} cartas`}, ${eur.format(v)}`;
-  $('ul', s).replaceChildren(...l.map(([id, k]) => { const c = cartas.get(id), b = (t, a, d) => { const x = el('button', { type: 'button', textContent: t, onclick: () => cambia(id, d) }); x.setAttribute('aria-label', `${a}: ${c[4]}, ${codigo(c)}`); return x; }; return el('li', {}, el('span', { className: `scan${c[11] > c[12] ? ' is-wide' : ''}` }, imagen(c, 100)), el('span', { className: 'esc-quien' }, el('b', { textContent: c[4] }), el('span', {}, ...marcado(c), k > 1 ? `, ${k} copias` : '')), b('Quitar', 'Quitar una', -1), b('Otra igual', 'Añadir otra', 1)); }));
+  $('ul', s).replaceChildren(...l.map(([id, k]) => { const c = cartas.get(id), b = (t, a, d) => { const x = el('button', { type: 'button', textContent: t, onclick: () => cambia(id, d) }); x.setAttribute('aria-label', `${a}: ${c[4]}, ${codigo(c)}`); return x; }; return el('li', {}, el('span', { className: `scan${c[11] > c[12] ? ' is-wide' : ''}${c[1].startsWith('EL') ? ' is-el' : ''}` }, imagen(c, 100)), el('span', { className: 'esc-quien' }, el('b', { textContent: c[4] }), el('span', {}, ...marcado(c), k > 1 ? `, ${k} copias` : '')), b('Quitar', 'Quitar una', -1), b('Otra igual', 'Añadir otra', 1)); }));
 }
 
 /* ---------- botones ---------- */

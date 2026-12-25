@@ -123,7 +123,7 @@ const crea = (t, c, x) => { const n = document.createElement(t); if (c) n.classN
 function ranura(li, n) {
   const vacia = li.classList.contains('is-vacia'); if (vacia !== !!n || !li.dataset.nom) return; const { src, ancha, nom, cod, num, card } = li.dataset; const foco = li.contains(document.activeElement); li.classList.toggle('is-vacia', !n);
   if (!n) { const b = crea('button'); b.type = 'button'; b.dataset.cae = ''; b.setAttribute('aria-label', `Añadir ${nom}, ${cod}`); b.append(crea('b', '', num), crea('span', '', nom)); li.replaceChildren(b); if (foco) b.focus({ preventScroll: true }); return; }
-  const caja = crea('div', 'tile-img'), a = crea('a', `scan${ancha ? ' is-wide' : ''}`), i = new Image(); a.href = `/carta/${card}`; a.dataset.cod = cod; a.dataset.foto = card; i.alt = `Carta ${nom}, ${cod}`; i.referrerPolicy = 'no-referrer'; i.src = src; a.append(i);
+  const caja = crea('div', 'tile-img'), a = crea('a', `scan${ancha ? ' is-wide' : ''}${ancha === '2' ? ' is-el' : ''}`), i = new Image(); a.href = `/carta/${card}`; a.dataset.cod = cod; a.dataset.foto = card; i.alt = `Carta ${nom}, ${cod}`; i.referrerPolicy = 'no-referrer'; i.src = src; a.append(i);
   const paso = crea('div', 'step'); paso.dataset.qty = n; paso.innerHTML = '<button type="button" data-step="-1"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><output></output><button type="button" data-step="1"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
   $('[data-step="-1"]', paso).setAttribute('aria-label', `Quitar una: ${nom}, ${cod}`); $('[data-step="1"]', paso).setAttribute('aria-label', `Añadir una: ${nom}, ${cod}`); $('output', paso).append(...word(n)); caja.append(a, paso); li.replaceChildren(caja); fotos(li); if (foco) a.focus({ preventScroll: true });
 }
@@ -169,7 +169,7 @@ function peek(cell) {
   const p = $('[data-peek]', cell.closest('[data-board]')); const d = cell.dataset; if (p.dataset.now === d.card) return;
   p.dataset.now = d.card; const href = `/carta/${d.card}`;
   const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; if (d.ss.includes(',')) { img.sizes = matchMedia('(max-width: 640px)').matches ? '48px' : '210px'; img.srcset = d.ss; } img.src = d.img;
-  const s = $('.scan', p); s.classList.remove('is-broken'); s.classList.toggle('is-wide', !!d.ancha); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
+  const s = $('.scan', p); s.classList.remove('is-broken'); s.classList.toggle('is-wide', !!d.ancha); s.classList.toggle('is-el', d.ancha === '2'); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
   const a = $('.peek-name a', p); a.href = href; a.textContent = d.name;
   $('.peek-meta', p).textContent = [cell.textContent.trim(), d.rar].filter(Boolean).join(', ');
   const b = document.createElement('b'); const t = document.createElement('span'); const q = $('.price', p); q.className = `price price-${d.c || 'none'}`;
