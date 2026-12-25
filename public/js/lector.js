@@ -185,7 +185,7 @@ export function leerZona(px, zona, idx, red) {
 }
 
 // ---- Decidir ----
-export const SEGURA = { lp: -1, margen: 3.5 }; // medido con cartas que la red no había visto: entrena/umbral.mjs
+export const SEGURA = { lp: -1, margen: 5 }; // medido con cartas que la red no había visto: entrena/umbral.mjs
 /** De una lectura: segura (una carta encaja y ninguna otra se acerca), duda (hay candidatas) o nada. p: reparto entre candidatas. */
 export function juzga(orden) {
   if (!orden.length || orden[0].lp < -12) return { estado: 'nada', orden: [] };
