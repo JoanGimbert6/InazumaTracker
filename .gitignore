@@ -12,3 +12,4 @@ data/actualiza_estado.json
 *.pt
 *.npz
 data/privado/
+data/escaneos/

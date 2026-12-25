@@ -149,11 +149,10 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- vista previa del cartón ---------- */
-const IMG = 'https://static.wikia.nocookie.net/inazuma-eleven/images';
 function peek(cell) {
   const p = $('[data-peek]', cell.closest('[data-board]')); const d = cell.dataset; if (p.dataset.now === d.card) return;
-  p.dataset.now = d.card; const [path, cb] = d.img.split('?'); const href = `/carta/${d.card}`;
-  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = `${IMG}/${path}/revision/latest/scale-to-width-down/300?${cb}`;
+  p.dataset.now = d.card; const href = `/carta/${d.card}`;
+  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = d.img;
   const s = $('.scan', p); s.classList.remove('is-broken'); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
   const a = $('.peek-name a', p); a.href = href; a.textContent = d.name;
   $('.peek-meta', p).textContent = [cell.textContent.trim(), d.rar].filter(Boolean).join(', ');

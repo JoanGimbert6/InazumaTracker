@@ -8,6 +8,7 @@ import * as db from './lib/db.js';
 import * as V from './lib/views.js';
 import { startAutoUpdate } from './lib/actualiza.js';
 import * as B from './lib/buzon.js';
+import { esRuta, sirve } from './lib/imagenes.js';
 import { scanner } from './lib/vista-escaner.js';
 
 const PORT = Number(process.env.PORT || 4311);
@@ -372,6 +373,7 @@ export const server = http.createServer(async (req, res) => {
     const p = decodeURIComponent(c.url.pathname);
     if (p === '/sw.js' && files.has(p)) return serveSw(c, files.get(p));
     if (files.has(p)) return serveFile(c, files.get(p));
+    if (esRuta(p) && (req.method === 'GET' || req.method === 'HEAD')) { if (await sirve(c, p)) return; throw new Bad(404, 'Esta imagen no existe.'); }
     c.token = /(?:^|;\s*)s=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
     c.user = db.sessionUser(c.token);
     if (req.method === 'POST' && p === '/buzon/compartir') return await B.compartirSinApp(c, kit); // viene de fuera: no guarda nada
@@ -417,5 +419,6 @@ if (import.meta.main) {
   const onListen = () => console.log(`InazumaTracker en http://${HOST || 'localhost'}:${server.address().port}`);
   if (HOST) server.listen(PORT, HOST, onListen);
   else server.listen(PORT, onListen);
+  setInterval(D.repasaEscaneos, 60_000).unref();
   startAutoUpdate({ reload: D.reload, avisos: db.huellaAvisos });
 }
