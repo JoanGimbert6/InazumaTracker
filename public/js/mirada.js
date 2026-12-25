@@ -40,6 +40,7 @@ export async function mira(src, W, H, pide, { zona: antes, giro, intento, todas 
 
 /** Qué decirle a la persona cuando no sale. Nunca se queda callado. fps no hace falta: basta con lo que se ve ahora. */
 export function consejo(v, { H, movil }) {
+  if (v?.ciego) return 'Acércala un poco y evita los reflejos';
   if (!v || v.p < .5) return 'No veo ninguna carta. Ponla dentro del marco';
   if (v.luz < 45) return 'Hay poca luz. Enciende una lámpara';
   if (v.brillo > .06) return 'Hay brillo encima. Inclínala un poco';

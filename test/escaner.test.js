@@ -90,6 +90,11 @@ test('encuentra una carta torcida, la reconoce entre las conocidas y también vi
   const e = estadoDe(im, q); assert.ok(e.luz > 60 && e.luz < 200 && e.brillo < .02); assert.ok(estadoDe({ ...im, d: new Uint8ClampedArray(im.d.length).fill(255) }, q).brillo > .9);
 });
 test('los pesos caben en pocos cientos de KB', () => { const k = ['lector', 'marco', 'huella', 'huellas'].map((f) => fs.statSync(pub(`datos/${f}.bin`)).size / 1024); assert.ok(k.reduce((a, b) => a + b) < 800, k.map(Math.round).join(' + ')); });
+test('siempre dice qué pasa cuando no se lee', async () => {
+  globalThis.document ??= { createElement: () => ({ getContext: () => ({}) }) }; const { consejo } = await import('../public/js/mirada.js'); const v = { p: 1, luz: 120, brillo: 0, letra: 9, ancho: 700, borrosa: false }, c = (o, m = false) => consejo(o && { ...v, ...o }, { H: 720, movil: m });
+  assert.match(c(null), /No veo ninguna carta/); assert.match(c({ p: .2 }), /No veo ninguna carta/); assert.match(c({ luz: 20 }), /poca luz/); assert.match(c({ brillo: .2 }), /brillo/); assert.match(c({ letra: 3, ancho: 250 }), /Acércala/);
+  assert.match(c({ borrosa: true }), /no enfoca tan cerca/); assert.match(c({ borrosa: true }, true), /Aléjala/); assert.match(c({ letra: 5, ancho: 400 }), /no llega a leer/); assert.ok(c({}).length > 5);
+});
 test('sabe si el trozo del código está borroso', () => {
   const w = 200, h = 80, haz = (k, n) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = 135 + 75 * Math.tanh(k * Math.sin(2 * Math.PI * x / n)); d.set([v, v, v, 255], 4 * (y * w + x)); } return { d, w, h, alto: 16 }; };
   assert.ok(borroso(haz(9, 20)) < .2); assert.ok(borroso(haz(.4, 60)) > .28);

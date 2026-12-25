@@ -80,7 +80,7 @@ const reduce = (b, k) => { const c = document.createElement('canvas'); c.width =
 let mirada, stream, vivo = false, votos = new Votos(), desde = 0, vuelta = 0, dejada = '', vista = 0;
 // Se repite la postura que funciona; mientras no se lee nada, una mirada de cada dos va probando otras: [ajuste, giro]
 const PRUEBAS = [[0, 0], [1, 0], [2, 0], [0, 1], [3, 0], [4, 0], [0, -1], [5, 0], [6, 0]]; let postura = PRUEBAS[0], malas = 0;
-let previa = {}, ultima = null, otra = ''; // de la última mirada buena: zona y giro; la última mirada; la cámara elegida a mano
+let previa = {}, ultima = null, otra = '', atascada = false; // de la última mirada buena: zona y giro; la última mirada; la cámara elegida a mano
 const pista = () => stream?.getVideoTracks()[0];
 async function abre() {
   if (!navigator.mediaDevices?.getUserMedia) { caja.dataset.sinCamara = ''; return sinCamara('Aquí no se puede abrir la cámara en directo. Haz una foto.'); }
@@ -104,7 +104,7 @@ async function otraCamara() {
 function cierra() { vivo = false; const s = stream; stream = null; s?.getTracks().forEach((t) => t.stop()); video.srcObject = null; delete caja.dataset.viva; $('[data-luz]').setAttribute('aria-pressed', 'false'); }
 function sinCamara(t) { cierra(); estado('foto'); di(t); }
 function empieza() { votos = new Votos(); desde = performance.now(); vuelta = 0; }
-function sigue() { toma = null; hoja.replaceChildren(); empieza(); estado('buscando'); di('Encaja la carta en el marco'); if (!vivo) { vivo = true; bucle(); } }
+function sigue() { toma = null; atascada = false; hoja.replaceChildren(); empieza(); estado('buscando'); di('Encaja la carta en el marco'); if (!vivo) { vivo = true; bucle(); } }
 
 // Del marco de la pantalla a píxeles de la imagen (que tapa o cabe en su caja)
 function marcoDe(e, w, h, tapa) {
@@ -134,9 +134,9 @@ function cuenta(orden, v) {
   const o = votos.suma(orden, v.huella); if (o) { mia(); return encontrada(o.ids); }
   const va = performance.now() - desde, d = votos.propuesta();
   if (d && va > (v.letra >= 7 && !v.borrosa ? 3500 : 1200)) { mia(); const l = conParecidas(d.ids); return duda(l, l.length > 1 ? 'Por el dibujo es esta. ¿Qué versión tienes?' : '¿Es esta carta?'); } // el código no se lee, pero el dibujo sí
-  if (va < 2500) return di(orden[0]?.lp > -6 || v.huella[0]?.s > .6 ? 'La tengo casi. No la muevas' : 'Encaja la carta en el marco');
-  di(consejo(v, { H: video.videoHeight, movil: matchMedia('(pointer: coarse)').matches }));
-  if (va > 8000) { const c = votos.candidatas(); if (c.length) { mia(); return duda(c.flatMap((x) => x.ids)); } empieza(); }
+  if (va < 2500 && !atascada) return di(orden[0]?.lp > -6 || v.huella[0]?.s > .6 ? 'La tengo casi. No la muevas' : 'Encaja la carta en el marco');
+  di(consejo(v, { H: video.videoHeight, movil: matchMedia('(pointer: coarse)').matches }) + (atascada ? '. O búscala por su código' : ''));
+  if (va > 8000) { const c = votos.candidatas(); if (c.length) { mia(); return duda(c.flatMap((x) => x.ids)); } empieza(); atascada = true; }
 }
 
 /* ---------- foto ---------- */
