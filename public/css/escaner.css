@@ -5,6 +5,7 @@
 .esc-escena :focus-visible { outline-color: var(--color-on-navy); }
 .esc-escena > video, .esc-foto { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 .esc-escena > video { object-fit: cover; }
+.escaner[data-espejo] .esc-escena > video { transform: scaleX(-1); }
 .esc-foto { object-fit: contain; }
 .escaner[data-estado="foto"] .esc-foto { visibility: hidden; }
 .escaner:not([data-estado="buscando"], [data-estado="abriendo"], [data-estado="hallada"], [data-estado="duda"], [data-estado="mano"]) .esc-escena > video { visibility: hidden; }

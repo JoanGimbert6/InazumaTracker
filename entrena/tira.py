@@ -8,6 +8,7 @@ ALTO, HR, ANCHO, MED = 20, 32, 256, 8   # letra de trabajo, alto y ancho del rec
 ZONAS = {
     'clasica': dict(x=(.6, 1.02), y=(-.03, .15), h=.0145, der=[.912], yc=.05),
     'go': dict(x=(.45, .76), y=(-.02, .13), h=.0125, der=[.692], yc=.043),
+    'goH': dict(x=(.855, 1.165), y=(-.02, .13), h=.0125, der=[1.097], yc=.043),
     'playca': dict(x=(0, .5), y=(-.02, .13), h=.0165, izq=[.25, .08], yc=.045),
     'clasicaH': dict(x=(.95, 1.43), y=(-.03, .13), h=.0145, der=[1.3], yc=.05),
     'playcaS': dict(x=(.95, 1.43), y=(-.03, .13), h=.0165, der=[1.3], yc=.045),
@@ -70,7 +71,7 @@ def recorte(d, r):
 def pareja(d, W):
     """GO: las dos líneas de código casi no destacan, así que se busca su dibujo entero: dos barras de tinta con huecos alrededor.
     -> borde derecho y centro de la línea de abajo, o None"""
-    H, A = d.shape; u = W / 1600; X, Y = (.692 - .45) * W, H - (.032 + .02) * W; k = lambda v: int(np.floor(v * u + .5))
+    H, A = d.shape; u = W / 1600; X, Y = .242 * W, H - (.032 + .02) * W; k = lambda v: int(np.floor(v * u + .5))
     xs = np.arange(max(k(112), int(X - .07 * W)), min(A - k(14), int(X + .07 * W)) + 1, 3); ys = np.arange(max(k(58), int(Y - .05 * W)), min(H - k(22), int(Y + .05 * W)) + 1, 2)
     if not len(xs) or not len(ys): return None
     I = np.pad(d, ((1, 0), (1, 0))).cumsum(0, dtype=np.float64).cumsum(1)
@@ -85,12 +86,12 @@ def candidatos(d, zona, W):
     Z = ZONAS[zona]; izq = 'izq' in Z; bordes = [(b - Z['x'][0]) * W for b in Z['izq' if izq else 'der']]; yc = d.shape[0] - (Z['yc'] - Z['y'][0]) * W
     lejos = lambda r: min(abs(r['x0' if izq else 'x1'] - b) for b in bordes)
     R = sorted(renglones(manchas(d)), key=lambda r: lejos(r) / ALTO + .7 * abs(r['my'] - yc) / ALTO - .12 * min(9, (r['x1'] - r['x0']) / ALTO))[:3]
-    if zona == 'go':
+    if zona[:2] == 'go':
         q = pareja(d, W)
         if q: x, y, u = *q, W / 1600; t = dict(x1=x + 3 * u, mx=x, pend=0, h=22 * u); return R[:2] + [dict(t, x0=x - 96 * u, my=y), dict(t, x0=x - 84 * u, my=y - 35.5 * u)]
     if not R: return R
     r = R[0]; h, x0, x1, my = r['h'], r['x0'], r['x1'], r['my']; mete = lambda a, b, y=my: R.append(dict(r, x0=a, x1=b, my=y))
-    if zona == 'go':  # dos líneas, IG-06 encima de 025/068: si solo se ve una, se mira donde tiene que estar la otra
+    if zona[:2] == 'go':  # dos líneas, IG-06 encima de 025/068: si solo se ve una, se mira donde tiene que estar la otra
         mete(x1 - 3.4 * h, x1 + .4 * h, my - 1.5 * h); mete(x1 - 4.6 * h, x1 + .4 * h, my + 1.5 * h); mete(x1 - 4.6 * h, x1 + .4 * h)
     elif izq: mete(x0, x0 + 9.6 * h)
     else:  # por si el principio o el final no destacan del fondo

@@ -72,7 +72,7 @@ def esquinas(r, W, H, ancho, giro=None, persp=1.):
     w, h = ancho, ancho * 1.397; g = np.radians(giro if giro is not None else r.gauss(0, 7)); rx, ry = r.gauss(0, 11) * persp, r.gauss(0, 13) * persp; rx, ry = np.radians(np.clip(rx, -38, 38)), np.radians(np.clip(ry, -38, 38)); f = 3.2 * h; o = []
     for x, y in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
         X, Y = x * np.cos(g) - y * np.sin(g), x * np.sin(g) + y * np.cos(g); z = X * np.sin(ry) + Y * np.sin(rx); X, Y = X * np.cos(ry), Y * np.cos(rx); q = f / (f + z); o.append([X * q, Y * q])
-    o = np.array(o); m, M = o.min(0), o.max(0); hu = lambda t, a, b: (r.uniform(-a, t - b) if t - b > -a else (t - a - b) / 2)
+    o = np.array(o); m, M = o.min(0), o.max(0); s = .07 * ancho if r.random() < .3 else 0; hu = lambda t, a, b: (r.uniform(-a - s, t - b + s) if t - b + s > -a - s else (t - a - b) / 2)  # a veces se sale un poco
     return o + [hu(W, m[0], M[0]), hu(H, m[1], M[1])]
 
 def escena(r, cartas, i, W=320, H=320, ancho=None, perfil='webcam', giro=None):
@@ -82,4 +82,8 @@ def escena(r, cartas, i, W=320, H=320, ancho=None, perfil='webcam', giro=None):
         s = cv2.GaussianBlur(np.roll(m, (int(ancho * U(r, -.04, .08)), int(ancho * U(r, -.06, .06))), (0, 1)), (0, 0), ancho * U(r, .01, .06) + .5); im = im * (1 - s[..., None] * U(r, .2, .7))
     if r.random() < .3:  # funda: asoma un borde transparente
         f = cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3)), iterations=max(1, int(ancho * U(r, .01, .035)))), (0, 0), .6); im = im * (1 - f[..., None] * .3) + f[..., None] * U(r, 20, 75); b = b * U(r, .8, 1) + U(r, 0, 28)
+    if r.random() < .18:  # funda rígida: un marco de plástico más grande que la carta, con los cantos brillantes
+        g = esq.mean(0) + (esq - esq.mean(0)) * [[U(r, 1.08, 1.22)] * 2] + [0, U(r, -.04, .04) * ancho]; f = np.zeros((H, W), np.float32); cv2.fillPoly(f, [np.int32(g)], 1); im = im * (1 - f[..., None] * .22) + f[..., None] * U(r, 15, 60); l = np.zeros((H, W), np.float32); cv2.polylines(l, [np.int32(g)], True, 1, max(1, int(ancho * .012)), cv2.LINE_AA); im = im + l[..., None] * U(r, -60, 150)
+    if r.random() < .22:  # carta brillante: destellos de color
+        q = cv2.resize(RUIDO[r.randrange(300):, r.randrange(300):][:r.randrange(6, 40), :r.randrange(6, 40)], (W, H), interpolation=r.choice([cv2.INTER_NEAREST, cv2.INTER_CUBIC])); b = b + np.clip(q - U(r, .2, 1.3), 0, 2) * U(r, 30, 130)
     im = im * (1 - m[..., None]) + b * m[..., None]; return camara(luces(im, esq, m, r, W, H), r, perfil), esq

@@ -8,6 +8,7 @@ const ALTO = 20, HR = 32, ANCHO = 256, MED = 8, GRUESO = .38, SUELO = 6; // letr
 export const ZONAS = {
   clasica: { x: [.6, 1.02], y: [-.03, .15], h: .0145, der: [.912], yc: .05 }, // serie original y europea: abajo a la derecha
   go: { x: [.45, .76], y: [-.02, .13], h: .0125, der: [.692], yc: .043 }, // GO: dos líneas a la izquierda de BCP
+  goH: { x: [.855, 1.165], y: [-.02, .13], h: .0125, der: [1.097], yc: .043 }, // GO apaisada
   playca: { x: [0, .5], y: [-.02, .13], h: .0165, izq: [.25, .08], yc: .045 }, // Playca: abajo a la izquierda
   clasicaH: { x: [.95, 1.43], y: [-.03, .13], h: .0145, der: [1.3], yc: .05 }, // porteros y otras apaisadas
   playcaS: { x: [.95, 1.43], y: [-.03, .13], h: .0165, der: [1.3], yc: .045 }, // Playca apaisadas
@@ -103,7 +104,7 @@ function renglones(L) {
 // GO: las dos líneas de código casi no destacan, así que se busca su dibujo entero: dos barras de tinta con huecos alrededor.
 // Devuelve el borde derecho y el centro de la línea de abajo.
 function pareja({ d, W: A, H }, W) {
-  const T = A + 1, I = new Float64Array(T * (H + 1)), u = W / 1600, X = (.692 - .45) * W, Y = H - (.032 + .02) * W, k = (v) => Math.floor(v * u + .5);
+  const T = A + 1, I = new Float64Array(T * (H + 1)), u = W / 1600, X = .242 * W, Y = H - (.032 + .02) * W, k = (v) => Math.floor(v * u + .5);
   for (let y = 0; y < H; y++) for (let x = 0, s = 0; x < A; x++) { s += d[y * A + x]; I[(y + 1) * T + x + 1] = I[y * T + x + 1] + s; }
   const caja = (a, b, c, e) => { const x0 = k(a), x1 = k(b), y0 = k(c), y1 = k(e), n = (x1 - x0) * (y1 - y0); return (x, y) => (I[(y + y1) * T + x + x1] - I[(y + y0) * T + x + x1] - I[(y + y1) * T + x + x0] + I[(y + y0) * T + x + x0]) / n; };
   const num = caja(-92, 0, -9, 9), serie = caja(-60, 0, -44, -26), huecos = [caja(-92, 0, -21, -14), caja(-92, 0, 14, 21), caja(-60, 0, -56, -49), caja(5, 13, -44, 9), caja(-110, -98, -9, 9)];
@@ -120,10 +121,10 @@ function candidatos(m, zona, W) {
   const Z = ZONAS[zona], lado = Z.izq ? 'x0' : 'x1', bordes = (Z.izq ?? Z.der).map((b) => (b - Z.x[0]) * W), yc = m.H - (Z.yc - Z.y[0]) * W;
   const lejos = (r) => Math.min(...bordes.map((b) => Math.abs(r[lado] - b))), coste = (r) => lejos(r) / ALTO + .7 * Math.abs(r.my - yc) / ALTO - .12 * Math.min(9, (r.x1 - r.x0) / ALTO);
   const R = renglones(manchas(m)).map((r) => [coste(r), r]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]);
-  if (zona === 'go') { const q = pareja(m, W); if (q) { const [x, y] = q, u = W / 1600, t = { x1: x + 3 * u, mx: x, pend: 0, h: 22 * u }; return [...R.slice(0, 2), { ...t, x0: x - 96 * u, my: y }, { ...t, x0: x - 84 * u, my: y - 35.5 * u }]; } }
+  if (/^go/.test(zona)) { const q = pareja(m, W); if (q) { const [x, y] = q, u = W / 1600, t = { x1: x + 3 * u, mx: x, pend: 0, h: 22 * u }; return [...R.slice(0, 2), { ...t, x0: x - 96 * u, my: y }, { ...t, x0: x - 84 * u, my: y - 35.5 * u }]; } }
   if (!R.length) return R;
   const r = R[0], { h, x0, x1, my } = r, mete = (a, b, y = my) => R.push({ ...r, x0: a, x1: b, my: y });
-  if (zona === 'go') { mete(x1 - 3.4 * h, x1 + .4 * h, my - 1.5 * h); mete(x1 - 4.6 * h, x1 + .4 * h, my + 1.5 * h); mete(x1 - 4.6 * h, x1 + .4 * h); }
+  if (/^go/.test(zona)) { mete(x1 - 3.4 * h, x1 + .4 * h, my - 1.5 * h); mete(x1 - 4.6 * h, x1 + .4 * h, my + 1.5 * h); mete(x1 - 4.6 * h, x1 + .4 * h); }
   else if (Z.izq) mete(x0, x0 + 9.6 * h);
   else { if (x1 - x0 < 7.4 * h) mete(x1 - 8.6 * h, x1); if (lejos(r) > 1.5 * h) mete(x0 - .3 * h, x0 + 8.3 * h); }
   return R;
@@ -143,11 +144,17 @@ function recorte({ d, W, H }, r) {
 // px: {d: RGBA, w, h, alto, W} del trozo que pide recuadro()
 export function recortes(px, zona, modo) { const m = contraste(px, modo); return candidatos(m, zona, px.W * ALTO / px.alto).map((r) => ({ r, ...recorte(m, r) })); }
 
+/** Desenfoque del trozo, en altos de letra: a partir de 0,25 las letras ya no se distinguen. Compara el salto más brusco con el contraste que hay. */
+export function borroso({ d, w, h, alto }) {
+  const s = [], v = []; for (let y = 1; y < h - 1; y += 2) for (let x = 1; x < w - 2; x++) { const i = 4 * (y * w + x), a = d[i + 1], b = d[i + 5]; s.push(Math.abs(a - b)); if (x % 3 === 0) v.push(a); }
+  s.sort((a, b) => a - b); v.sort((a, b) => a - b); const q = (l, p) => l[Math.floor(p * (l.length - 1))], g = q(s, .998), c = q(v, .97) - q(v, .03); return g > 0 && c > 12 ? .4 * c / g / alto : 1;
+}
+
 // ---- Emparejar lo leído con el catálogo ----
 /** Cómo sale impreso cada código. Las apaisadas y las de dos caras llevan una A detrás del número. */
 export function impreso(set, num, total) {
   const n2 = num.padStart(2, '0'), n3 = num.padStart(3, '0'), t = String(total).padStart(3, '0');
-  if (/^EP/.test(set)) return [`${set}-${n3}`];
+  if (/^EP/.test(set)) return set.startsWith('EPS') ? [`${set}-${n3}`, `EP5${set.slice(3)}-${n3}`] : [`${set}-${n3}`]; // en esa letra la S y el 5 son casi iguales, y EP5 no existe
   if (/^IG-[PA]\d/.test(set)) return [`${set.slice(3)}-${n3}`, `${set}-${n3}`];
   if (/^IG/.test(set)) return [`${n3}/${t}`, `${n3}A/${t}`];
   if (/^(Y|P|TE|FFI)/.test(set)) return [`${set}-${n2}`, `${set}-${n2}A`];
@@ -156,10 +163,10 @@ export function impreso(set, num, total) {
   return [`${set}${n2}/${total}`, `${set}${n2}A/${total}`, `${set}${n3}A/${total}`];
 }
 const DOS = (s) => /^IG/.test(s) && !/^IG-[PA]/.test(s); // el set va en una línea y el número en otra
-/** cartas: [id, set, num, total, …] -> los códigos impresos, con todas las versiones que comparten cada uno, y un árbol por familia para buscarlos */
+/** cartas: [id, set, num, total, apaisada] -> los códigos impresos, con todas las versiones que comparten cada uno, y un árbol por familia para buscarlos */
 export function indice(cartas) {
   const m = new Map(), a = { clasica: [], playca: [], go: [], promo: [], series: [] };
-  for (const [id, set, num, total] of cartas) { const k = `${set}|${num}`; if (!m.has(k)) m.set(k, { clave: k, set, ids: [], formas: impreso(set, num, total) }); m.get(k).ids.push(id); }
+  for (const [id, set, num, total, land] of cartas) { const k = `${set}|${num}`; if (!m.has(k)) m.set(k, { clave: k, set, ids: [], land: Boolean(land), formas: impreso(set, num, total) }); m.get(k).ids.push(id); }
   for (const c of m.values()) for (const f of c.formas) a[DOS(c.set) ? 'go' : /^IG/.test(c.set) ? 'promo' : /^EP/.test(c.set) ? 'playca' : 'clasica'].push([f, c]);
   a.series = [...new Set([...m.values()].map((c) => c.set).filter(DOS))].map((s) => [s, s]);
   return { codigos: [...m.values()], ...Object.fromEntries(Object.entries(a).map(([k, l]) => [k, arbol(l)])) };
@@ -173,8 +180,8 @@ export function leerZona(px, zona, idx, red) {
     const rs = recortes(px, zona, modo); for (const r of rs) { r.p = leer(red, r.linea, r.ancho); r.s = directa(r.p); textos.push(r.s); }
     for (const b of rs) {
       if (b.s.length < 3) continue; // aquí no hay nada escrito
-      for (const [c, lp] of posibles(b.p, idx[zona === 'go' ? 'promo' : /^playca/.test(zona) ? 'playca' : 'clasica'])) pon(c, lp);
-      if (zona !== 'go') continue;
+      for (const [c, lp] of posibles(b.p, idx[/^go/.test(zona) ? 'promo' : /^playca/.test(zona) ? 'playca' : 'clasica'])) pon(c, lp);
+      if (!/^go/.test(zona)) continue;
       const h = b.r.h, serie = new Map(); // el mismo 025/068 sale en varias series: lo decide la línea de encima
       for (const a of rs) if (a.s && b.r.my - a.r.my > h * .9 && b.r.my - a.r.my < h * 2.4 && a.r.x0 < b.r.x1 && b.r.x0 < a.r.x1) for (const [s, lp] of posibles(a.p, idx.series)) if (lp > (serie.get(s) ?? -7)) serie.set(s, lp);
       for (const [c, lp] of posibles(b.p, idx.go, 90)) pon(c, lp + (serie.get(c.set) ?? -7));
@@ -192,19 +199,34 @@ export function juzga(orden) {
   const m = orden[0].lp, z = orden.reduce((s, o) => s + Math.exp(o.lp - m), 0), l = orden.map((o) => ({ ...o, p: Math.exp(o.lp - m) / z }));
   return { estado: m > SEGURA.lp && m - (orden[1]?.lp ?? -40) > SEGURA.margen ? 'segura' : 'duda', orden: l };
 }
+export const DIBUJO = { s: .62, margen: .12, choca: .8 }; // parecido mínimo, ventaja sobre la segunda y desde dónde desmiente a un código
+/** Une el código leído y el dibujo reconocido ([{clave, ids, s}]). El dibujo solo nunca es seguro: hay cartas distintas con el mismo.
+ *  -> {estado, orden, dibujo: la carta que dice el dibujo, si lo dice claro} */
+export function junta(orden, huella = []) {
+  const j = juzga(orden), h = huella[0], otra = huella.find((o) => o.clave !== h.clave), dibujo = h && h.s > DIBUJO.s && h.s - (otra?.s ?? 0) > DIBUJO.margen ? h : null;
+  if (!dibujo) return { ...j, dibujo };
+  const c = j.orden.find((o) => o.clave === h.clave);
+  if (c && c.lp > -5 && j.orden[0].lp - c.lp < 2) return { estado: 'segura', orden: [c, ...j.orden.filter((o) => o !== c)], dibujo }; // las dos pistas dicen lo mismo
+  // un código que parece seguro no vale si esa carta se conoce y el dibujo es claramente de otra
+  if (j.estado === 'segura' && j.orden[0].sabida && h.s > DIBUJO.choca) return { ...j, estado: 'duda', dibujo };
+  return { ...j, dibujo };
+}
 /** Junta varias miradas a la misma carta. Solo confirma si la misma sale segura dos veces, va primera en tres y ninguna otra ha salido segura. */
 export class Votos {
   constructor() { this.l = []; }
-  suma(orden) { this.l.push(juzga(orden)); if (this.l.length > 12) this.l.shift(); return this.ganadora(); }
+  suma(orden, huella = []) { this.l.push({ ...junta(orden, huella), huella }); if (this.l.length > 12) this.l.shift(); return this.ganadora(); }
   ganadora() {
     const n = new Map(), pri = new Map();
     for (const { estado, orden: [o] } of this.l) if (o) { pri.set(o.clave, (pri.get(o.clave) ?? 0) + 1); if (estado === 'segura') n.set(o.clave, [...(n.get(o.clave) ?? []), o]); }
     if (n.size !== 1) return null; const [[k, v]] = n; return v.length >= 2 && pri.get(k) >= 3 ? v[0] : null;
   }
+  /** La carta que el dibujo repite en tres de las últimas cinco miradas sin que salga otra: para preguntar por ella, no para darla por buena */
+  propuesta() { const l = this.l.slice(-5).map((x) => x.dibujo).filter(Boolean); return l.length >= 3 && l.every((d) => d.clave === l[0].clave) ? l[0] : null; }
   /** Las que más han sonado, de mejor a peor */
   candidatas(max = 3) {
-    const s = new Map(); for (const { orden } of this.l) for (const o of orden) if (o.lp > -5) { const v = s.get(o.clave) ?? { ...o, s: 0 }; v.s += o.p * Math.exp(Math.max(-6, o.lp) / 3); s.set(o.clave, v); }
-    return [...s.values()].sort((a, b) => b.s - a.s).filter((o, i, l) => o.s > l[0].s * .03).slice(0, max);
+    const s = new Map(), pon = (o, x) => { const v = s.get(o.clave) ?? { ...o, n: 0 }; v.n += x; s.set(o.clave, v); };
+    for (const { orden, huella } of this.l) { for (const o of orden) if (o.lp > -5) pon(o, o.p * Math.exp(o.lp / 3)); for (const o of huella) if (o.s > .5) pon(o, (o.s - .4) * 2); }
+    return [...s.values()].sort((a, b) => b.n - a.n).filter((o, i, l) => o.n > l[0].n * .03).slice(0, max);
   }
 }
 

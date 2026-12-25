@@ -1,5 +1,6 @@
 // Escáner: cámara o foto -> código impreso -> carta del catálogo -> colección
 import { recuadro, juzga, Votos, busca } from './lector.js';
+import { consejo, mira, tumbada } from './mirada.js';
 import { setQty, qty, say } from './app.js';
 import { afina, esquinasDe, guardaFoto, pintaFotos, recorta } from './fotos.js';
 
@@ -22,7 +23,7 @@ if (w) {
 const pide = (m, t) => new Promise((ok, no) => { if (!w) return no(new Error('worker')); const id = ++n; pend.set(id, { ok, no }); w.postMessage({ id, ...m }, t ?? []); });
 // [id, set, num, total, nombre, rareza, variante, valor, clase de precio, ruta, versión, ancho, alto]
 const catalogo = fetch('/api/cartas.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((l) => { cartas = new Map(l.map((c) => [c[0], c])); return l; });
-const listo = catalogo.then((l) => pide({ url: new URL(caja.dataset.lector, location.href).href, cartas: l.map((c) => c.slice(0, 4)) }));
+const listo = catalogo.then((l) => { const u = (k) => new URL(caja.dataset[k], location.href).href; return pide({ url: u('lector'), ver: { marco: u('marco'), huella: u('huella'), huellas: u('huellas') }, cartas: l.map((c) => [...c.slice(0, 4), c[11] > c[12]]) }); });
 let caido = false; catalogo.catch(() => { caido = true; }); listo.catch(() => { caido = true; });
 addEventListener('online', () => { if (caido) location.reload(); }); // sin catálogo no se puede hacer nada: al volver la red se empieza de nuevo
 
@@ -51,10 +52,11 @@ const mueve = (m, [k, dx, dy]) => { const W = Math.min(m.w, m.h); return { x: m.
 
 /* ---------- la foto de la carta que se acaba de leer, por si se quiere guardar como su imagen ---------- */
 let toma = null;
-function guardaToma(src, W, H, m, giro = 0) {
+function guardaToma(src, W, H, m, giro = 0, esq = null) {
+  if (esq) { const x = esq.map((p) => p[0]), y = esq.map((p) => p[1]); m = { x: Math.min(...x), y: Math.min(...y), w: Math.max(...x) - Math.min(...x), h: Math.max(...y) - Math.min(...y) }; }
   const aire = Math.min(m.w, m.h) * .14, x = Math.max(0, m.x - aire), y = Math.max(0, m.y - aire), w = Math.min(W, m.x + m.w + aire) - x, h = Math.min(H, m.y + m.h + aire) - y, k = Math.min(1, 2000 / Math.max(w, h));
   const lienzo = document.createElement('canvas'); lienzo.width = Math.round(w * k); lienzo.height = Math.round(h * k); lienzo.getContext('2d').drawImage(src, x, y, w, h, 0, 0, lienzo.width, lienzo.height);
-  toma = { lienzo, esquinas: esquinasDe(m, giro).map((p) => ({ x: (p.x - x) * k, y: (p.y - y) * k })) };
+  toma = { lienzo, esquinas: (esq ? esq.map(([a, b]) => ({ x: a, y: b })) : esquinasDe(m, giro)).map((p) => ({ x: (p.x - x) * k, y: (p.y - y) * k })) };
 }
 /** Solo si se pide: se ajustan las esquinas, se endereza y sustituye al escaneo en este navegador. */
 async function usaToma(c, b) {
@@ -64,24 +66,34 @@ async function usaToma(c, b) {
   } catch { say('No se ha podido guardar la foto en este navegador.'); }
 }
 
+/** Las esquinas de la carta tal como se lee: las apaisadas se miran tumbadas */
+const derecha = (v) => (v?.esq ? (/H$|S$/.test(v.zona ?? '') || (!v.zona && v.huella[0]?.land) ? tumbada(v.esq) : v.esq) : null);
+const reduce = (b, k) => { const c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(b, 0, 0, c.width, c.height); return c; };
+
 /* ---------- cámara ---------- */
 let mirada, stream, vivo = false, votos = new Votos(), desde = 0, vuelta = 0, dejada = '', vista = 0;
 // Se repite la postura que funciona; mientras no se lee nada, una mirada de cada dos va probando otras: [ajuste, giro]
 const PRUEBAS = [[0, 0], [1, 0], [2, 0], [0, 1], [3, 0], [4, 0], [0, -1], [5, 0], [6, 0]]; let postura = PRUEBAS[0], malas = 0;
+let previa = {}, ultima = null, otra = ''; // de la última mirada buena: zona y giro; la última mirada; la cámara elegida a mano
 const pista = () => stream?.getVideoTracks()[0];
 async function abre() {
   if (!navigator.mediaDevices?.getUserMedia) { caja.dataset.sinCamara = ''; return sinCamara('Aquí no se puede abrir la cámara en directo. Haz una foto.'); }
   estado('abriendo'); di('Abriendo la cámara');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...(otra ? { deviceId: { exact: otra } } : { facingMode: { ideal: 'environment' } }), width: { ideal: 3840 }, height: { ideal: 2160 } } });
     if (caja.dataset.estado !== 'abriendo') return cierra();
     video.srcObject = stream; caja.dataset.viva = ''; quieta.hidden = true; await video.play(); di('Preparando el lector'); await listo;
     if (!stream) return; const cap = pista().getCapabilities?.() ?? {}; if (cap.focusMode?.includes('continuous')) pista().applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
     pista().onended = () => { if (stream) sinCamara('La cámara se ha cortado. Vuelve a abrirla o haz una foto.'); };
-    $('[data-luz]').hidden = !cap.torch; sigue();
+    $('[data-luz]').hidden = !cap.torch; caja.toggleAttribute('data-espejo', pista().getSettings?.().facingMode !== 'environment'); // como en un espejo si la cámara mira a la persona
+    $('[data-otra]').hidden = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput').length < 2; sigue();
   } catch (e) {
     sinCamara(e.name === 'NotAllowedError' ? 'No has dado permiso para usar la cámara. Haz una foto o busca el código.' : e.name === 'NotFoundError' ? 'No hay ninguna cámara conectada. Sube una foto o busca el código.' : stream ? 'No se ha podido cargar el lector. Comprueba la conexión o busca el código.' : 'No se ha podido abrir la cámara. Haz una foto o busca el código.');
   }
+}
+async function otraCamara() {
+  const l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'), i = l.findIndex((d) => d.deviceId === pista()?.getSettings().deviceId); if (l.length < 2) return;
+  otra = l[(i + 1) % l.length].deviceId; cierra(); hoja.replaceChildren(); abre();
 }
 function cierra() { vivo = false; const s = stream; stream = null; s?.getTracks().forEach((t) => t.stop()); video.srcObject = null; delete caja.dataset.viva; $('[data-luz]').setAttribute('aria-pressed', 'false'); }
 function sinCamara(t) { cierra(); estado('foto'); di(t); }
@@ -99,29 +111,36 @@ async function bucle() {
     if (caja.dataset.estado === 'buscando' && video.videoWidth && !document.hidden) {
       const m = marcoDe(video, video.videoWidth, video.videoHeight, true), fija = !malas || vuelta % 2 === 0, p = fija ? postura : PRUEBAS[(vuelta >> 1) % PRUEBAS.length], mio = votos; vuelta++;
       try {
-        const o = await identifica(video, mueve(m, AJUSTES[p[0]]), p[1]); if (o[0]?.lp > -2) { postura = p; malas = 0; } else malas++;
-        if (vivo && mio === votos && caja.dataset.estado === 'buscando') { mirada = { m: mueve(m, AJUSTES[p[0]]), giro: p[1] }; cuenta(o); }
+        const v = ultima = await mira(video, video.videoWidth, video.videoHeight, pide, previa); let o = v.orden;
+        if (v.p > .5) { if (v.zona) previa.zona = v.zona; previa.giro = v.huella[0]?.s > .7 ? v.giro : undefined; } else if (v.ciego || vuelta % 3 === 0) { o = await identifica(video, mueve(m, AJUSTES[p[0]]), p[1]); if (o[0]?.lp > -2) { postura = p; malas = 0; } else malas++; } // sin carta a la vista, se prueba dentro del marco
+        if (vivo && mio === votos && caja.dataset.estado === 'buscando') { mirada = { m: mueve(m, AJUSTES[p[0]]), giro: p[1], v }; cuenta(o, v); }
       } catch (e) { if (!w) { sinCamara('El lector no funciona en este navegador. Busca la carta por su código.'); return; } console.warn(e); }
     }
     await new Promise((r) => setTimeout(r, Math.max(30, 180 - (performance.now() - t))));
   }
 }
-function cuenta(orden) {
+function cuenta(orden, v) {
   if (dejada) { // la que se acaba de apuntar no vuelve a contar hasta que lleva un rato sin verse
-    const t = performance.now(); if (orden[0]?.clave === dejada) { vista = t; empieza(); return di('Pon la siguiente carta'); }
-    if (t - vista > 2500) { dejada = ''; empieza(); } else if (!orden.length) return;
+    const t = performance.now(); if (orden[0]?.clave === dejada || (v.huella[0]?.clave === dejada && v.huella[0].s > .5)) { vista = t; empieza(); return di('Pon la siguiente carta'); }
+    if (t - vista > 2500) { dejada = ''; empieza(); } else if (!orden.length && !(v.huella[0]?.s > .62)) return;
   }
-  const mia = () => guardaToma(video, video.videoWidth, video.videoHeight, mirada.m, mirada.giro);
-  const o = votos.suma(orden); if (o) { mia(); return encontrada(o.ids); }
-  const va = performance.now() - desde; if (va < 5000) return di(orden[0]?.lp > -6 ? 'La tengo casi. No la muevas' : 'Encaja la carta en el marco');
-  di('Acércala un poco y evita los reflejos');
-  if (va > 9000) { const c = votos.candidatas(); if (c.length) { mia(); return duda(c.flatMap((x) => x.ids)); } empieza(); }
+  const mia = () => guardaToma(video, video.videoWidth, video.videoHeight, mirada.m, mirada.giro, derecha(v));
+  const o = votos.suma(orden, v.huella); if (o) { mia(); return encontrada(o.ids); }
+  const va = performance.now() - desde, d = votos.propuesta();
+  if (d && va > (v.letra >= 7 && !v.borrosa ? 3500 : 1200)) { mia(); return duda(d.ids, d.ids.length > 1 ? 'Por el dibujo es esta. ¿Qué versión tienes?' : '¿Es esta carta?'); } // el código no se lee, pero el dibujo sí
+  if (va < 2500) return di(orden[0]?.lp > -6 || v.huella[0]?.s > .6 ? 'La tengo casi. No la muevas' : 'Encaja la carta en el marco');
+  di(consejo(v, { H: video.videoHeight, movil: matchMedia('(pointer: coarse)').matches }));
+  if (va > 8000) { const c = votos.candidatas(); if (c.length) { mia(); return duda(c.flatMap((x) => x.ids)); } empieza(); }
 }
 
 /* ---------- foto ---------- */
 let bmp, tx = 0, ty = 0;
 async function leeFoto(marcos) {
   const v = new Votos(), fin = performance.now() + 9000; let seguido = 0;
+  if (!marcos[0]?.fijo) { // primero, la carta donde esté; con dos tamaños distintos para no fiarse de una sola lectura
+    let u, W = bmp.width, H = bmp.height; for (const k of [1, .93, .86]) { const t = k === 1 ? bmp : reduce(bmp, k); u = await mira(t, W * k, H * k, pide); if (u.p < .5) break; u.esq = u.esq.map(([x, y]) => [x / k, y / k]); const r = v.suma(u.orden, u.huella); if (r) return { ids: r.ids, v: u }; }
+    const d = v.propuesta(); if (d) return { duda: d.ids, propuesta: true, v: u }; if (u.p > .5 && v.candidatas().length) return { duda: v.candidatas().flatMap((o) => o.ids), v: u };
+  }
   for (const m of marcos) if (performance.now() < fin) for (const giro of m.fijo ? [0, 1, -1] : [0]) {
     const o = await identifica(bmp, m, giro), r = v.suma(o); if (r) return { ids: r.ids, m, giro };
     if (!giro && juzga(o).estado === 'segura' && !seguido++) for (const a of AJUSTES.slice(1, 5)) { const r2 = v.suma(await identifica(bmp, mueve(m, a))); if (r2) return { ids: r2.ids, m, giro }; }
@@ -144,7 +163,7 @@ async function relee() {
   estado('leyendo'); di('Leyendo la foto'); const m = marcoDe(quieta, bmp.width, bmp.height, false);
   try { resuelve(await leeFoto(AJUSTES.map((a) => ({ ...mueve(m, a), fijo: a === AJUSTES[0] })))); } catch { estado('ajusta'); di('No se ha podido leer. Vuelve a intentarlo.'); }
 }
-function resuelve({ ids, duda: l, m, giro }) { if (ids || l.length) guardaToma(bmp, bmp.width, bmp.height, m, giro); if (ids) return encontrada(ids); if (l.length) return duda(l); ajusta(); }
+function resuelve({ ids, duda: l, m, giro, v, propuesta }) { if (ids || l.length) guardaToma(bmp, bmp.width, bmp.height, m, giro, v && derecha(v)); if (ids) return encontrada(ids); if (l.length) return duda(l, propuesta ? '¿Es esta carta?' : undefined); ajusta(); }
 function ajusta() { hoja.replaceChildren(); estado('ajusta'); di('No la encuentro. Llena el marco con la carta'); }
 function coloca(k, x, y) { tx = x; ty = y; zoom.value = k; quieta.style.setProperty('transform', `translate(${tx}px, ${ty}px) scale(${zoom.value})`); }
 zoom.oninput = () => coloca(zoom.value, tx, ty);
@@ -207,7 +226,7 @@ function pintaTanda() {
 /* ---------- botones ---------- */
 caja.addEventListener('click', (e) => {
   const d = e.target.closest('button')?.dataset; if (!d) return;
-  if ('abrir' in d) abre(); if ('cerrar' in d) { cierra(); hoja.replaceChildren(); estado('inicio'); di(''); } if ('mano' in d) aMano(); if ('releer' in d) relee();
+  if ('abrir' in d) abre(); if ('cerrar' in d) { cierra(); hoja.replaceChildren(); estado('inicio'); di(''); } if ('mano' in d) aMano(); if ('otra' in d) otraCamara(); if ('releer' in d) relee();
   if ('luz' in d) { const b = $('[data-luz]'), on = b.getAttribute('aria-pressed') !== 'true'; pista()?.applyConstraints({ advanced: [{ torch: on }] }).then(() => b.setAttribute('aria-pressed', on)).catch(() => {}); }
 });
 $('[data-foto]').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) foto(f); };

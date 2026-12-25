@@ -9,7 +9,7 @@ export function abreHuellas(b) {
   for (let i = 0; i < c.length; i++) { let s = 0; for (let k = 0; k < d; k++) s += q[i * d + k] ** 2; s = Math.sqrt(s) || 1; for (let k = 0; k < d; k++) v[i * d + k] = q[i * d + k] / s; }
   return { d, claves: c, v };
 }
-export async function cargaOjo(base) { const [m, h, g] = await Promise.all(['marco', 'huella', 'huellas'].map(async (f) => { const r = await fetch(base[f]); if (!r.ok) throw new Error(`${f} ${r.status}`); return r.arrayBuffer(); })); return { marco: abre(m), huella: abre(h), conocidas: abreHuellas(g) }; }
+export async function cargaOjo(base) { const [m, h, g] = await Promise.all(['marco', 'huella', 'huellas'].map(async (f) => { const r = await fetch(base[f]); if (!r.ok) throw new Error(`${f} ${r.status}`); return r.arrayBuffer(); })); const conocidas = abreHuellas(g); return { marco: abre(m), huella: abre(h), conocidas, sabidas: new Set(conocidas.claves) }; }
 
 /** Homografía que lleva los puntos a[i] a b[i] (cuatro y cuatro) */
 export function homografia(a, b) {
@@ -43,14 +43,20 @@ export function localiza(im, marco, cerca = 2) {
   }
   return { q, p };
 }
-/** Compara el dibujo con los conocidos en los cuatro giros. -> {giro, esq: esquinas desde la de arriba a la izquierda de la carta, orden: [{clave, s}]}, s de -1 a 1 */
+/** Compara el dibujo con los conocidos en los cuatro giros (del 4 al 7, vistos en un espejo). -> {giro, esq: esquinas desde la de arriba a la izquierda de la carta, orden: [{clave, s}]}, s de -1 a 1 */
 export function compara(im, q, { huella, conocidas: { d, claves, v } }, giros = [0, 1, 2, 3], cuantas = 6) {
   let mejor = { giro: 0, orden: [] };
   for (const g of giros) {
-    const e = q.map((_, i) => q[(i + 4 - g) % 4]), h = homografia([[0, 0], [AH, 0], [AH, HH], [0, HH]], e); if (!h) continue;
+    const e = q.map((_, i) => q[g < 4 ? (i + 4 - g) % 4 : (g - i + 5) % 4]), h = homografia([[0, 0], [AH, 0], [AH, HH], [0, HH]], e); if (!h) continue;
     const r = pasa(huella, { d: deforma(im, (x, y) => lleva(h, x, y), AH, HH, dist(e[0], e[1]) / AH), c: 3, h: HH, w: AH }).d; let n = 0; for (const t of r) n += t * t; n = Math.sqrt(n) || 1;
     const nota = new Map(); for (let i = 0; i < claves.length; i++) { let s = 0; for (let k = 0; k < d; k++) s += v[i * d + k] * r[k]; s /= n; if (s > (nota.get(claves[i]) ?? -1)) nota.set(claves[i], s); }
     const o = [...nota].sort((a, b) => b[1] - a[1]).slice(0, cuantas).map(([clave, s]) => ({ clave, s })); if (o[0]?.s > (mejor.orden[0]?.s ?? -2)) mejor = { giro: g, esq: e, orden: o };
   }
   return mejor;
+}
+/** Cómo se ve la carta: luz media (0 a 255) y parte quemada por un brillo (0 a 1) */
+export function estadoDe({ d, w, h }, esq) {
+  const m = homografia([[0, 0], [1, 0], [1, 1], [0, 1]], esq); let luz = 0, brillo = 0, n = 0; if (!m) return { luz: 0, brillo: 0 };
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 30; x++) { const [X, Y] = lleva(m, (x + .5) / 30, (y + .5) / 40), i = 4 * ((Y | 0) * w + (X | 0)); if (X < 0 || Y < 0 || X >= w || Y >= h) continue; n++; luz += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]; if (Math.min(d[i], d[i + 1], d[i + 2]) > 250) brillo++; }
+  return { luz: luz / (n || 1), brillo: brillo / (n || 1) };
 }
