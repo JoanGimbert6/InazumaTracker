@@ -74,3 +74,9 @@ test('si un archivo o la carpeta desaparecen, vuelve la wiki sin errores', async
 test('el service worker solo guarda escaneos ya vistos, con un tope', async () => {
   const sw = await (await fetch(`${base}/sw.js`)).text(); assert.match(sw, /const MAX_CARDS = \d+/); assert.match(sw, /startsWith\('\/img\/carta\/'\)\) \{ event\.respondWith\(handleCardImage/); assert.doesNotMatch(/const SHELL_URLS = (\[.*?\]);/.exec(sw)[1], /\/img\/carta\//);
 });
+
+test('las miniaturas de la wiki pueden pedirse a 100 px; las propias, solo a los anchos que hay en disco', () => {
+  const wiki = ['a/ab/X.jpg', '1', 800, 1120], mia = ['/img/carta/1-1-001-0', 'aaaa0000', 800, 1120];
+  assert.match(foto(wiki, 60), /scale-to-width-down\/100\?/); assert.match(juego(wiki, 160), /down\/100\?cb=1 100w, .*down\/160\?cb=1 160w$/); assert.doesNotMatch(juego(wiki), / 100w/);
+  assert.match(foto(mia, 60), /-160\.webp/); assert.doesNotMatch(juego(mia, 160), /100w/);
+});
