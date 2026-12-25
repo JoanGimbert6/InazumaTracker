@@ -17,7 +17,11 @@ Hace falta Python con `playwright` y Chrome instalado.
 
     npm run precios
 
-Lee Mercari Japón, junta esos anuncios con los de `data/vistos_eu.txt`, recalcula `data/app/prices.json` y guarda una foto del día en `data/historial/`. Reinicia la app para ver los precios nuevos. El gráfico de cada carta aparece cuando hay tres fechas distintas, así que conviene lanzarlo cada semana.
+Lee Mercari Japón, junta esos anuncios con los de `data/vistos_eu.txt`, recalcula `data/app/prices.json` y guarda una foto del día en `data/historial/`. Reinicia la app para ver los precios nuevos. La app también lo hace sola cada semana, y siempre que el mes en curso no tenga todavía ninguna medición.
+
+### Evolución mensual
+
+Cada archivo de `data/historial/` es una medición: `{ "carta": [valor, tipo] }`, con tipo `v` vendida, `o` en venta o `l` estimado por lote. Las orientativas no se guardan. La ficha enseña un punto por mes, el de la última medición. Un mes con la app apagada queda como hueco y no se rellena. Si el tipo cambia, la línea se corta, porque pasar de anuncio a venta no es una subida.
 
 ### eBay, Vinted y Wallapop
 
@@ -38,7 +42,15 @@ Cada expansión enseña tres cartas suyas sobre su color. Para elegirlas, pon `"
 
 ## La carta en 3D
 
-`public/js/carta3d.js` da vida a cualquier `.c3d` de la página y exporta `carta3d({ src, w, h, rar, alt, ... })` para crear una desde código. Arrastrar en horizontal la gira, un toque la amplía, y con teclado: flechas, espacio (dar la vuelta), Inicio (enderezar), Intro (ampliar) y Escape (cerrar). Solo brillan las rarezas altas. Los dorsos (`public/img/dorso-*.svg`) son dibujos propios. `/js/app.js` se carga sin `?v=` para que quien lo importe use la misma copia.
+`public/js/carta3d.js` da vida a cualquier `.c3d` de la página y exporta `carta3d({ src, w, h, rar, alt, ... })` para crear una desde código. Arrastrar en horizontal la gira, un toque la amplía, y con teclado: flechas, espacio (dar la vuelta), Inicio (enderezar), Intro (ampliar) y Escape (cerrar). Solo brillan las rarezas altas. El tamaño máximo depende de los píxeles del escaneo (`data-talla`: `p`, `m`, `g`). Los dorsos (`public/img/dorso-*.svg`) son dibujos propios. `/js/app.js` se carga sin `?v=` para que quien lo importe use la misma copia.
+
+## Fotos propias
+
+En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del usuario. Se guarda en IndexedDB, solo en ese navegador. `public/js/fotos.js` exporta `guardaFoto(id, canvas o blob)`, `fotoDe(id)`, `quitaFoto(id)`, `endereza(foto, esquinas)` y `recorta(archivo)`; cualquier elemento con `data-foto="id"` la enseña.
+
+## Logo
+
+Las tres propuestas están en `docs/logo/` (`lamina.png` y un SVG de cada una). La aplicada es `campo`.
 
 ## Cómo está hecho
 

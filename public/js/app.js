@@ -210,7 +210,7 @@ function ordena(modo) {
   for (const b of $$('[data-ordena]')) b.setAttribute('aria-pressed', b.dataset.ordena === modo); onlyRepes();
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ordena]'); if (!b) return; orden = b.dataset.ordena; try { localStorage.setItem(ORDEN, orden); } catch { /* sin permiso */ } ordena(orden); });
-function onlyRepes() { const on = $('[data-only-repes]', box)?.checked; for (const tr of $$('.mine tbody tr:not(.corte)', box ?? document)) tr.hidden = !!on && Number(tr.dataset.qty) < 2; for (const c of $$('.mine .corte', box ?? document)) { let f = c.nextElementSibling, ve = false; while (f && !f.classList.contains('corte')) { ve ||= !f.hidden; f = f.nextElementSibling; } c.hidden = !ve; } }
+function onlyRepes() { const on = $('[data-only-repes]', box ?? document)?.checked; for (const tr of $$('.mine tbody tr:not(.corte)', box ?? document)) tr.hidden = !!on && Number(tr.dataset.qty) < 2; for (const c of $$('.mine .corte', box ?? document)) { let f = c.nextElementSibling, ve = false; while (f && !f.classList.contains('corte')) { ve ||= !f.hidden; f = f.nextElementSibling; } c.hidden = !ve; } }
 box?.addEventListener('change', (e) => { if (e.target.matches('[data-only-repes]')) onlyRepes(); });
 
 async function merge() { // al entrar, sube lo marcado como invitado sin pisar lo que ya hay en la cuenta
