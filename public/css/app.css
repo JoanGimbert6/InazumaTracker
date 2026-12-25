@@ -51,7 +51,7 @@ button, summary, select { cursor: pointer; }
 .tabs [aria-current="page"] { color: var(--color-ink); font-weight: 680; }
 .tabs [aria-current="page"] svg { stroke: var(--color-accent); }
 .tabs .tab-esc { color: var(--color-ink); font-weight: 640; }
-.tabs .tab-esc svg { width: 52px; height: 30px; padding: 4px 0; margin-block: -2px; border-radius: var(--radius-control); background: var(--color-accent); stroke: var(--color-surface); }
+.tabs .tab-esc svg { width: 52px; height: 30px; padding: var(--space-2xs) 0; margin-block: -2px; border-radius: var(--radius-control); background: var(--color-accent); stroke: var(--color-surface); }
 .tabs .tab-esc:active svg { background: var(--color-accent-2); }
 
 /* controles */
@@ -201,7 +201,7 @@ h1 + .lead { margin-top: var(--space-sm); }
 .recorte-linea { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .recorte-linea .fuera { fill: var(--color-surface); opacity: 0.6; fill-rule: evenodd; }
 .recorte-linea .borde { fill: none; stroke: var(--color-accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
-.recorte-asa { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; background: none; cursor: move; touch-action: none; border-radius: 50%; }
+.recorte-asa { position: absolute; width: 48px; height: 48px; margin: calc(-1 * var(--space-lg)) 0 0 calc(-1 * var(--space-lg)); padding: 0; border: 0; background: none; cursor: move; touch-action: none; border-radius: 50%; }
 .recorte-asa::before { content: ""; position: absolute; inset: 12px; border: 3px solid var(--color-accent); border-radius: 50%; background: var(--color-surface); }
 .recorte-pie { display: flex; justify-content: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md) var(--space-lg); }
 

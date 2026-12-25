@@ -74,7 +74,7 @@
   padding: 0;
 }
 .offline-stat dt { font-size: var(--text-xs); color: var(--color-ink-2); }
-.offline-stat dd { margin: 4px 0 0; font-size: var(--text-xl); font-weight: 620; }
+.offline-stat dd { margin: var(--space-2xs) 0 0; font-size: var(--text-xl); font-weight: 620; }
 .offline-list { list-style: none; padding: 0; margin: 0; display: grid; }
 .offline-row {
   display: flex;
@@ -90,7 +90,7 @@
 .offline-row-meta { font-size: var(--text-xs); color: var(--color-ink-2); }
 .offline-row-right { display: flex; align-items: center; gap: var(--space-md); }
 .offline-price { font-weight: 700; min-width: 72px; text-align: right; }
-.offline-step { display: inline-flex; align-items: center; gap: 8px; }
+.offline-step { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .offline-step button {
   width: 44px;
   height: 44px;
