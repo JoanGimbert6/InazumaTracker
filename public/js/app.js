@@ -264,7 +264,7 @@ function listo(raiz) { fotos(raiz); for (const a of $$('.mias-mas', raiz)) vigil
 /** Deja la barra y la vista como las eligió la persona. */
 function ponVista() {
   const v = guardado(VISTA) === 'lista' ? 'lista' : 'grid'; const caja = $('[data-mias]', box ?? document); if (!caja) return; caja.dataset.vista = v; for (const b of $$('[data-vistas] [data-vista]')) b.setAttribute('aria-pressed', b.dataset.vista === v);
-  for (const b of $$('[data-ordena]')) b.setAttribute('aria-pressed', b.dataset.ordena === ver.orden); const vistas = $('[data-vistas]'); if (vistas) vistas.hidden = ver.orden === 'set'; for (const x of $$('[data-con-js]', box ?? document)) x.hidden = false;
+  if (box) for (const b of $$('[data-ordena]')) b.setAttribute('aria-pressed', b.dataset.ordena === ver.orden); const vistas = $('[data-vistas]'); if (vistas) vistas.hidden = !!$('[data-ordena="set"][aria-pressed="true"]'); if (box) for (const x of $$('.orden [data-con-js]', box)) x.hidden = false;
 }
 async function drawCollection() {
   const antes = textoCifra($('[data-cifra]', box));
@@ -287,7 +287,7 @@ function refreshTotals() {
 /** La carta que se quita sale de la lista; deshacer la devuelve porque se vuelve a pedir. */
 function seVa(li) { const otra = li.nextElementSibling ?? li.previousElementSibling; const foco = li.contains(document.activeElement); const quita = () => { li.remove(); if (foco) $('h3 a', otra ?? box)?.focus({ preventScroll: true }); }; if (quieto.matches) quita(); else li.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.9)' }], { duration: 180, easing: 'ease-in' }).finished.then(quita, quita); }
 document.addEventListener('click', async (e) => {
-  const o = e.target.closest('[data-ordena]'); if (o && box) { ver.orden = o.dataset.ordena; guarda(ORDEN, ver.orden); ponVista(); drawCartas(); return; }
+  const o = e.target.closest('[data-ordena]'); if (o && !box) { location.search = `orden=${o.dataset.ordena}`; return; } if (o) { ver.orden = o.dataset.ordena; guarda(ORDEN, ver.orden); ponVista(); drawCartas(); return; }
   const v = e.target.closest('[data-vistas] [data-vista]'); if (v) { guarda(VISTA, v.dataset.vista); ponVista(); return; }
   const m = e.target.closest('[data-valor-abre]'); if (m) { m.setAttribute('aria-expanded', m.getAttribute('aria-expanded') !== 'true'); return; }
   const mas = e.target.closest('.mias-mas'); if (mas && box) { e.preventDefault(); sigueCartas(mas); return; }
@@ -401,7 +401,7 @@ async function drawHome() {
   const t = Object.keys(mine).length ? await post('/parcial/resumen', { items: localItems() }).then((r) => (r.ok ? r.text() : '')).catch(() => '') : '';
   small.innerHTML = t || inicial; small.classList.remove('is-cargando'); mejor(); cercanas(); rueda($('[data-cifra]', small));
 }
-function progreso() { if (user && !box) return; for (const tr of $$('[data-set]')) { const code = tr.dataset.set; const n = Object.keys(mine).filter((id) => new RegExp(`^${code}-\\d+$`).test(id)).length; $('[data-have]', tr).textContent = n; const p = $('progress', tr); p.value = n; tr.classList.toggle('is-full', n >= p.max); } exps?.repinta(); }
+function progreso() { if (user && !box) return; for (const tr of $$('[data-set]')) { const code = tr.dataset.set; const n = Object.keys(mine).filter((id) => new RegExp(`^${code}-\\d+$`).test(id)).length; $('[data-have]', tr).textContent = n; const p = $('progress', tr); p.value = n; tr.classList.toggle('is-full', n >= p.max); const al = $('[data-album]', tr); if (al && n < p.max) al.textContent = `Abrir el álbum, faltan ${p.max - n}`; } exps?.repinta(); }
 
 if (!user) {
   const dibuja = () => { paint(); progreso(); if (small) drawHome(); if (box) drawCollection(); };
