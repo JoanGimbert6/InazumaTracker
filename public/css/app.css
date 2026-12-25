@@ -435,6 +435,17 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
 .set-txt > .set-real { margin-top: var(--space-xs); font-size: var(--text-sm); }
 
 .set-hero + .block { margin-top: var(--space-2xl); }
+.set-head { align-items: baseline; margin-bottom: var(--space-sm); }
+.set-head .set-salto { color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 560; }
+.set-head .set-salto:hover { color: var(--color-ink); }
+.set-head .set-salto::after { transform: rotate(90deg); }
+.set-head .set-salto:hover::after { transform: rotate(90deg) translateX(3px); }
+.set-prog { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-md); margin-bottom: var(--space-xl); }
+.set-prog .board-count b { font-size: var(--text-xl); }
+.set-prog .sello { justify-self: end; }
+.set-tiles .tile:not([data-qty="0"]) .scan:not(.is-wide)::before { box-shadow: inset 0 0 0 2px var(--color-ink), inset 0 0 0 5px var(--color-rayo); }
+.set-tiles .tile:not([data-qty="0"]) .scan.is-wide img { outline: 3px solid var(--color-rayo); outline-offset: -3px; }
+#marcar { scroll-margin-top: var(--space-lg); }
 
 /* carton de numeros */
 .board { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: var(--space-2xl); align-items: start; }

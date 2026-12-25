@@ -688,3 +688,12 @@ test('las barras de progreso se distinguen de su fondo: 3:1', () => {
   const css = fs.readFileSync(path.join(import.meta.dirname, '../public/css/tokens.css'), 'utf8'); const luz = (v) => { const [r, g, b] = /#([0-9a-f]{6})/.exec(css.slice(css.indexOf(`${v}:`)))[1].match(/../g).map((x) => { const c = parseInt(x, 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const k = (luz('--color-paper-2') + 0.05) / (luz('--color-progreso') + 0.05); assert.ok(k >= 3, k.toFixed(2)); assert.match(fs.readFileSync(path.join(import.meta.dirname, '../public/css/app.css'), 'utf8'), /progress::-webkit-progress-bar \{ background: var\(--color-paper-2\)/);
 });
+
+test('una expansión enseña primero todas las cartas con foto y deja abajo marcar por número', async () => {
+  const t = await (await get('/set/R2')).text();
+  const iCartas = t.indexOf('<h2>Todas las cartas</h2>');
+  const iSalto = t.indexOf('href="#marcar">Marcar por número</a>');
+  const iBoard = t.indexOf('id="marcar"><h2>Toca los números que tengas</h2>');
+  assert.ok(iCartas > 0 && iSalto > iCartas && iBoard > iSalto);
+  assert.equal((t.match(/class="tile" data-card="/g) ?? []).length, D.cardsOf.get('R2').length);
+});
