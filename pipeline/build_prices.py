@@ -329,6 +329,21 @@ def build_monotonic_refs(pool: dict, jp_common: dict) -> dict:
     return refs
 
 
+CAP_RATIO = 4.0
+CAP_BARATA = 10.0
+
+
+def tope(venta, ofertas):
+    """Anuncio que limita una venta. Si la rebaja a menos de la cuarta parte, hacen falta dos anuncios distintos, salvo en cartas de menos de 10 €."""
+    if not ofertas:
+        return None
+    if venta < CAP_BARATA or venta / max(ofertas[0], 0.01) <= CAP_RATIO:
+        return ofertas[0]
+    if len(ofertas) > 1 and venta / max(ofertas[1], 0.01) > CAP_RATIO:
+        return ofertas[0]
+    return next((e for e in ofertas[1:]), None)
+
+
 def repartir_lote(eur: float, ids: list, pesos: dict, n: int | None, tipos: dict, resto: dict | None = None, copias: bool = False):
     """Parte del precio de un lote que toca a cada carta reconocida, o None si el precio no encaja con las cartas.
 
@@ -635,6 +650,8 @@ def build_prices(
                 base_o["tipo"] = raw_tipo
             if seg == "baja":
                 base_o["seguridad"] = "baja"
+            elif seg == "media":
+                base_o["seguridad"] = "media"
             if espejo:
                 base_o["espejo_de"] = espejo
             if ed:
@@ -808,7 +825,9 @@ def build_prices(
         lot = [o for o in v_ok if o["k"] == "lote"]
         r = reference(c)
 
+        firm = [o for o in ask if o.get("seguridad") != "media"]
         direct_cap = min((o["eur"] for o in ask), default=None)
+        cap_eur = sorted({o.get("url") or id(o): o["eur"] for o in firm}.values())
         sold_divergent = False
         if len(sold) == 2:
             sv = sorted(o["eur"] for o in sold)
@@ -819,12 +838,13 @@ def build_prices(
         if sold and not sold_divergent:
             val = round(wmedian(sold, TODAY), 2)
             p = {"k": "v", "v": val, "n": len(sold)}
-            if direct_cap is not None and val > direct_cap:
-                p["v"] = round(direct_cap, 2)
-                p["tope_oferta"] = round(direct_cap, 2)
+            limite = tope(val, cap_eur)
+            if limite is not None and val > limite:
+                p["v"] = round(limite, 2)
+                p["tope_oferta"] = round(limite, 2)
             if p["v"] <= FLOOR + 0.01 and any(o.get("suelo") for o in sold):
                 p["suelo"] = True
-        elif near:
+        elif near and not (sold_divergent and direct_cap > max(o["eur"] for o in sold)):
             val = round(min(o["eur"] for o in ask), 2)
             p = {"k": "o", "v": val, "n": len(near)}
             if val <= FLOOR + 0.01 and any(o.get("suelo") and o["eur"] <= val + 0.01 for o in near):

@@ -441,5 +441,16 @@ class TestBuildPrices(unittest.TestCase):
             self.assertEqual(out["IG-06-002"]["v"], partes["IG-06-002"])
 
 
+class TopeDeVenta(unittest.TestCase):
+    def test_un_solo_anuncio_no_hunde_una_venta(self):
+        from build_prices import tope
+        self.assertIsNone(tope(86.6, []))
+        self.assertIsNone(tope(86.6, [5.0]))
+        self.assertEqual(tope(86.6, [60.0]), 60.0)
+        self.assertEqual(tope(4.62, [0.5]), 0.5)
+        self.assertEqual(tope(16.99, [0.25, 0.5]), 0.25)
+        self.assertEqual(tope(20.0, [1.0, 15.0]), 15.0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,13 +1,13 @@
 {
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "jpy": 173.21,
  "usd": 1.0695,
  "gbp": 0.83,
- "lots": 14,
- "lot_cards": 142,
+ "lots": 74,
+ "lot_cards": 702,
  "fx_date": "2026-12-24",
  "listings": 2714,
- "used": 2483,
+ "used": 5074,
  "sold": 304,
  "cards": 4006,
  "floor": 1.73,
@@ -15,9 +15,13 @@
  "hand": {
   "eBay": 171,
   "Wallapop": 18,
-  "Vinted": 33,
+  "Vinted": 401,
   "Mercari Japón": 381,
-  "Buyee": 410
+  "Buyee": 410,
+  "Marktplaats": 8,
+  "Subito": 2,
+  "Leboncoin": 2,
+  "Kleinanzeigen": 1
  },
  "hand_date": "2026-12-24",
  "sold_by": {
@@ -26,11 +30,11 @@
  },
  "kinds": {
   "v": 296,
-  "o": 1295,
-  "r": 2019,
-  "l": 41
+  "o": 2050,
+  "r": 1205,
+  "l": 245
  },
- "obs_without_price": 34,
+ "obs_without_price": 31,
  "drop": {
   "sin código": 1465,
   "promo dudosa": 9,
@@ -39,10 +43,11 @@
   "variante": 13,
   "varias cartas": 3,
   "duplicado url": 11,
-  "lote espejo": 2,
-  "lote otra edición": 1,
-  "lote con objetos ajenos": 1,
-  "lote relación absurda": 2
+  "lote espejo": 5,
+  "lote otra edición": 11,
+  "lote con objetos ajenos": 3,
+  "lote relación absurda": 17,
+  "lote no usable": 5
  },
  "name_checked": 752,
  "name_mismatch": 84
