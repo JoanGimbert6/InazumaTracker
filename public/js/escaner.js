@@ -152,7 +152,7 @@ function encontrada(ids) {
   if ($('[data-directo]').checked && stream) { apunta(c); return sigue(); }
   di(`${c[4]}, ${codigo(c)}`); const t = qty(c[0]);
   muestra('hallada', el('div', { className: 'esc-hallada' }, grande(c), el('div', { className: 'esc-datos' }, el('h2', {}, el('a', { href: `/carta/${c[0]}`, textContent: c[4] })), el('p', { className: 'where', textContent: codigo(c) }), precio(c), el('p', { className: 'esc-tengo', textContent: t ? `Ya tienes ${t}` : 'Te falta' }))),
-    el('div', { className: 'esc-act' }, boton(t ? 'Añadir otra' : 'Añadir a mi colección', 'btn-bolt', () => { apunta(c); vuelve(); }), boton('No es esta', 'btn-quiet', () => { dejada = `${c[1]}|${c[2]}`; vista = performance.now(); aMano(); })));
+    el('div', { className: 'esc-act' }, boton(t ? 'Añadir otra' : 'Añadir a mi colección', 'btn-rayo', () => { apunta(c); vuelve(); }), boton('No es esta', 'btn-quiet', () => { dejada = `${c[1]}|${c[2]}`; vista = performance.now(); aMano(); })));
 }
 const opciones = (ids, elige) => el('ul', { className: 'esc-op' }, ...ids.map((id) => { const c = cartas.get(id); return el('li', {}, el('button', { type: 'button', onclick: () => elige(id) }, el('span', { className: 'scan' }, imagen(c, 200)), el('b', { textContent: c[4] }), el('span', { textContent: codigo(c) }))); }));
 function duda(ids, titulo = '¿Es alguna de estas?') {

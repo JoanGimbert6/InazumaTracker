@@ -409,5 +409,83 @@ class TestBuildPrices(unittest.TestCase):
             self.assertEqual(out["FF-002"]["motivo"], "otra_edicion")
 
 
+    def test_reparto_compartido_con_la_app(self):
+        j = json.loads((pathlib.Path(__file__).parent.parent / "test" / "reparto_casos.json").read_text(encoding="utf8"))
+        for c in j["casos"]:
+            with self.subTest(c["nombre"]):
+                self.assertEqual(bp.repartir_lote(c["eur"], c["ids"], c["pesos"], c["n"], j["tipos"]), c["partes"])
+
+    def test_buzon_venta_sustituye_a_la_oferta_y_guarda_los_pesos(self):
+        sets = [set_obj("IG-06", serie="go")]
+        cards = [card("IG-06-001", "IG-06", "001", "SR"), card("IG-06-002", "IG-06", "002", "R"), card("IG-06-003", "IG-06", "003", "SR")]
+        una = {"w": "Vinted", "moneda": "EUR", "por": "carta", "n": None, "cartas": "IG-06-001", "edicion": "japonesa", "estado": "", "seguridad": "alta", "nota": "", "espejo_de": None}
+        lecturas = {
+            "buzon.json": [
+                {**una, "url": "https://www.vinted.es/items/111", "titulo": "Carta", "precio": 6, "eur": 6, "tipo": "venta", "vendida": "2026-12-23", "visto": "2026-12-23"},
+                {**una, "url": "https://www.vinted.es/items/222", "titulo": "Lote", "precio": 9, "eur": 9, "por": "lote", "n": 6, "cartas": "IG-06-001 IG-06-002", "tipo": "oferta", "vendida": None, "visto": "2026-12-23"},
+                {**una, "url": "https://www.vinted.es/items/333", "titulo": "Rebajada", "precio": 5, "eur": 5, "cartas": "IG-06-003", "tipo": "oferta", "vendida": None, "visto": "2026-12-23"},
+            ],
+            "vinted_wallapop.json": [{**una, "url": "https://www.vinted.es/items/333", "titulo": "Vieja", "precio": 8, "eur": 8, "cartas": "IG-06-003", "tipo": "oferta", "vendida": None, "visto": "2026-12-01"}],
+        }
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cards, sets, lecturas=lecturas, vistos_eu="# leido el 2026-12-01\nvinted|111|8.00||Carta IG-06 001\n")
+            out, stats, _, _ = self.run_pipeline(tmp)
+            self.assertEqual((out["IG-06-001"]["k"], out["IG-06-001"]["v"]), ("v", 6.0))
+            self.assertEqual(sum(o["url"].endswith("/111") for o in out["IG-06-001"]["obs"]), 1)
+            self.assertEqual(out["IG-06-003"]["v"], 5.0)
+            self.assertEqual(stats["lots"], 1)
+            rep = json.loads((tmp / "app" / "reparto.json").read_text(encoding="utf8"))
+            self.assertEqual(rep["pesos"]["IG-06-001"], 6.0)
+            self.assertEqual(rep["pesos"]["IG-06-002"], "plateada")
+            partes = bp.repartir_lote(9, ["IG-06-001", "IG-06-002"], rep["pesos"], 6, rep["tipos"]["jp"])
+            self.assertEqual(out["IG-06-002"]["v"], partes["IG-06-002"])
+
+
+class SinRecogida(unittest.TestCase):
+    def test_huella_igual_que_la_de_la_app(self):
+        for nl in ("\n", "\r\n"):
+            with tempfile.TemporaryDirectory() as t:
+                d = pathlib.Path(t)
+                (d / "lecturas").mkdir()
+                (d / "vistos_eu.txt").write_bytes(f"eBay|1|2,50{nl}円堂{nl}".encode("utf8"))
+                (d / "lecturas" / "b.json").write_bytes(f'{{"b":1}}{nl}'.encode("utf8"))
+                (d / "lecturas" / "a.json").write_bytes(f'{{"a":"ñ"}}{nl}'.encode("utf8"))
+                self.assertEqual(bp.huella_lecturas(d), "c7305256f084c5cb5b0f586e3357b6f3919d18a6")
+
+    def test_los_anuncios_no_caducan_por_el_calendario(self):
+        def pasada(hoy, vistos):
+            raw = [{"title": f"イナズマイレブン IG-01-00{i} 円堂 守", "price": 1000 * i, "cur": "JPY", "sold": False, "seen": s, "url": f"https://jp.mercari.com/item/m{i}"} for i, s in enumerate(vistos, 1)]
+            with tempfile.TemporaryDirectory() as t:
+                d = make_fixture(pathlib.Path(t), [card("IG-01-001", "IG-01", "001"), card("IG-01-002", "IG-01", "002")], [set_obj("IG-01")], raw_mercari=raw)
+                out, stats, *_ = bp.build_prices(data_dir=d, offline=True, today=dt.date.fromisoformat(hoy))
+                return out, stats, json.loads((d / "historial" / f"{hoy}.json").read_text(encoding="utf8"))
+        a, b = pasada("2026-12-25", ["2026-12-24"] * 2), pasada("2027-06-01", ["2026-12-24"] * 2)
+        self.assertEqual(b[1]["listings"], 2)
+        self.assertEqual(a[2], b[2], "sin recogida, el mes repite los valores")
+        self.assertEqual(b[1]["read"], "2026-12-24")
+        self.assertTrue(b[2] and all(x[2] == "2026-12-24" for x in b[2].values()))
+        self.assertEqual(pasada("2027-06-01", ["2026-12-24", "2027-05-30"])[1]["listings"], 1, "si se vuelve a recoger, lo que ya no sale caduca")
+
+
+class CartaDanada(unittest.TestCase):
+    def test_sin_aranazos_no_es_danada(self):
+        from build_prices import esta_danada
+        for t in ("目立った傷や汚れなし", "傷なし 美品", "汚れはありません", ""):
+            self.assertFalse(esta_danada(t), t)
+        for t in ("状態B", "やや傷や汚れあり", "傷あり", "ジャンク"):
+            self.assertTrue(esta_danada(t), t)
+
+
+class TopeDeVenta(unittest.TestCase):
+    def test_un_solo_anuncio_no_hunde_una_venta(self):
+        from build_prices import tope
+        self.assertIsNone(tope(86.6, []))
+        self.assertIsNone(tope(86.6, [5.0]))
+        self.assertEqual(tope(86.6, [60.0]), 60.0)
+        self.assertEqual(tope(4.62, [0.5]), 0.5)
+        self.assertEqual(tope(16.99, [0.25, 0.5]), 0.25)
+        self.assertEqual(tope(20.0, [1.0, 15.0]), 15.0)
+
+
 if __name__ == "__main__":
     unittest.main()

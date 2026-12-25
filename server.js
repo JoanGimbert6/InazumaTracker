@@ -7,6 +7,7 @@ import * as D from './lib/data.js';
 import * as db from './lib/db.js';
 import * as V from './lib/views.js';
 import { startAutoUpdate } from './lib/actualiza.js';
+import * as B from './lib/buzon.js';
 import { scanner } from './lib/vista-escaner.js';
 
 const PORT = Number(process.env.PORT || 4311);
@@ -215,6 +216,8 @@ function cleanItems(l) {
 }
 const MAX_COLLECTION_BODY = 2 * 1024 * 1024;
 
+/** Qué parte de una colección se pide: orden, búsqueda, repes, por dónde va y, si toca, un solo trozo. */
+const verCol = (x) => ({ orden: x?.orden === 'set' ? 'set' : 'valor', q: str(x?.q).slice(0, 80), repes: String(x?.repes ?? '') === '1', desde: Math.max(0, Math.min(1e5, Math.trunc(Number(x?.desde)) || 0)), album: D.setByCode.has(x?.album) ? x.album : '', solo: ['valor', 'cartas'].includes(x?.solo) ? x.solo : '' });
 const parsePage = (v) => Math.max(1, Math.min(200, Math.trunc(Number(v)) || 1));
 const get = Object.assign(Object.create(null), {
   '/': (c) => V.home(loadMine(c)),
@@ -224,7 +227,7 @@ const get = Object.assign(Object.create(null), {
     return c.q.get('parcial') ? V.results(c, r, page) : V.catalog(c, r, page);
   },
   '/sets': (c) => V.setsPage(loadMine(c)),
-  '/coleccion': (c) => V.collection(loadMine(c)),
+  '/coleccion': (c) => { loadMine(c); const o = verCol(Object.fromEntries(c.q)); return c.user && c.q.get('parcial') ? V.collectionPart(c, D.summary(c.items), o) : V.collection(c, o); },
   '/escanear': (c) => scanner(loadMine(c)),
   '/api/cartas.json': (c) => { c.res.setHeader('etag', D.etiqueta); if (c.req.headers['if-none-match'] === D.etiqueta) { c.res.writeHead(304, secHeaders()); return c.res.end(); } return send(c, 200, D.escaneables, 'application/json; charset=utf-8'); },
   '/metodo': (c) => V.method(c),
@@ -237,7 +240,7 @@ const get = Object.assign(Object.create(null), {
     return send(c, 200, V.csv(D.summary(db.itemsOf(c.user.id))), 'text/csv; charset=utf-8');
   },
   '/api/coleccion': (c) => json(c, { items: db.itemsOf(need(c).id) }),
-  '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /*parcial=\n', 'text/plain; charset=utf-8'),
+  '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /buzon\nDisallow: /*parcial=\n', 'text/plain; charset=utf-8'),
 });
 const need = (c) => { if (!c.user) throw new Bad(401, 'Entra en tu cuenta para guardar esto.'); return c.user; };
 const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
@@ -272,7 +275,7 @@ const post = Object.assign(Object.create(null), {
     limit(`d:${c.ip}:${u.id}`, 8, 6e5);
     if (db.nameKey(str(b.confirmar).trim()) !== db.nameKey(u.name)) return V.account(c, { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
     if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return V.account(c, { error: 'La contraseña no coincide.' }, 422);
-    db.deleteUser(u.id); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
+    B.borraTodo(u.id); db.deleteUser(u.id); B.publica(); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
   },
   '/parcial/cartas': async (c) => {
     limit(`p:${c.ip}`, 60, 6e4);
@@ -280,7 +283,7 @@ const post = Object.assign(Object.create(null), {
     return V.results(c, D.search(c.q, c.mine), parsePage(c.q.get('p')));
   },
   '/parcial/resumen': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return send(c, 200, V.mini(D.summary(cleanItems((await body(c.req)).items).valid))); },
-  '/parcial/coleccion': async (c) => { limit(`p:${c.ip}`, 60, 6e4); const b = await body(c.req, MAX_COLLECTION_BODY); return send(c, 200, V.collectionBody(c, D.summary(cleanItems(b.items).valid))); },
+  '/parcial/coleccion': async (c) => { limit(`pc:${c.ip}`, 240, 6e4); const b = await body(c.req, MAX_COLLECTION_BODY); return V.collectionPart(c, D.summary(cleanItems(b.items).valid), verCol(b.ver)); },
   '/api/coleccion': async (c) => {
     const u = need(c); const b = await body(c.req, 5000);
     if (typeof b.card !== 'string' || !D.cardById.has(b.card)) throw new Bad(400, 'Esa carta no existe.');
@@ -332,6 +335,8 @@ const json = (c, o, code = 200) => send(c, code, JSON.stringify(o), 'application
 const redirect = (c, to) => { c.res.writeHead(303, { ...secHeaders(), location: to, 'cache-control': 'no-store' }); c.res.end(); };
 const cookie = (c, { token, maxAge }) => c.res.setHeader('set-cookie', `s=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isProd() ? '; Secure' : ''}`);
 V.wire(send, db);
+const kit = { Bad, body, json, redirect, limit, secHeaders };
+const delBuzon = (p) => /^\/(?:api\/)?buzon(?:\/|$)/.test(p);
 
 function serveFile(c, entry) {
   if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
@@ -369,17 +374,20 @@ export const server = http.createServer(async (req, res) => {
     if (files.has(p)) return serveFile(c, files.get(p));
     c.token = /(?:^|;\s*)s=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
     c.user = db.sessionUser(c.token);
+    if (req.method === 'POST' && p === '/buzon/compartir') return await B.compartirSinApp(c, kit); // viene de fuera: no guarda nada
     if (req.method === 'POST') {
       checkCsrf(req);
+      if (delBuzon(p)) return await B.atiende(c, p, kit);
       if (!post[p]) throw new Bad(404, 'No existe.');
       return await post[p](c);
     }
     if (!['GET', 'HEAD'].includes(req.method)) throw new Bad(405, 'Método no permitido.');
     if (get[p]) return await get[p](c);
+    if (delBuzon(p)) return await B.atiende(c, p, kit);
     let m;
     if ((m = /^\/carta\/([\w-]+)$/.exec(p)) && D.cardById.has(m[1])) return V.card(loadMine(c), D.cardById.get(m[1]), {});
     if ((m = /^\/set\/([\w-]+)$/.exec(p)) && D.setByCode.has(m[1])) return V.set(loadMine(c), D.setByCode.get(m[1]));
-    if ((m = /^\/u\/([^/]+)$/.exec(p))) { const u = db.userByName(m[1]); if (u?.public) return V.profile(c, u, D.summary(db.itemsOf(u.id))); }
+    if ((m = /^\/u\/([^/]+)$/.exec(p))) { const u = db.userByName(m[1]); if (u?.public) return V.profile(c, u, D.summary(db.itemsOf(u.id)), verCol(Object.fromEntries(c.q))); }
     throw new Bad(404, 'Esta página no existe.');
   } catch (e) {
     if (res.headersSent) return res.end();
@@ -409,5 +417,5 @@ if (import.meta.main) {
   const onListen = () => console.log(`InazumaTracker en http://${HOST || 'localhost'}:${server.address().port}`);
   if (HOST) server.listen(PORT, HOST, onListen);
   else server.listen(PORT, onListen);
-  startAutoUpdate({ reload: D.reload });
+  startAutoUpdate({ reload: D.reload, avisos: db.huellaAvisos });
 }

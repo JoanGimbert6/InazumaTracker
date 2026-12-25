@@ -73,7 +73,7 @@ function render() {
   $('[data-stat-cards]').textContent = intFmt.format(rows.length);
   $('[data-stat-copies]').textContent = intFmt.format(copies);
   $('[data-stat-repes]').textContent = intFmt.format(repes);
-  $('[data-stat-value]').textContent = eur.format(total);
+  $('[data-stat-value]').textContent = (rows.some((r) => r.val != null && (r.c.kind === 'l' || r.c.kind === 'r')) ? '~' : '') + eur.format(total);
   statsEl.hidden = false;
   toolsEl.hidden = false;
 
@@ -108,7 +108,7 @@ function render() {
     if (r.item.c && COND[r.item.c]) parts.push(COND[r.item.c]);
     if (r.item.p != null) parts.push(`pagado ${eur.format(r.item.p / 100)}`);
     if (r.item.n) parts.push(r.item.n);
-    meta.textContent = parts.join(' · ');
+    meta.textContent = parts.join(', ');
     main.append(title, meta);
 
     const right = document.createElement('div');
@@ -116,7 +116,7 @@ function render() {
 
     const price = document.createElement('span');
     price.className = 'offline-price';
-    price.textContent = r.val != null ? eur.format(r.val) : 'Sin precio';
+    price.textContent = r.val != null ? (r.c.kind === 'l' || r.c.kind === 'r' ? '~' : '') + eur.format(r.val) : 'Sin precio';
     if (r.c?.kind && PRICE_KIND[r.c.kind]) price.title = PRICE_KIND[r.c.kind];
 
     const step = document.createElement('div');

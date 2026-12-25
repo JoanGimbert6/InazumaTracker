@@ -7,6 +7,14 @@ export const brillo = (rar, variante = '') => (FUERTE.includes(rar) ? 2 : rar ==
 const el = (t, c, p = {}) => Object.assign(document.createElement(t), { className: c, ...p });
 const lim = (v, a) => Math.max(-a, Math.min(a, v));
 const vivas = new WeakMap();
+/** Todas las resoluciones útiles de un escaneo del wiki hasta el original, sin ampliarlo nunca. Vacío si la imagen es de otro sitio. */
+export function juego(src, w) {
+  const m = /^(https:\/\/static\.wikia\.nocookie\.net\/.+\/revision\/latest)(?:\/scale-to-width-down\/\d+)?(\?.*)?$/.exec(src); if (!m || !w) return '';
+  const u = (n) => `${m[1]}${n ? `/scale-to-width-down/${n}` : ''}${m[2] ?? ''}`; return [...[320, 480, 720, 960, 1280, 1680].filter((n) => n < w).map((n) => `${u(n)} ${n}w`), `${u(w > 2400 ? 2000 : 0)} ${w > 2400 ? 2000 : w}w`].join(', ');
+}
+/** Tamaño máximo según el escaneo, igual que en views.js: p por debajo de 350 px de lado corto, m hasta 600, g el resto. */
+export const talla = (w, h) => { const n = Math.min(w, h); return n < 350 ? 'p' : n < 600 ? 'm' : 'g'; };
+const ANCHO = { p: 210, m: 320, g: 380 };
 const vista = new IntersectionObserver((l) => { for (const e of l) vivas.get(e.target)?.ve(e.isIntersecting); }, { rootMargin: '40px' });
 
 class Carta {
@@ -18,6 +26,8 @@ class Carta {
     d.append(el('img', '', { src: dorso || `/img/dorso-${serie || 'ie'}.svg`, alt: '', draggable: false, referrerPolicy: 'no-referrer' })); c.append(d);
     this.foil = el('span', 'c3d-foil'); this.luz = el('span', 'c3d-luz'); f.append(this.foil, this.luz); this.luzD = el('span', 'c3d-luz'); d.append(this.luzD);
     this.suelo = caja.querySelector('.c3d-suelo'); if (this.img) this.img.draggable = false;
+    // Las caras se pintan a varias veces su tamaño y se reducen: al girar, el navegador las aplana a 1x y sin esto se ven borrosas
+    this.s = Number(getComputedStyle(caja).getPropertyValue('--s')) || 1;
     this.libre = 'libre' in caja.dataset; this.reposo = 'reposo' in caja.dataset && !quieto.matches;
     Object.assign(this, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, base: 0, mx: 0, my: 0, gx: 0, gy: 0, dentro: false, arrastra: false, rapido: 1 });
     if ('entra' in caja.dataset && !quieto.matches) this.y = -200;
@@ -45,9 +55,9 @@ class Carta {
   };
   pinta() {
     const { x, y } = this; const a = (((y % 360) + 540) % 360) - 180; const cara = Math.abs(a) > 90 ? lim(a - Math.sign(a) * 180, 90) : a; const g = Math.min(1, Math.hypot(cara, x) / 28);
-    this.carta.style.transform = `rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
-    this.foil.style.transform = `translate3d(${(cara * 0.62).toFixed(2)}%, ${(x * 0.7).toFixed(2)}%, 0)`; this.foil.style.opacity = (0.34 + g * 0.5).toFixed(3);
-    const luz = `translate3d(${(-cara * 0.9).toFixed(2)}%, ${(x * 1.1).toFixed(2)}%, 0)`; this.luz.style.transform = luz; this.luzD.style.transform = luz; this.luz.style.opacity = this.luzD.style.opacity = (0.25 + g * 0.6).toFixed(3);
+    this.carta.style.transform = `translateZ(-1.6px) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
+    this.foil.style.transform = `scale(${this.s}) translate3d(${(cara * 0.62).toFixed(2)}%, ${(x * 0.7).toFixed(2)}%, 0)`; this.foil.style.opacity = (0.34 + g * 0.5).toFixed(3);
+    const luz = `scale(${this.s}) translate3d(${(-cara * 0.9).toFixed(2)}%, ${(x * 1.1).toFixed(2)}%, 0)`; this.luz.style.transform = luz; this.luzD.style.transform = luz; this.luz.style.opacity = this.luzD.style.opacity = (0.25 + g * 0.6).toFixed(3);
     if (this.suelo) { const w = Math.abs(Math.cos(a * Math.PI / 180)); this.suelo.style.transform = `scaleX(${(0.35 + w * 0.65).toFixed(3)})`; }
   }
   escucha() {
@@ -82,6 +92,8 @@ class Carta {
   derecha() { this.tecla = undefined; this.base = Math.round(this.base / 360) * 360; this.anda(); }
   /** Cambia de carta mientras da una vuelta entera. */
   cambia(hazlo) { this.derecha(); if (quieto.matches || !this.visible) { hazlo(); return; } this.trueque?.(); this.trueque = hazlo; this.base += 360; this.rapido = 1.7; this.anda(); }
+  /** Se acaba de conseguir: sube, da una vuelta y cae. */
+  salta() { if (quieto.matches) return; this.derecha(); this.base += 360; this.rapido = 2.2; this.anda(); this.caja.animate([{ transform: 'none' }, { transform: 'translateY(-34px)', offset: 0.4, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' }, { transform: 'translateY(4px)', offset: 0.8 }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }); }
   pausa(si) { this.reposo = !si; this.anda(); }
 }
 
@@ -90,12 +102,12 @@ export function activa(caja) { if (!vivas.has(caja)) vivas.set(caja, new Carta(c
 export const de = (caja) => vivas.get(caja);
 
 /** Crea una carta. `w` y `h` son el tamaño del escaneo original; `detras` es el escaneo de la otra cara, si la hay. */
-export function carta3d({ src, srcset = '', sizes = '', w, h, rar = '', variante = '', alt = '', nombre = '', codigo = '', serie = 'ie', detras = '', entra = false, reposo = false, libre = false, ampliar = false }) {
-  const caja = el('div', 'c3d'); const d = caja.dataset; d.brillo = brillo(rar, variante); d.serie = serie; if (detras) d.dorso = detras; if (entra) d.entra = ''; if (reposo) d.reposo = ''; if (libre) d.libre = ''; if (ampliar) d.ampliar = '';
-  caja.classList.toggle('is-wide', w > h); const talla = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); talla.setAttribute('viewBox', `0 0 ${w} ${h}`); talla.setAttribute('class', 'c3d-talla'); talla.setAttribute('aria-hidden', 'true');
-  const img = el('img', '', { alt, decoding: 'async', referrerPolicy: 'no-referrer' }); if (srcset) { img.sizes = sizes; img.srcset = srcset; } img.src = src;
+export function carta3d({ src, w, h, srcset = juego(src, w), sizes = '', rar = '', variante = '', alt = '', nombre = '', codigo = '', serie = 'ie', detras = '', entra = false, reposo = false, libre = false, ampliar = false }) {
+  const caja = el('div', 'c3d'); const d = caja.dataset; d.brillo = brillo(rar, variante); d.serie = serie; d.talla = talla(w, h); if (detras) d.dorso = detras; if (entra) d.entra = ''; if (reposo) d.reposo = ''; if (libre) d.libre = ''; if (ampliar) d.ampliar = '';
+  caja.classList.toggle('is-wide', w > h); const hueco = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); hueco.setAttribute('viewBox', `0 0 ${w} ${h}`); hueco.setAttribute('class', 'c3d-talla'); hueco.setAttribute('aria-hidden', 'true');
+  const img = el('img', '', { alt, decoding: 'async', referrerPolicy: 'no-referrer' }); if (srcset) { img.sizes = sizes || `${Math.round(ANCHO[d.talla] * (w > h ? 1.4 : 1))}px`; img.srcset = srcset; } img.src = src;
   const sin = el('span', 'c3d-sin'); sin.setAttribute('aria-hidden', 'true'); sin.append(el('b', '', { textContent: nombre || alt.replace(/^Carta /, '') }), el('span', '', { textContent: codigo }));
-  const f = el('div', 'c3d-cara c3d-frente'); f.append(talla, sin, img); const c = el('div', 'c3d-carta'); c.append(f); caja.append(el('span', 'c3d-suelo'), c);
+  const f = el('div', 'c3d-cara c3d-frente'); f.append(sin, img); const c = el('div', 'c3d-carta'); c.append(hueco, f); caja.append(el('span', 'c3d-suelo'), c);
   caja.tabIndex = 0; caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', `${alt}. Flechas izquierda y derecha para girarla${ampliar ? ', Intro para ampliarla' : ''}.`);
   activa(caja); return caja;
 }
@@ -104,16 +116,16 @@ export function carta3d({ src, srcset = '', sizes = '', w, h, rar = '', variante
 let visor;
 function amplia(caja) {
   const i = caja.querySelector('.c3d-frente img'); const [w, h] = caja.querySelector('.c3d-talla').getAttribute('viewBox').split(' ').slice(2).map(Number); const { serie, dorso } = caja.dataset;
-  const grande = carta3d({ src: i.currentSrc || i.src, w, h, alt: i.alt, nombre: caja.querySelector('.c3d-sin b')?.textContent, codigo: caja.querySelector('.c3d-sin span')?.textContent, serie, detras: dorso, libre: true, entra: true });
-  grande.dataset.brillo = caja.dataset.brillo; const im = grande.querySelector('.c3d-frente img');
-  if (i.dataset.grande) { const g = new Image(); g.referrerPolicy = 'no-referrer'; g.onload = () => { im.src = g.src; }; g.src = i.dataset.grande; }
+  const pantalla = Math.min(innerWidth * (w > h ? 0.94 : 0.9), (innerHeight - 120) * (w / h)); const ancho = Math.round(Math.min(pantalla, Math.max(w > h ? 360 : 260, w * 1.25))); // nunca mucho más que los píxeles que hay
+  const grande = carta3d({ src: i.src, sizes: `${ancho}px`, w, h, alt: i.alt, nombre: caja.querySelector('.c3d-sin b')?.textContent, codigo: caja.querySelector('.c3d-sin span')?.textContent, serie, detras: dorso, libre: true, entra: true });
+  grande.dataset.brillo = caja.dataset.brillo; grande.style.setProperty('--ancho', `${ancho}px`);
   if (!visor) {
-    visor = el('dialog', 'visor'); const b = el('div', 'visor-mandos'); const g = el('button', 'btn btn-claro', { type: 'button', textContent: 'Dar la vuelta' }), x = el('button', 'btn btn-bolt', { type: 'button', textContent: 'Cerrar' });
+    visor = el('dialog', 'visor'); const b = el('div', 'visor-mandos'); const g = el('button', 'btn btn-quiet', { type: 'button', textContent: 'Dar la vuelta' }), x = el('button', 'btn', { type: 'button', textContent: 'Cerrar' });
     g.onclick = () => de(visor.querySelector('.c3d')).gira(); x.onclick = () => visor.close(); b.append(g, x); visor.append(el('div', 'visor-carta'), b);
     visor.addEventListener('click', (e) => { if (e.target === visor || e.target.classList.contains('visor-carta')) visor.close(); }); visor.addEventListener('close', () => visor.querySelector('.visor-carta').replaceChildren()); document.body.append(visor);
   }
   visor.setAttribute('aria-label', `${i.alt}, ampliada`); visor.querySelector('.visor-carta').replaceChildren(grande);
-  const chica = w < 300 && w < h; visor.classList.toggle('es-chica', chica); visor.showModal(); grande.focus({ preventScroll: true });
+  visor.showModal(); grande.focus({ preventScroll: true });
 }
 
 /* ---------- mandos y giroscopio ---------- */

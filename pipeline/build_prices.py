@@ -12,10 +12,11 @@
 4. `data/vistos_eu.txt` y `data/lecturas/*.json` son lecturas manuales (formato antiguo o nuevo con tipo/edicion/seguridad/espejo_de).
 5. Un lote se reparte con escala unificada (sin suelo de 300 JPY), usando comunes europeas en lotes europeos y descartando
    lotes con objetos ajenos o relacion precio/suma absurda.
+   Los pesos y limites de ese reparto se guardan en `data/app/reparto.json` para que la app (lib/buzon.js) use los mismos.
 6. No modifica `data/app/cards.json`. Guarda cambios de divisa por fecha en `data/fx_rates.json` y admite `--offline`.
 Solo usa la libreria estandar.
 """
-import argparse, collections, datetime as dt, json, os, pathlib, re, sqlite3, statistics as st, unicodedata, urllib.request
+import argparse, collections, datetime as dt, hashlib, json, os, pathlib, re, sqlite3, statistics as st, unicodedata, urllib.request
 
 ROOT = pathlib.Path(__file__).parent.parent
 DEFAULT_DATA = ROOT / "data"
@@ -159,6 +160,17 @@ def load_fx(data_dir: pathlib.Path, offline: bool = False, fx_date: str | None =
         old = json.loads(stats_path.read_text(encoding="utf8"))
         return {"JPY": old.get("jpy", DEFAULT_FX["JPY"]), "USD": old.get("usd", DEFAULT_FX["USD"]), "GBP": old.get("gbp", DEFAULT_FX["GBP"])}, old.get("fx_date", "2026-12-24")
     return dict(DEFAULT_FX), fx_date or "2026-12-24"
+
+
+def huella_lecturas(data_dir: pathlib.Path) -> str:
+    """Huella de las lecturas hechas a mano y del buzon. lib/actualiza.js hace la misma cuenta para saber si hay algo nuevo."""
+    d = pathlib.Path(data_dir)
+    files = [d / "vistos_eu.txt", *sorted((d / "lecturas").glob("*.json"), key=lambda f: f.name)]
+    h = hashlib.sha1()
+    for f in files:
+        if f.exists():
+            h.update(f.name.encode("utf8") + b"\0" + f.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return h.hexdigest()
 
 
 def to_eur(amount: float, cur: str, rates: dict) -> float:
@@ -328,6 +340,50 @@ def build_monotonic_refs(pool: dict, jp_common: dict) -> dict:
     return refs
 
 
+SIN_DANO = re.compile(r"(?:目立った|大きな)?(?:傷|キズ|汚れ|折れ|や|・|、)+(?:は|が|も)?(?:なし|無し|無い|ない|ありません|見当たりません)")
+# Tiendas con tarifa propia: sirven de techo, y solo fijan precio si cuadran con la referencia de su rareza.
+TIENDAS = {"hatatoy.shop", "inazumacards.store"}
+TIENDA_RATIO = 2.5
+
+
+def esta_danada(texto):
+    """«Sin arañazos visibles» no es una carta dañada."""
+    return bool(DMG.search(SIN_DANO.sub("", texto or "")))
+
+
+CAP_RATIO = 4.0
+CAP_BARATA = 10.0
+
+
+def tope(venta, ofertas):
+    """Anuncio que limita una venta. Si la rebaja a menos de la cuarta parte, hacen falta dos anuncios distintos, salvo en cartas de menos de 10 €."""
+    if not ofertas:
+        return None
+    if venta < CAP_BARATA or venta / max(ofertas[0], 0.01) <= CAP_RATIO:
+        return ofertas[0]
+    if len(ofertas) > 1 and venta / max(ofertas[1], 0.01) > CAP_RATIO:
+        return ofertas[0]
+    return next((e for e in ofertas[1:]), None)
+
+
+def repartir_lote(eur: float, ids: list, pesos: dict, n: int | None, tipos: dict, resto: dict | None = None, copias: bool = False):
+    """Parte del precio de un lote que toca a cada carta reconocida, o None si el precio no encaja con las cartas.
+
+    `pesos` es el valor comparable de cada carta: un numero, o una clase de `tipos` si no hay ninguno suyo.
+    Las cartas sin reconocer cuentan como comunes. lib/buzon.js hace la misma cuenta y test/reparto_casos.json comprueba las dos.
+    """
+    w = {i: tipos[pesos[i]] if isinstance(pesos[i], str) else pesos[i] for i in ids}
+    n = max(n or len(ids), len(ids))
+    if copias:
+        total = sum(w.values()) * (n / len(ids))
+    else:
+        total = sum(w.values()) + sum(tipos[k] * q for k, q in (resto or {"comun": n - len(ids)}).items())
+    ratio = eur / total if total > 0 else 0
+    if total <= 0 or ratio < LOT_RATIO_MIN or ratio > LOT_RATIO_MAX:
+        return None
+    return {i: round(eur * w[i] / total, 2) for i in ids}
+
+
 def parse_lecturas_entries(j, default_seen=None):
     """Acepta tanto {"visto": ..., "lotes": [...]} como una lista JSON directa [...]."""
     if isinstance(j, list):
@@ -348,6 +404,7 @@ def build_prices(
     D = pathlib.Path(data_dir)
     OUT = pathlib.Path(out_dir) if out_dir else (D / "app")
     TODAY = today or dt.date.today()
+    LECTURAS = huella_lecturas(D)  # antes de leerlas: si cambian a mitad, la siguiente pasada las vera como nuevas
 
     cards = json.loads((D / "app" / "cards.json").read_text(encoding="utf8"))
     sets = {s["code"]: s for s in json.loads((D / "app" / "sets.json").read_text(encoding="utf8"))}
@@ -363,11 +420,11 @@ def build_prices(
     raw = {}
     raw_path = D / "raw_mercari.jsonl"
     if raw_path.exists():
-        for line in raw_path.read_text(encoding="utf8").splitlines():
-            if not line.strip():
-                continue
-            r = json.loads(line)
-            if r.get("sold") or (TODAY - dt.date.fromisoformat(r["seen"])).days <= 45:
+        lines = [json.loads(x) for x in raw_path.read_text(encoding="utf8").splitlines() if x.strip()]
+        # Un anuncio caduca si la ultima recogida, y no el calendario, ya no lo vio en 45 dias: sin recogida no se pierde nada
+        last = max((dt.date.fromisoformat(r["seen"]) for r in lines), default=TODAY)
+        for r in lines:
+            if r.get("sold") or (last - dt.date.fromisoformat(r["seen"])).days <= 45:
                 raw[r["url"]] = r
     raw = list(raw.values())
     RATE, mercari_dev = recover_mercari_rate(raw, JPY)
@@ -384,6 +441,13 @@ def build_prices(
         if u:
             key = (card_id, u)
             if key in seen_card_urls:
+                # El mismo anuncio leido otra vez: manda la venta y, si no, la lectura mas nueva
+                vendida = lambda x: x["k"] == "venta" or bool(x.get("vend"))
+                i, prev = next((i, x) for i, x in enumerate(obs[card_id]) if norm_url(x.get("url")) == u)
+                if (vendida(o), o.get("seen") or "") > (vendida(prev), prev.get("seen") or ""):
+                    obs[card_id][i] = o
+                    drop["lectura anterior"] += 1
+                    return True
                 drop["duplicado url"] += 1
                 return False
             seen_card_urls.add(key)
@@ -420,7 +484,7 @@ def build_prices(
             drop["variante"] += 1
             continue
 
-        is_dmg = bool(DMG.search(t))
+        is_dmg = bool(esta_danada(t))
         # rar_seen SOLO despues de TODOS los filtros y en cartas normales (y solo en memoria, nunca reescribe cards.json)
         m = re.search(r"\[([A-Z0-9]{1,3})\]\s*[:：]\s*(.+?)(?:\((.*)\))?$", t)
         if m:
@@ -512,7 +576,7 @@ def build_prices(
                 "seen": HAND_DATE or TODAY.isoformat(),
                 "t": title,
             }
-            if DMG.search(title):
+            if esta_danada(title):
                 entry["danada"] = True
             if norm_url(url) in mirror_by_url:
                 entry["espejo_de"] = mirror_by_url[norm_url(url)]
@@ -577,7 +641,7 @@ def build_prices(
             else:
                 kind = "venta" if sold_raw and not is_auction else "oferta"
             is_agotado = raw_tipo == "tienda" and bool(AGOTADO.search(all_txt))
-            is_dmg = bool(DMG.search(all_txt))
+            is_dmg = bool(esta_danada(all_txt))
             ed = normalize_edicion(l.get("edicion"), nota, titulo)
             seg = (l.get("seguridad") or "").strip().lower()
             espejo = l.get("espejo_de") or mirror_by_url.get(norm_url(url))
@@ -609,6 +673,8 @@ def build_prices(
                 base_o["tipo"] = raw_tipo
             if seg == "baja":
                 base_o["seguridad"] = "baja"
+            elif seg == "media":
+                base_o["seguridad"] = "media"
             if espejo:
                 base_o["espejo_de"] = espejo
             if ed:
@@ -678,7 +744,7 @@ def build_prices(
             continue
         ok = [o for o in v if is_usable(o) and not o.get("suelo") and not o.get("u") and o["k"] != "lote"]
         sold = [o for o in ok if o["k"] == "venta"]
-        ask = [o for o in ok if o["k"] == "oferta" and o["src"] != "eBay"]
+        ask = [o for o in ok if o["k"] == "oferta" and o["src"] != "eBay" and o["src"] not in TIENDAS]
         if len(sold) == 2:
             vals = sorted(o["eur"] for o in sold)
             if vals[1] / max(vals[0], 0.01) >= DIVERGENCE_RATIO:
@@ -722,16 +788,15 @@ def build_prices(
             return "plateada"
         return "comun"
 
-    def alone(c, is_eu_lot: bool) -> float:
-        """Valor comparable de la carta para repartir un lote (misma escala, sin suelo de Mercari)."""
-        T = TIPO_EU if is_eu_lot else TIPO_JP
+    def alone(c) -> float | str:
+        """Valor comparable de la carta para repartir un lote (misma escala, sin suelo de Mercari), o su clase si no hay ninguno."""
         v = [o for o in obs.get(c["id"], []) if is_usable(o) and not o.get("suelo") and o["k"] != "lote"]
         s = [o for o in v if o["k"] == "venta"]
         if len(s) == 2:
             vals = sorted(o["eur"] for o in s)
             if vals[1] / max(vals[0], 0.01) >= DIVERGENCE_RATIO:
                 s = []
-        a = [o["eur"] for o in v if o["k"] == "oferta" and o["src"] != "eBay"]
+        a = [o["eur"] for o in v if o["k"] == "oferta" and o["src"] != "eBay" and o["src"] not in TIENDAS]
         r = reference(c)
         if s:
             return wmedian(s, TODAY)
@@ -739,8 +804,12 @@ def build_prices(
             return min(a)
         if r:
             return r["v"]
-        return T[clase(c)]
+        return clase(c)
 
+    REPARTO = {
+        "min": LOT_RATIO_MIN, "max": LOT_RATIO_MAX, "ajeno": AJENO.pattern, "danada": DMG.pattern,
+        "tipos": {"jp": TIPO_JP, "eu": TIPO_EU}, "pesos": {c["id"]: alone(c) for c in cards},
+    }
     used_lots = 0
     lot_card_ids = set()
     for l, o, ids, all_txt, ed in lots:
@@ -757,22 +826,14 @@ def build_prices(
         if any(is_wrong_edition(sets[byid[i]["set"]]["eu"], ed) for i in ids):
             drop["lote otra edición"] += 1
             continue
-        T = TIPO_EU if is_eu_lot else TIPO_JP
-        w = {i: alone(byid[i], is_eu_lot) for i in ids}
         n = max(l.get("n") or len(ids), len(ids))
-        rest = l.get("resto") or {"comun": n - len(ids)}
-        if l.get("copias"):
-            total = sum(w.values()) * (n / len(ids))
-        else:
-            total = sum(w.values()) + sum(T[k] * q for k, q in rest.items())
-        ratio = o["eur"] / total if total > 0 else 0
-        if total <= 0 or ratio < LOT_RATIO_MIN or ratio > LOT_RATIO_MAX:
+        partes = repartir_lote(o["eur"], ids, {i: alone(byid[i]) for i in ids}, n, TIPO_EU if is_eu_lot else TIPO_JP, l.get("resto"), bool(l.get("copias")))
+        if partes is None:
             drop["lote relación absurda"] += 1
             continue
         used_lots += 1
         for i in ids:
-            share = round(o["eur"] * w[i] / total, 2)
-            lote_obs = {**o, "k": "lote", "eur": share, "lote": [o["eur"], n], "vend": o["k"] == "venta"}
+            lote_obs = {**o, "k": "lote", "eur": partes[i], "lote": [o["eur"], n], "vend": o["k"] == "venta"}
             if add_obs(i, lote_obs):
                 lot_card_ids.add(i)
 
@@ -783,11 +844,13 @@ def build_prices(
         v_ok = [o for o in v_all if is_usable(o)]
         sold = [o for o in v_ok if o["k"] == "venta"]
         ask = [o for o in v_ok if o["k"] == "oferta"]
-        near = [o for o in ask if o["src"] != "eBay"]
+        near = [o for o in ask if o["src"] != "eBay" and (o["src"] not in TIENDAS or (r and o["eur"] <= TIENDA_RATIO * r["v"]))]
         lot = [o for o in v_ok if o["k"] == "lote"]
         r = reference(c)
 
+        firm = [o for o in ask if o.get("seguridad") != "media"]
         direct_cap = min((o["eur"] for o in ask), default=None)
+        cap_eur = sorted({o.get("url") or id(o): o["eur"] for o in firm}.values())
         sold_divergent = False
         if len(sold) == 2:
             sv = sorted(o["eur"] for o in sold)
@@ -798,12 +861,13 @@ def build_prices(
         if sold and not sold_divergent:
             val = round(wmedian(sold, TODAY), 2)
             p = {"k": "v", "v": val, "n": len(sold)}
-            if direct_cap is not None and val > direct_cap:
-                p["v"] = round(direct_cap, 2)
-                p["tope_oferta"] = round(direct_cap, 2)
+            limite = tope(val, cap_eur)
+            if limite is not None and val > limite:
+                p["v"] = round(limite, 2)
+                p["tope_oferta"] = round(limite, 2)
             if p["v"] <= FLOOR + 0.01 and any(o.get("suelo") for o in sold):
                 p["suelo"] = True
-        elif near:
+        elif near and not (sold_divergent and direct_cap > max(o["eur"] for o in sold)):
             val = round(min(o["eur"] for o in ask), 2)
             p = {"k": "o", "v": val, "n": len(near)}
             if val <= FLOOR + 0.01 and any(o.get("suelo") and o["eur"] <= val + 0.01 for o in near):
@@ -820,7 +884,7 @@ def build_prices(
         elif v_all:
             # Punto 4 y regla general: sin precio fijo, pero ensenando los anuncios vistos
             if ask:
-                motivo = "solo_ebay"
+                motivo = "solo_ebay" if any(o["src"] == "eBay" for o in ask) else "solo_tienda"
             elif any(o.get("subasta") for o in v_all):
                 motivo = "solo_subasta"
             elif any(o.get("danada") for o in v_all):
@@ -843,6 +907,8 @@ def build_prices(
     com = [p for p, r in P if r == "C"]
     stats = {
         "updated": TODAY.isoformat(),
+        "read": max((o["seen"] for v in obs.values() for o in v if is_usable(o) and o.get("seen")), default=None),
+        "lecturas": LECTURAS,
         "jpy": JPY,
         "usd": USD,
         "gbp": GBP,
@@ -868,10 +934,14 @@ def build_prices(
     if write_outputs:
         dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
         atomic_write(OUT / "prices.json", dump(out))
+        atomic_write(OUT / "reparto.json", dump(REPARTO))
         atomic_write(OUT / "stats.json", json.dumps(stats, ensure_ascii=False, indent=1) + "\n")
         # Punto 7: NO se escribe cards.json
         h = D / "historial" if out_dir is None else (OUT / "historial")
-        atomic_write(h / f"{TODAY}.json", dump({i: p["v"] for i, p in out.items() if p.get("k") and p["k"] != "r"}))
+        # [valor, tipo, ultima lectura]: el tipo distingue una subida de un cambio de anuncio a venta, y la fecha,
+        # un precio leido de nuevo de otro que solo se repite. Las orientativas no se guardan.
+        read = lambda p: max((o["seen"] for o in p.get("obs", []) if is_usable(o) and o.get("seen")), default=None)
+        atomic_write(h / f"{TODAY}.json", dump({i: [p["v"], "o" if p.get("tope_oferta") else p["k"], read(p)] for i, p in out.items() if p.get("k") and p["k"] != "r"}))
 
     return out, stats, refs, (RATE, mercari_dev)
 

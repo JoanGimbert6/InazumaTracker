@@ -22,23 +22,52 @@ Cómo se entrena y se mide la red está en `entrena/README.md`.
 
 ## Actualizar precios
 
-Hace falta Python con `playwright` y Chrome instalado.
+La app no entra sola en ninguna web. En segundo plano recalcula los precios con los datos que ya tiene (`pipeline/build_prices.py`, hace falta Python) en dos casos: cuando el mes en curso todavía no tiene medición y cuando hay lecturas nuevas en `data/lecturas/`, por ejemplo del buzón, en `data/vistos_eu.txt` o entre los precios que apunta la gente. Lo comprueba al arrancar y cada seis horas. El resultado se valida antes de sustituir nada: si faltan cartas, ventas o anuncios guardados, se quedan los precios de antes y el motivo se anota en `data/actualiza_estado.json`.
 
-    npm run precios
+A mano: `npm run precios`, con las mismas comprobaciones, y reiniciar. Si cambian los precios de portada, `pipeline/build_art.py` vuelve a elegir las cartas de cada expansión.
 
-Lee Mercari Japón, junta esos anuncios con los de `data/vistos_eu.txt`, recalcula `data/app/prices.json` y guarda una foto del día en `data/historial/`. Reinicia la app para ver los precios nuevos. El gráfico de cada carta aparece cuando hay tres fechas distintas, así que conviene lanzarlo cada semana.
+Con la variable `PRECIOS_AUTO`:
+
+- Sin poner: solo el recálculo local.
+- `PRECIOS_AUTO=1`: además lee Mercari Japón con un programa cada siete días, y también al lanzar `npm run precios` (`pipeline/collect_mercari.py`, necesita `playwright` y Chrome). Está apagado porque no está claro que sus normas lo permitan.
+- `PRECIOS_AUTO=0`: apaga también el recálculo en segundo plano.
+
+`data/raw_mercari.jsonl` guarda lo que se recogió y no está en git. Sin ese archivo el recálculo se rechaza, para no perder esos anuncios.
+
+### Evolución mensual
+
+Cada archivo de `data/historial/` es una medición: `{ "carta": [valor, tipo, última lectura] }`, con tipo `v` vendida, `o` en venta o `l` estimado por lote. Las orientativas no se guardan. La ficha enseña un punto por mes, el de la última medición. Un mes sin lecturas nuevas repite el valor, en gris y con la fecha de la última lectura. Un mes con la app apagada queda como hueco y no se rellena. Si el tipo cambia, la línea se corta, porque pasar de anuncio a venta no es una subida.
 
 ### eBay, Vinted y Wallapop
 
-No hay recogida automática: sus normas no la permiten. `data/vistos_eu.txt` es una lista leída a mano el 24 de diciembre de 2026, una línea por anuncio (`web|id|precio|fecha de venta|título con el código`). Se pueden añadir líneas y volver a lanzar `build_prices.py`. Los precios por tipo de carta de Wallapop y Vinted están en `data/app/espana.json`. Para que eBay se actualice solo haría falta su API oficial, con claves propias.
+No hay recogida automática: sus normas no la permiten. `data/vistos_eu.txt` es una lista leída a mano el 24 de diciembre de 2026, una línea por anuncio (`web|id|precio|fecha de venta|título con el código`). Se pueden añadir líneas y la app recalcula sola. Los precios por tipo de carta de Wallapop y Vinted están en `data/app/espana.json`. Para que eBay se actualice solo haría falta su API oficial, con claves propias.
 
-## Cambiar las cartas de un cartel
+## Buzón de anuncios
 
-Cada expansión enseña tres cartas suyas sobre su color. Para elegirlas, pon `"cartas": ["IG-08-005", ...]` en su línea de `data/arte_manual.json`, lanza `python -X utf8 pipeline/build_art.py` y reinicia. La primera va en el centro. Si faltan, se completa con las de más valor. Colores: azul, marino, rojo, granate, naranja, verde, cian, negro, amarillo y oro.
+En `/buzon` cada usuario guarda los anuncios de Vinted y Wallapop que comparte: enlace, precio, cartas y capturas. Ni la app ni el agente abren esas webs, porque sus condiciones prohíben los bots. Lo que se confirma se escribe en `lecturas/buzon.json`, junto a la base de datos (por defecto `data/lecturas/buzon.json`), y entra en los precios la próxima vez que se calculan.
+
+- Compartir desde Android necesita la app instalada, y para instalarla hace falta HTTPS. El service worker guarda el envío en el móvil y la página lo manda al guardar; el servidor no acepta nada que venga de fuera del sitio.
+- Las capturas están en `data/buzon/`, fuera de git. Solo las sirve a su dueño y se borran con el anuncio o la cuenta. `BUZON_CAPTURAS` y `BUZON_LECTURA` cambian las dos rutas.
+- Las capturas sin reconocer esperan en una cola: `node herramientas/buzon.mjs pendientes`. Cómo procesarla está en `herramientas/BUZON_AGENTE.md`.
+- El reparto de los lotes es el de `build_prices.py`, que deja sus pesos en `data/app/reparto.json`. `test/reparto_casos.json` comprueba que las dos cuentas coinciden.
+
+## Qué cartas representan a cada expansión
+
+`elenco` (en `lib/data.js`) elige hasta cinco por expansión. Primero van los jugadores, luego los escaneos más nítidos. Los protagonistas que `data/arte_manual.json` tiene en `"jugadores"` y las cartas de `"cartas"` pasan delante cuando su escaneo aguanta. Para forzar otras, cambia esa línea, lanza `python -X utf8 pipeline/build_art.py` y reinicia. Casi todos los escaneos de GO miden 200 px de ancho: esas expansiones enseñan cinco cartas a su tamaño, no una ampliada.
 
 ## La carta en 3D
 
-`public/js/carta3d.js` da vida a cualquier `.c3d` de la página y exporta `carta3d({ src, w, h, rar, alt, ... })` para crear una desde código. Arrastrar en horizontal la gira, un toque la amplía, y con teclado: flechas, espacio (dar la vuelta), Inicio (enderezar), Intro (ampliar) y Escape (cerrar). Solo brillan las rarezas altas. Los dorsos (`public/img/dorso-*.svg`) son dibujos propios. `/js/app.js` se carga sin `?v=` para que quien lo importe use la misma copia.
+`public/js/carta3d.js` da vida a cualquier `.c3d` de la página y exporta `carta3d({ src, w, h, rar, alt, ... })` para crear una desde código. Arrastrar en horizontal la gira, un toque la amplía, y con teclado: flechas, espacio (dar la vuelta), Inicio (enderezar), Intro (ampliar) y Escape (cerrar). Solo brillan las rarezas altas. El tamaño máximo depende de los píxeles del escaneo (`data-talla`: `p`, `m`, `g`). Los dorsos (`public/img/dorso-*.svg`) son dibujos propios. `/js/app.js` se carga sin `?v=` para que quien lo importe use la misma copia.
+
+## Fotos propias
+
+En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del usuario. Se guarda en IndexedDB, solo en ese navegador. `public/js/fotos.js` exporta `guardaFoto(id, canvas o blob)`, `fotoDe(id)`, `quitaFoto(id)`, `endereza(foto, esquinas)` y `recorta(archivo)`; cualquier elemento con `data-foto="id"` la enseña.
+
+## Color, logo y movimiento
+
+- Colores en `public/css/tokens.css`: blanco, negro y rojo `#ff4a4a`. El amarillo `#fcd836` solo sale al escanear, al conseguir una carta y al completar una expansión. Sobre rojo y amarillo el texto va en negro, porque el blanco no llega a contraste AA. Los errores llevan una señal, y subir o bajar se dice con flecha, signo y palabra.
+- El logo aplicado es `docs/logo/campo-partido.svg`: una carta en dos mitades y un rayo que se parte con ellas. `campo-dos-rayos.svg` y `campo-sin-rayo.svg` son las versiones guardadas. `lamina-roja.png` compara las dos con rayo; `lamina.png` tiene las tres propuestas de antes.
+- Lo que se mueve usa `transform` y `opacity`, y se queda quieto con `prefers-reduced-motion`. Entre la lista y la ficha la carta viaja con View Transitions (`public/js/vt.js`); donde no existen, la página cambia sin más.
 
 ## Cómo está hecho
 

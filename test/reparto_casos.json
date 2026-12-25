@@ -1,0 +1,12 @@
+{
+ "tipos": { "dorada": 3.75, "plateada": 1.8, "comun": 0.35 },
+ "casos": [
+  { "nombre": "dos cartas y ocho comunes sin reconocer", "eur": 10, "ids": ["a", "b"], "pesos": { "a": 6, "b": 2 }, "n": 10, "partes": { "a": 5.56, "b": 1.85 } },
+  { "nombre": "sin precio propio se usa su clase", "eur": 5, "ids": ["a", "b"], "pesos": { "a": "dorada", "b": "comun" }, "n": 2, "partes": { "a": 4.57, "b": 0.43 } },
+  { "nombre": "un total menor que las reconocidas no resta", "eur": 4, "ids": ["a", "b"], "pesos": { "a": 1.5, "b": 1.5 }, "n": 1, "partes": { "a": 2, "b": 2 } },
+  { "nombre": "sin total cuentan solo las reconocidas", "eur": 3, "ids": ["a"], "pesos": { "a": 3.2 }, "n": null, "partes": { "a": 3 } },
+  { "nombre": "en el limite de arriba todavia vale", "eur": 5, "ids": ["a"], "pesos": { "a": 2 }, "n": 1, "partes": { "a": 5 } },
+  { "nombre": "demasiado caro para lo que lleva", "eur": 100, "ids": ["a"], "pesos": { "a": 2 }, "n": 1, "partes": null },
+  { "nombre": "demasiado barato para lo que lleva", "eur": 1, "ids": ["a"], "pesos": { "a": 60 }, "n": 1, "partes": null }
+ ]
+}
