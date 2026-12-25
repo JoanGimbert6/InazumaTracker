@@ -348,7 +348,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-co
 
 /* ---------- las cartas asoman al llegar a ellas. Solo las que aún no se ven, y una vez ---------- */
 const asoma = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { asoma.unobserve(x.target); x.target.classList.remove('is-baja'); } }, { threshold: 0.05 });
-function prepara(raiz) { if (quieto.matches) return; for (const e of $$('.exp .escena, [data-sube]', raiz)) if (e.getBoundingClientRect().top > innerHeight * 0.9) { e.classList.add('is-baja'); asoma.observe(e); } }
+function prepara(raiz) { if (quieto.matches) return; for (const e of $$('.exp .escena', raiz)) if (e.getBoundingClientRect().top > innerHeight * 0.9) { e.classList.add('is-baja'); asoma.observe(e); } }
 prepara(document);
 
 /* ---------- expansiones: una serie cada vez, con buscador ---------- */
@@ -365,6 +365,25 @@ if (exps) {
   exps.addEventListener('click', (e) => { const a = e.target.closest('[data-familia]'); if (a) { e.preventDefault(); cual = a.dataset.familia; solo = false; q.value = ''; history.replaceState(null, '', `#${cual}`); pinta(); const nav = $('.familias', exps); if (nav.getBoundingClientRect().top <= 0) scrollTo(0, exps.offsetTop + nav.offsetTop - exps.offsetTop); } if (e.target.closest('[data-empezadas]')) { solo = !solo; pinta(); } });
   q.addEventListener('input', pinta); busca.addEventListener('submit', (e) => e.preventDefault()); exps.repinta(); prepara(exps);
 }
+/* Las imágenes aparecen al llegar, sin saltos. Las que asoman detrás o están más abajo esperan su turno: primero lo que se ve, y seis a la vez como mucho */
+const TOPE = 6, cola = []; let bajando = 0;
+const lista = (i) => i.classList.add('is-lista');
+document.addEventListener('load', (e) => { if (e.target instanceof HTMLImageElement) lista(e.target); }, true);
+for (const i of $$('.scan img')) if (i.complete && i.naturalWidth) lista(i);
+function tira() {
+  while (bajando < TOPE && cola.length) {
+    const medio = innerHeight / 2, lejos = (i) => { const r = i.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - medio) + (i.closest('.escena') && i.parentElement !== i.closest('.escena').firstElementChild ? innerHeight * 0.6 : 0); };
+    cola.sort((a, b) => lejos(a) - lejos(b)); const i = cola.shift(); if (!i.isConnected || !i.dataset.src) continue;
+    bajando++; const fin = () => { bajando--; tira(); }; i.addEventListener('load', fin, { once: true }); i.addEventListener('error', fin, { once: true }); const { src, srcset } = i.dataset; delete i.dataset.src; delete i.dataset.srcset; if (srcset) i.srcset = srcset; i.src = src;
+  }
+}
+let aviso; const pideYa = (l) => { for (const i of l) if (i.dataset.src && !cola.includes(i)) cola.push(i); clearTimeout(aviso); aviso = setTimeout(tira, 0); };
+const cercaImg = new IntersectionObserver((l) => { const v = l.filter((x) => x.isIntersecting).map((x) => { cercaImg.unobserve(x.target); return x.target; }); if (v.length) pideYa(v); }, { rootMargin: '350px 150px' });
+const encola = (raiz) => { for (const i of $$('img[data-src]', raiz)) cercaImg.observe(i); };
+encola(document);
+/* Al señalar una expansión se adelantan sus cartas, las de la siguiente y su página */
+const adelantadas = new Set();
+document.addEventListener('pointerover', (e) => { const li = e.target.closest?.('.exp'); if (!li || adelantadas.has(li)) return; adelantadas.add(li); pideYa($$('img[data-src]', li)); if (li.nextElementSibling) pideYa($$('img[data-src]', li.nextElementSibling)); if (navigator.connection?.saveData) return; const p = document.createElement('link'); p.rel = 'prefetch'; p.href = $('a', li).href; document.head.append(p); });
 const broken = (img) => { img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
 for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
@@ -379,12 +398,12 @@ const vit = $('[data-vitrina]'); const c3d = $('.c3d') ? import('./carta3d.js') 
 async function ponVitrina(b, seco) {
   const { activa } = await c3d; const d = JSON.parse(b.dataset.vit); const caja = $('.c3d', vit); const carta = activa(caja);
   for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b);
-  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = '380px'; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
+  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = $('.c3d-frente img', caja).sizes; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
   await Promise.race([pre.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
   if (b.getAttribute('aria-pressed') !== 'true') return; // ya se ha elegido otra
   const pinta = () => {
     $('.c3d-talla', caja).setAttribute('viewBox', `0 0 ${d.w} ${d.h}`); $('.c3d-sin b', caja).textContent = d.n; $('.c3d-sin span', caja).textContent = d.c; caja.classList.remove('is-broken');
-    const img = $('.c3d-frente img', caja); img.hidden = false; img.alt = `Carta ${d.n}, ${d.c}`; if (d.ss) img.srcset = d.ss; else img.removeAttribute('srcset'); img.src = d.s; caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = 'g'; fotos(vit);
+    const img = $('.c3d-frente img', caja); img.hidden = false; img.alt = `Carta ${d.n}, ${d.c}`; if (d.ss) img.srcset = d.ss; else img.removeAttribute('srcset'); img.src = d.s; caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = d.t; fotos(vit);
     caja.dataset.brillo = d.b; caja.setAttribute('aria-label', `Carta ${d.n}, ${d.c}. Flechas izquierda y derecha para girarla, Intro para ampliarla.`);
     const pie = $('[data-vit-pie]', vit); const a = $('a', pie); a.href = `/carta/${d.id}`; a.textContent = d.n; $('.vit-nom span', pie).textContent = [d.c, d.r].filter(Boolean).join(', ');
     const p = $('.price', pie); p.className = `price price-${d.k}`; const n = document.createElement('b'), t = document.createElement('span'); n.textContent = (d.k === 'l' || d.k === 'r' ? '~' : '') + d.p; t.className = `pk pk-${d.k}`; t.textContent = d.kt; p.replaceChildren(n, ' ', t);
@@ -405,12 +424,12 @@ function espera(ms = 5200) {
 if (vit) { new IntersectionObserver((l) => { vitVista = l[0].isIntersecting; }, { threshold: 0.3 }).observe($('.vit-escena', vit)); espera(); }
 vit?.addEventListener('click', (e) => { const b = e.target.closest('[data-vit]'); if (b && b.getAttribute('aria-pressed') !== 'true') { $('[data-vit-pie]', vit).setAttribute('aria-live', 'polite'); ponVitrina(b); espera(14000); } });
 /** Quien ya tiene cartas ve las expansiones que tiene más cerca de completar. */
-function cercanas() { const t = $('[data-cerca]', vit); const casa = $('[data-casa]'); if (!t || !casa) return; casa.replaceChildren(...t.content.children); t.remove(); $('[data-casa-t]').textContent = 'Las que tienes más cerca'; prepara(casa); }
+function cercanas() { const t = $('[data-cerca]', vit); const casa = $('[data-casa]'); if (!t || !casa) return; casa.replaceChildren(...t.content.children); t.remove(); encola(casa); $('[data-casa-t]').textContent = 'Las que tienes más cerca'; prepara(casa); }
 /** La mejor carta de quien ya tiene colección va la primera de la tira. */
 function mejor() {
   const t = $('[data-mejor]', vit); if (!t) return; const nueva = t.content.firstElementChild; const id = JSON.parse(nueva.dataset.vit).id; const tira = $('.vit-tira', vit); t.remove();
   if (JSON.parse(tira.firstElementChild.dataset.vit).id === id) return;
-  $$('[data-vit]', tira).find((b) => JSON.parse(b.dataset.vit).id === id)?.remove(); $('[data-mia]', tira)?.remove(); if (tira.children.length > 5) tira.lastElementChild.remove(); nueva.dataset.mia = ''; tira.prepend(nueva); ponVitrina(nueva, true);
+  $$('[data-vit]', tira).find((b) => JSON.parse(b.dataset.vit).id === id)?.remove(); $('[data-mia]', tira)?.remove(); if (tira.children.length > 5) tira.lastElementChild.remove(); nueva.dataset.mia = ''; tira.prepend(nueva); encola(tira); ponVitrina(nueva, true);
 }
 const small = $('[data-mini]'); const inicial = small?.innerHTML;
 async function drawHome() {

@@ -530,10 +530,13 @@ test('la app dice de cuándo es la última lectura y que Mercari no se lee solo'
   process.env.PRECIOS_AUTO = '1'; try { const on = await (await get('/metodo')).text(); assert.match(on, /Con programa y a mano/); assert.doesNotMatch(on, /no entra sola/); } finally { delete process.env.PRECIOS_AUTO; }
 });
 
-test('la portada y las expansiones enseñan jugadores, no técnicas', async () => {
+test('la portada enseña jugadores de las rarezas más altas y cada expansión su carta más especial', async () => {
   const t = await (await get('/')).text(); const ids = [...t.matchAll(/data-vit="([^"]+)"/g)].map((m) => JSON.parse(m[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))).id);
-  assert.ok(ids.length >= 5); for (const id of ids) assert.ok(D.esJugador(D.cardById.get(id)), id);
-  for (const s of D.sets) { const l = D.elenco.get(s.code); assert.ok(l.length >= 1 && l.length <= 5, s.code); assert.ok(!['Supertécnica', 'Espíritu guerrero', 'Táctica', 'Objeto'].includes(l[0].type), `${s.code} ${l[0].id}`); }
+  assert.ok(ids.length >= 5); for (const id of ids) { const c = D.cardById.get(id); assert.ok(D.esJugador(c) && D.especial(c) === 3 && D.fiable(c) > 0, id); }
+  for (const s of D.sets) { const l = D.elenco.get(s.code); assert.ok(l.length >= 1 && l.length <= 5, s.code); 
+    const posibles = D.cardsOf.get(s.code).filter((c) => !c.var && c.img[0][3] > c.img[0][2] * 1.25 && c.img[0][3] < c.img[0][2] * 1.55); if (!posibles.length) continue; const tope = Math.max(...posibles.map(D.especial)); assert.equal(D.especial(l[0]), tope, `${s.code} ${l[0].id}`);
+    assert.equal(D.fiable(l[0]), Math.max(...posibles.filter((c) => D.especial(c) === tope).map(D.fiable)), `${s.code}: de esa rareza, la de más valor`); assert.equal(new Set(l.map((c) => c.who)).size, l.length); }
+  assert.equal(D.elenco.get('IG-08')[0].id, 'IG-08-005'); // un escaneo de 200 px no la quita de delante
   assert.doesNotMatch(t.slice(t.indexOf('<nav class="top-nav"'), t.indexOf('</nav>')), /metodo/, 'los precios ya no tienen apartado'); assert.match(t, /<a href="\/metodo" data-precios>/); assert.match(t, /data-panel/);
 });
 
@@ -568,7 +571,6 @@ test('«vendidas» son solo las que valen lo que se ha pagado, no las limitadas 
   const tope = D.cards.filter((c) => c.price?.k === 'v' && c.price.tope_oferta); assert.ok(tope.length); for (const c of tope) assert.ok(!D.vendida(c) && !D.topSold.includes(c), c.id);
   const home = await (await get('/')).text(); const ver = /href="(\/cartas\?precio=venta[^"]+)"/.exec(home)[1].replaceAll('&amp;', '&').replaceAll('&#38;', '&');
   const t = await (await get(ver)).text(); const k = [...t.slice(t.indexOf('data-results')).matchAll(/class="pk pk-(\w)"/g)].map((m) => m[1]); assert.ok(k.length > 20); assert.ok(k.slice(0, 40).every((x) => x === 'v')); assert.match(t, new RegExp(D.topSold[0].name));
-  const primera = JSON.parse(/data-vit="([^"]+)"/.exec(home)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))); assert.equal(primera.k, 'v');
 });
 
 test('gráficos y textos: eje entero si no hay variación, tramos sin saltos y rangos con sentido', async () => {
@@ -583,4 +585,9 @@ test('la colección dice a cuánto sale cada copia, deja cambiarlas en el álbum
   assert.match(collectionBody(c, D.summary([{ card: '1-1-001', qty: 1 }]), {}), /data-copias hidden>/);
   const set = collectionBody(c, D.summary([{ card: '1-1-001', qty: 2 }]), { orden: 'set' }); const li = set.slice(set.indexOf('class="ranura tile ')); assert.match(li.slice(0, li.indexOf('</li>')), /data-step="-1"[\s\S]*data-step="1"/);
   const r = D.summary(D.cards.slice(0, 130).map((x) => ({ card: x.id, qty: 1 }))); assert.match(collectionBody(c, r, { mine: false, desde: 60, ruta: '/u/X' }), /href="\/u\/X\?orden=valor&amp;desde=0">Anteriores/); assert.doesNotMatch(collectionBody(c, r, { mine: false, ruta: '/u/X' }), /Anteriores/);
+});
+
+test('las miniaturas piden lo justo y lo que asoma detrás espera su turno', async () => {
+  const t = await (await get('/sets')).text(); const imgs = [...t.matchAll(/<img ([^>]+)>/g)].map((m) => m[1]); const ya = imgs.filter((x) => /(^| )src=/.test(x)); assert.ok(ya.length <= 5, `${ya.length} imágenes de entrada`); // solo la primera expansión, que es la que se ve assert.ok(imgs.filter((x) => x.includes('data-src=')).length > 300); assert.match(ya[0], /fetchpriority="high"/);
+  for (const u of ['/sets', '/cartas', '/set/2-1']) for (const x of [...(await (await get(u)).text()).matchAll(/<img ([^>]+)>/g)].map((m) => m[1])) { if (/srcset=/.test(x)) assert.match(x, /sizes=/); for (const [, w] of x.matchAll(/scale-to-width-down\/(\d+)/g)) assert.ok(Number(w) <= 640, `${u}: ${w}`); }
 });

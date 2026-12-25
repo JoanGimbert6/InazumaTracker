@@ -36,7 +36,7 @@ export async function pintaFotos(raiz = document) {
 }
 export function pon(hueco, f) {
   const img = hueco.querySelector('.c3d-frente img') ?? hueco.querySelector('img'); if (!img) return;
-  img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.hidden = false; hueco.classList.remove('is-broken'); hueco.dataset.mia = ''; img.src = f.url;
+  delete img.dataset.src; delete img.dataset.srcset; img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.hidden = false; hueco.classList.remove('is-broken'); hueco.dataset.mia = ''; img.src = f.url;
   if (hueco.classList.contains('c3d')) { hueco.dataset.talla = 'g'; hueco.querySelector('.c3d-talla').setAttribute('viewBox', `0 0 ${f.w} ${f.h}`); }
 }
 

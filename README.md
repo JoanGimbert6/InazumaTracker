@@ -54,7 +54,11 @@ En `/buzon` cada usuario guarda los anuncios de Vinted y Wallapop que comparte: 
 
 ## Qué cartas representan a cada expansión
 
-`elenco` (en `lib/data.js`) elige hasta cinco por expansión. Primero van los jugadores, luego los escaneos más nítidos. Los protagonistas que `data/arte_manual.json` tiene en `"jugadores"` y las cartas de `"cartas"` pasan delante cuando su escaneo aguanta. Para forzar otras, cambia esa línea, lanza `python -X utf8 pipeline/build_art.py` y reinicia. Casi todos los escaneos de GO miden 200 px de ancho: esas expansiones enseñan cinco cartas a su tamaño, no una ampliada.
+`elenco` (en `lib/data.js`) elige hasta cinco por expansión: primero la rareza más alta (LR, XR, DR, VS y 11R; luego SR), y dentro de ella la de más valor en ventas o anuncios, sin contar estimaciones. Si el escaneo es pequeño se enseña a su tamaño. En las expansiones sin rarezas en el catálogo manda el valor. Para poner otra por delante de las de su rareza, añade `"cartas": ["IG-08-005"]` a su línea de `data/arte_manual.json` y reinicia; solo cuenta si es especial.
+
+## Imágenes
+
+Los escaneos vienen del servidor de Fandom. `SITIO` (en `lib/views.js`) dice cuánto mide una carta en cada sitio, y de ahí salen `sizes` y `srcset`. En pantallas de 3x se pide como en 2x. Las cartas de las expansiones llevan `data-src`: `app.js` las pide al acercarse, seis a la vez y primero lo que se ve. No se guardan en el service worker: son respuestas opacas y Chrome las cuenta como varios MB cada una.
 
 ## La carta en 3D
 
@@ -66,7 +70,7 @@ En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del us
 
 ## Color, logo y movimiento
 
-- Colores en `public/css/tokens.css`: blanco, negro y rojo `#ff4a4a`. El amarillo `#fcd836` solo sale al escanear, al conseguir una carta y al completar una expansión. Sobre rojo y amarillo el texto va en negro, porque el blanco no llega a contraste AA. Los errores llevan una señal, y subir o bajar se dice con flecha, signo y palabra.
+- Colores en `public/css/tokens.css`: fondo `#f6f6f4`, superficies blancas y negro. El rojo `#ff4a4a` es solo logo, acción principal y progreso; lo seleccionado va en negro. El amarillo `#fcd836` solo sale al escanear, al conseguir una carta y al completar una expansión. Sobre rojo y amarillo el texto va en negro, porque el blanco no llega a contraste AA. Los errores llevan una señal, y subir o bajar se dice con flecha, signo y palabra.
 - El logo aplicado es `docs/logo/campo-partido.svg`: una carta en dos mitades y un rayo que se parte con ellas. `campo-dos-rayos.svg` y `campo-sin-rayo.svg` son las versiones guardadas. `lamina-roja.png` compara las dos con rayo; `lamina.png` tiene las tres propuestas de antes.
 - Lo que se mueve usa `transform` y `opacity`, y se queda quieto con `prefers-reduced-motion`. Entre la lista y la ficha la carta viaja con View Transitions (`public/js/vt.js`); donde no existen, la página cambia sin más.
 
