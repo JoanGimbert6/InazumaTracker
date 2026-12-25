@@ -7,11 +7,11 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-micro: 120ms; --dur-short: 200ms; --dur-carta: 420ms; --ease-cae: cubic-bezier(0.34, 1.4, 0.5, 1);
   --container: 1200px; --gutter: clamp(16px, 4vw, 40px); --tabs-h: 0px;
   --z-sticky: 10; --z-toast: 50;
-  /* blanco, negro de contorno y rojo. El amarillo solo sale al escanear, al conseguir una carta y al completar una expansión.
+  /* fondo blanco roto, apenas cálido, y superficies blancas encima. Lo seleccionado va en negro; el rojo es solo logo, acción principal y progreso. El amarillo solo sale al escanear, al conseguir una carta y al completar una expansión.
      Sobre el rojo y el amarillo el texto va en negro: el blanco sobre #ff4a4a no llega a 4,5 */
-  --color-paper: #fff; --color-paper-2: oklch(96.7% 0.004 30); --color-surface: #fff;
+  --color-paper: #f6f6f4; --color-paper-2: #ebebe8; --color-surface: #fff;
   --color-ink: #1a1413; --color-ink-2: oklch(44% 0.014 30); --color-rule: oklch(90.5% 0.006 30); --color-control: oklch(60% 0.012 30);
-  --color-accent: #ff4a4a; --color-accent-2: #ff3737; --color-accent-txt: #b42a2a;
+  --color-accent: #ff4a4a; --color-accent-2: #ff3737; --color-accent-txt: #b42a2a; --color-progreso: #fa3535;
   --color-rayo: #fcd836; --color-rayo-2: #f3c80f;
   --color-sile: var(--color-rayo); --color-sile-deep: var(--color-rayo-2); --color-bar: oklch(80% 0.012 30);
   --color-focus: #1a1413; --color-error: #b42a2a;

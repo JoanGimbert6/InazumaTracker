@@ -1,0 +1,26 @@
+{
+ "fuera": {
+  "IG-16-069": "tiene dos caras y no se lee cuál de las dos es la del archivo",
+  "Y4-31": "la carta pone ワイバーンクラッシュ y el catálogo dice Dragon Crash",
+  "2-3-47": "la imagen es de unos 60 px ampliada",
+  "R2-027": "foto torcida y cortada por la derecha",
+  "R2-052": "foto torcida, con el soporte a la vista",
+  "R2-055": "foto torcida y cortada",
+  "R2-158": "foto torcida y quemada por abajo"
+ },
+ "cambia": {
+  "IG-13-067": ["IG-13/IG-13-068.jpg"],
+  "IG-13-068": ["IG-13/IG-13-067.jpg"],
+  "R2-162": ["R2/162.jpg", null],
+  "P2-50-eskaba": ["P2/P2-50.jpg"],
+  "Y9-01": ["y9/1.jpg", null]
+ },
+ "arregla": {
+  "2-4/63.jpg": {
+   "recorta": [0, 0.03, 0.01, 0]
+  },
+  "3-2/40.jpg": {
+   "recorta": [0.02, 0.015, 0.015, 0.01]
+  }
+ }
+}

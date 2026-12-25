@@ -62,7 +62,7 @@ label.btn { cursor: pointer; }
 .bz-parte { white-space: nowrap; font-weight: 430; }
 .bz-carta .ico:hover { background: var(--color-paper-2); }
 .bz-marca { grid-template-columns: 24px 44px minmax(0, 1fr) auto; cursor: pointer; }
-.bz-marca input { width: 24px; height: 24px; margin: 0; accent-color: var(--color-accent); }
+.bz-marca input { width: 24px; height: 24px; margin: 0; accent-color: var(--color-ink); }
 .bz-marca .bz-prueba { margin-top: 2px; }
 .bz-marca .bz-prueba b { color: var(--color-ink); }
 .bz-halladas:not(:empty) { margin-block: var(--space-xs) var(--space-md); padding-inline: var(--space-sm); border: 1px solid var(--color-control); border-radius: var(--radius-control); background: var(--color-surface); }
@@ -82,7 +82,7 @@ label.btn { cursor: pointer; }
 .bz-form { display: grid; gap: var(--space-lg); margin-top: var(--space-md); }
 .bz-form h2 { font-size: var(--text-xl); }
 .bz-zona { display: grid; gap: var(--space-sm); padding: var(--space-md); border: 1px dashed var(--color-control); border-radius: var(--radius-card); }
-.bz-zona.is-encima { border-color: var(--color-accent); background: var(--color-paper-2); }
+.bz-zona.is-encima { border-color: var(--color-ink); background: var(--color-paper-2); }
 .bz-raton { display: none; }
 @media (hover: hover) and (pointer: fine) { .bz-raton { display: block; } }
 .bz-campos { display: grid; gap: var(--space-md); }

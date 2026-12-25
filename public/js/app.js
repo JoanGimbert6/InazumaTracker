@@ -44,9 +44,9 @@ const textoCifra = (c) => (c ? [...c.childNodes].filter((n) => !n.classList?.con
 function celebra(d) {
   const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
   const caja = e('dialog', 'celebra'); caja.setAttribute('aria-label', `${d.n}, expansión completa`); const mesa = e('div', 'escena'); mesa.dataset.forma = 'abanico'; mesa.setAttribute('aria-hidden', 'true');
-  for (const [src, w, h] of d.k) { const s = e('span', 'scan'), i = new Image(w, h); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = src; s.append(i); mesa.append(s); }
+  for (const [src, w, h] of d.k) { const s = e('span', w > h ? 'scan is-wide' : 'scan'), i = new Image(w, h); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = src; s.append(i); mesa.append(s); }
   const sello = e('p', 'sello'); sello.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Completa'; const act = e('p', 'vit-btns'), sigue = e('button', 'btn btn-bolt', 'Seguir'); sigue.type = 'button'; sigue.onclick = () => caja.close(); const ver = e('a', 'btn btn-quiet', 'Ver la expansión'); ver.href = `/set/${d.c}`; act.append(sigue); if (location.pathname !== `/set/${d.c}`) act.append(ver);
-  caja.append(mesa, sello, e('h2', '', d.n), e('p', '', `Tienes sus ${d.m} cartas.`), act); caja.addEventListener('close', () => caja.remove()); caja.addEventListener('click', (x) => { if (x.target === caja) caja.close(); }); document.body.append(caja); caja.showModal(); navigator.vibrate?.([30, 60, 30]);
+  caja.append(mesa, sello, (() => { const h = e('h2'); h.append(e('span', 'cod', d.c), ` ${d.n}`); return h; })(), e('p', '', `Tienes sus ${d.m} cartas.`), act); caja.addEventListener('close', () => caja.remove()); caja.addEventListener('click', (x) => { if (x.target === caja) caja.close(); }); document.body.append(caja); caja.showModal(); navigator.vibrate?.([30, 60, 30]);
   if (quieto.matches) return; const cartas = $$('.scan', mesa);
   cartas.toReversed().forEach((c, i) => { const t = getComputedStyle(c).transform; c.animate([{ transform: `translate(-50%, 130%) rotate(${i % 2 ? 40 : -40}deg)`, opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: t }], { duration: 620, delay: i * 120, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.06)', fill: 'backwards' }).finished.then(() => brilla(c)).catch(() => {}); });
   sello.animate([{ transform: 'scale(2.4) rotate(-9deg)', opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: 'scale(0.94)', offset: 0.8 }, { transform: 'none' }], { duration: 420, delay: 160 + cartas.length * 120, easing: 'cubic-bezier(0.3, 0, 0.6, 1)', fill: 'backwards' });
@@ -69,6 +69,7 @@ function paint(root = document) {
     if (el.matches('.ranura')) ranura(el, n); if (el.dataset.u && n) importe(el, n);
     const f = $('[data-item]', el); if (f) { f.hidden = !n; if (!n) for (const x of f.elements) if (x.name) x.value = ''; }
   }
+  for (const x of $$('[data-tuyas]')) { const n = JSON.parse(x.dataset.tuyas).filter((id) => qty(id)).length; x.textContent = n ? `tienes ${n}` : 'no tienes ninguna'; }
   $$('[data-board]', root).forEach(paintBoard);
 }
 function paintBoard(b) {
@@ -102,7 +103,7 @@ function save(id, next) {
     const r = await post('/api/coleccion', data).catch(() => null);
     if (r?.ok) return;
     if (prev) mine[id] = prev; else delete mine[id];
-    paint(); progreso(); say(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.');
+    paint(); progreso(); ajusta(); say(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.');
   });
 }
 export const setQty = (id, n) => save(id, { ...mine[id], q: Math.max(0, Math.min(999, n)) });
@@ -164,12 +165,11 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- vista previa del cartón ---------- */
-const IMG = 'https://static.wikia.nocookie.net/inazuma-eleven/images';
 function peek(cell) {
   const p = $('[data-peek]', cell.closest('[data-board]')); const d = cell.dataset; if (p.dataset.now === d.card) return;
-  p.dataset.now = d.card; const [path, cb] = d.img.split('?'); const href = `/carta/${d.card}`;
-  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = `${IMG}/${path}/revision/latest/scale-to-width-down/300?${cb}`;
-  const s = $('.scan', p); s.classList.remove('is-broken'); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
+  p.dataset.now = d.card; const href = `/carta/${d.card}`;
+  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; if (d.ss.includes(',')) { img.sizes = matchMedia('(max-width: 640px)').matches ? '48px' : '210px'; img.srcset = d.ss; } img.src = d.img;
+  const s = $('.scan', p); s.classList.remove('is-broken'); s.classList.toggle('is-wide', !!d.ancha); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
   const a = $('.peek-name a', p); a.href = href; a.textContent = d.name;
   $('.peek-meta', p).textContent = [cell.textContent.trim(), d.rar].filter(Boolean).join(', ');
   const b = document.createElement('b'); const t = document.createElement('span'); const q = $('.price', p); q.className = `price price-${d.c || 'none'}`;
@@ -215,7 +215,9 @@ if (own) {
 
 /* ---------- fotos propias ---------- */
 const modFotos = import('./fotos.js');
-const fotos = (raiz) => modFotos.then((m) => m.pintaFotos(raiz)).catch(() => {});
+/** El hueco toma el color medio de su carta hasta que llega la imagen. */
+const tonos = (raiz) => { for (const e of $$('[data-tono]', raiz)) { e.style.setProperty('--tono', e.dataset.tono); delete e.dataset.tono; } };
+const fotos = (raiz) => tonos(raiz) ?? modFotos.then((m) => m.pintaFotos(raiz)).catch(() => {});
 fotos(document);
 const mifoto = $('[data-mifoto]');
 if (mifoto) {
@@ -233,28 +235,66 @@ if (mifoto) {
 
 /* ---------- filtros sin recargar ---------- */
 const filters = $('[data-filters]'); const results = $('[data-results]'); let ctl;
+/** Pide una página de resultados: solo el trozo, no la web entera. */
+async function trae(u, signal) {
+  let r; if (!user && u.searchParams.get('tengo')) r = await fetch(`/parcial/cartas${u.search}`, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: soloCopias() }) });
+  else { const p = new URL(u); p.searchParams.set('parcial', '1'); r = await fetch(p, { signal }); }
+  if (!r.ok) throw new Error(r.status); return r.text();
+}
 async function load(url, push) {
   ctl?.abort(); ctl = new AbortController(); results.setAttribute('aria-busy', 'true');
   const u = new URL(url, location.href); if (push) history.pushState(null, '', u);
   try {
-    let r;
-    if (!user && u.searchParams.get('tengo')) r = await fetch(`/parcial/cartas${u.search}`, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: soloCopias() }) });
-    else { const p = new URL(u); p.searchParams.set('parcial', '1'); r = await fetch(p, { signal: ctl.signal }); }
-    if (!r.ok) throw new Error(r.status);
-    results.innerHTML = await r.text(); paint(results); progreso(); fotos(results); results.setAttribute('aria-busy', 'false');
-    cuentaFiltros(u.searchParams); if (toast.hidden) { $('.live').textContent = $('.count', results)?.textContent ?? 'Ninguna carta coincide'; }
+    results.innerHTML = await trae(u, ctl.signal); paint(results); progreso(); fotos(results); encola(results); results.setAttribute('aria-busy', 'false'); tramos();
+    cuentaFiltros(u.searchParams); if (toast.hidden) { $('.live').textContent = [$('.cerca', results)?.textContent, $('.count', results)?.textContent ?? 'Ninguna carta coincide'].filter(Boolean).join(' '); }
+    return true;
   } catch (e) {
     if (e.name === 'AbortError') return;
     results.setAttribute('aria-busy', 'false'); say('No se han podido cargar las cartas. Comprueba la conexión.');
   }
 }
+/* Las páginas se añaden al llegar abajo. Cada cinco se espera a que lo pidan, para que se pueda llegar al pie */
+let seguidas = 0, primera = 1; const abajo = new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) anade(); }, { rootMargin: '1100px' });
+function tramos() { seguidas = 0; primera = Number($('.pager', results)?.dataset.pag ?? 1); prepaMas(); }
+/* Con «las que tengo», «las que me faltan» o «repes», una carta puede dejar de cumplir el filtro al tocarla: se esconde ella sola, sin volver a pedir la lista ni perder el sitio */
+const filtroMio = () => (results && new URLSearchParams(location.search).get('tengo')) || '';
+const encaja = (li) => { const n = qty(li.dataset.card), f = filtroMio(); return f === 'nole' ? !n : f === 'sile' ? n > 0 : f === 'repe' ? n > 1 : true; };
+function ajusta() {
+  if (!filtroMio()) return; const todas = $$('.tile', results); let foco = -1;
+  todas.forEach((li, i) => { const fuera = !encaja(li); if (fuera && !li.hidden && li.contains(document.activeElement)) foco = i; li.hidden = fuera; });
+  for (const g of $$('[data-grupo]', results)) g.hidden = !$('.tile:not([hidden])', g);
+  const quedan = todas.filter((x) => !x.hidden); if (!quedan.length) { if (todas.length) load(location.href); return; }
+  if (foco >= 0) $('h3 a', todas.slice(foco).find((x) => !x.hidden) ?? quedan.at(-1)).focus({ preventScroll: true });
+  const c = $('.count', results), n = Number(c.dataset.n) - (todas.length - quedan.length); c.textContent = `${n.toLocaleString('es-ES', { useGrouping: 'always' })} ${n === 1 ? 'carta' : 'cartas'}`;
+}
+function prepaMas() {
+  abajo.disconnect(); const nav = $('.pager', results); if (!nav) return; const sig = $('[rel="next"]', nav); nav.classList.add('is-tramos'); if (!sig) { nav.hidden = true; return; }
+  sig.className = 'btn btn-quiet'; sig.textContent = 'Ver más cartas'; if (seguidas < 5) abajo.observe(sig);
+}
+async function anade(aMano) {
+  const nav = $('.pager', results), sig = nav && $('[rel="next"]', nav); if (!sig || nav.dataset.va) return; nav.dataset.va = 1; const mio = ctl; abajo.disconnect(); seguidas = aMano ? 1 : seguidas + 1;
+  try {
+    const t = document.createElement('template'), u = new URL(sig.href), mias = filtroMio();
+    if (mias) { await queue; u.searchParams.set('p', primera + Math.floor($$('.tile', results).filter(encaja).length / nav.dataset.por)); } // las que ya no cumplen no cuentan para saber por dónde seguir
+    t.innerHTML = await trae(u); if (!nav.isConnected || mio !== ctl) return;
+    if (mias) { const ya = new Set($$('.tile', results).map((x) => x.dataset.card)); for (const x of $$('.tile', t.content)) if (ya.has(x.dataset.card)) x.remove(); for (const g of $$('[data-grupo]', t.content)) if (!$('.tile', g)) g.remove(); }
+    const nuevas = $$('.tile', t.content), n = $('.count', t.content)?.dataset.n;
+    for (const g of $$('[data-grupo]', t.content)) { const u = $$('[data-grupo]', results).at(-1); if (u?.dataset.grupo === g.dataset.grupo) { $('.tiles', u).append(...$('.tiles', g).children); g.remove(); } else nav.before(g); }
+    const sueltas = $(':scope > .tiles', t.content) ?? [...t.content.children].find((x) => x.matches('.tiles')); if (sueltas) $$('.tiles', results).at(-1).append(...sueltas.children);
+    const otro = $('.pager', t.content); if (otro) nav.replaceWith(otro); else nav.remove(); for (const x of nuevas) paint(x); progreso(); fotos(results); encola(results); if (mias && n) { $('.count', results).dataset.n = Number(n) + $$('.tile', results).filter((x) => !encaja(x)).length; ajusta(); } if (aMano) $('h3 a', nuevas[0])?.focus({ preventScroll: true }); prepaMas();
+  } catch { delete nav.dataset.va; say('No se han podido cargar más cartas. Comprueba la conexión.'); }
+}
 const cuentaFiltros = (q) => { $('[data-limpia]').hidden = !['serie', 'set', 'rareza', 'tipo', 'atributo', 'tengo', 'precio'].some((k) => q.get(k)); };
 if (filters) {
-  const go = () => { const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); load(`/cartas${q.size ? `?${q}` : ''}`, true); };
+  const go = () => { const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); return load(`/cartas${q.size ? `?${q}` : ''}`, true); };
   let t; filters.addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(go, e.target.type === 'search' ? 220 : 0); });
   filters.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(t); go(); });
-  results.addEventListener('click', (e) => { const a = e.target.closest('.pager a'); if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); load(a.href, true).then(() => { scrollTo(0, 0); $('.count')?.focus(); }); } });
-  addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.name) el.value = q.get(el.name) ?? ''; load(location.href); });
+  results.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; const a = e.target.closest('.pager [rel="next"]'); if (a) { e.preventDefault(); anade(true); return; }
+    const x = e.target.closest('[data-quita]'); if (x) { e.preventDefault(); filters.elements[x.dataset.quita].value = ''; go().then((si) => { if (si) $('.count, .empty h2', results)?.focus(); }); }
+  });
+  tramos();
+  addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.type === 'radio') el.checked = el.value === (q.get('orden') === 'caras' ? '' : q.get('orden') ?? ''); else if (el.name) el.value = q.get(el.name) ?? ''; load(location.href); });
   $('[data-limpia]').addEventListener('click', (e) => { e.preventDefault(); for (const x of filters.elements) if (x.name && x.name !== 'q' && x.name !== 'orden') x.value = ''; go(); $('#f-tengo').focus(); });
   if (!user && new URLSearchParams(location.search).get('tengo')) load(location.href);
 }
@@ -296,7 +336,7 @@ async function drawValor() {
 async function drawCartas() { const caja = $('[data-mias]', box); if (!caja) return; try { const t = await pide({ solo: 'cartas' }); caja.innerHTML = t; ponVista(); listo(caja); } catch { say('No se han podido cargar las cartas. Comprueba la conexión.'); } }
 let tf;
 function refreshTotals() {
-  if (filters && new URLSearchParams(location.search).get('tengo')) { clearTimeout(tf); tf = setTimeout(() => queue.then(() => load(location.href)), 1600); }
+  if (filtroMio()) { clearTimeout(tf); tf = setTimeout(ajusta, 1600); } // un momento, por si se añade otra copia o se deshace
   if (box) { clearTimeout(tt); tt = setTimeout(() => queue.then(drawValor), 500); for (const li of $$('.mia[data-qty="0"]', box)) seVa(li); }
 }
 /** La carta que se quita sale de la lista; deshacer la devuelve porque se vuelve a pedir. */
@@ -348,23 +388,42 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-co
 
 /* ---------- las cartas asoman al llegar a ellas. Solo las que aún no se ven, y una vez ---------- */
 const asoma = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { asoma.unobserve(x.target); x.target.classList.remove('is-baja'); } }, { threshold: 0.05 });
-function prepara(raiz) { if (quieto.matches) return; for (const e of $$('.exp .escena, [data-sube]', raiz)) if (e.getBoundingClientRect().top > innerHeight * 0.9) { e.classList.add('is-baja'); asoma.observe(e); } }
+function prepara(raiz) { if (quieto.matches) return; for (const e of $$('.exp .escena', raiz)) if (e.getBoundingClientRect().top > innerHeight * 0.9) { e.classList.add('is-baja'); asoma.observe(e); } }
 prepara(document);
 
 /* ---------- expansiones: una serie cada vez, con buscador ---------- */
 const exps = $('[data-expansiones]');
 if (exps) {
-  const busca = $('[data-exp-busca]', exps), q = $('input', busca), nada = $('[data-exp-nada]', exps), emp = $('[data-empezadas]', exps), fam = $$('[data-fam]', exps); let cual = fam.some((x) => `#${x.id}` === location.hash) ? location.hash.slice(1) : 'ie', solo = false; busca.hidden = false;
+  const busca = $('[data-exp-busca]', exps), q = $('input', busca), nada = $('[data-exp-nada]', exps), emp = $('[data-empezadas]', exps), fam = $$('[data-fam]', exps); let cual = fam.some((x) => `#${x.id}` === location.hash) ? location.hash.slice(1) : 'ie', solo = false;
   const pliega = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFKC').toLowerCase(); const empezada = (li) => Number($('[data-have]', li).textContent) > 0;
   const pinta = () => {
     const w = pliega(q.value).split(/\s+/).filter(Boolean); const todas = w.length > 0 || solo; let hay = 0;
     for (const f of fam) { let n = 0; for (const li of $$('.exp', f)) { const si = w.every((x) => li.dataset.busca.includes(x)) && (!solo || empezada(li)); li.hidden = !si; if (si) n++; } for (const u of $$('.exps', f)) u.hidden = ![...u.children].some((x) => !x.hidden); const t = $('.familia-t', f); if (t) t.hidden = todas || t.nextElementSibling.hidden; f.hidden = !n || (!todas && f.id !== cual); if (!f.hidden) hay += n; }
-    exps.classList.toggle('is-una', !todas); nada.hidden = hay > 0; for (const a of $$('[data-familia]', exps)) a.setAttribute('aria-current', !todas && a.dataset.familia === cual); emp.setAttribute('aria-pressed', solo);
+    exps.classList.add('is-lista'); exps.classList.toggle('is-todas', todas); nada.hidden = hay > 0; for (const a of $$('[data-familia]', exps)) a.setAttribute('aria-current', !todas && a.dataset.familia === cual); emp.setAttribute('aria-pressed', solo);
   };
   exps.repinta = () => { const n = $$('.exp', exps).filter(empezada).length; emp.hidden = !n; $('span', emp).textContent = n; if (!n) solo = false; pinta(); };
   exps.addEventListener('click', (e) => { const a = e.target.closest('[data-familia]'); if (a) { e.preventDefault(); cual = a.dataset.familia; solo = false; q.value = ''; history.replaceState(null, '', `#${cual}`); pinta(); const nav = $('.familias', exps); if (nav.getBoundingClientRect().top <= 0) scrollTo(0, exps.offsetTop + nav.offsetTop - exps.offsetTop); } if (e.target.closest('[data-empezadas]')) { solo = !solo; pinta(); } });
   q.addEventListener('input', pinta); busca.addEventListener('submit', (e) => e.preventDefault()); exps.repinta(); prepara(exps);
 }
+/* Las imágenes aparecen al llegar, sin saltos. Las que asoman detrás o están más abajo esperan su turno: primero lo que se ve, y seis a la vez como mucho */
+const TOPE = 6, cola = []; let bajando = 0;
+const lista = (i) => i.classList.add('is-lista');
+document.addEventListener('load', (e) => { if (e.target instanceof HTMLImageElement) lista(e.target); }, true);
+for (const i of $$('.scan img')) if (i.complete && i.naturalWidth) lista(i);
+function tira() {
+  while (bajando < TOPE && cola.length) {
+    const medio = innerHeight / 2, lejos = (i) => { const r = i.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - medio) + (i.closest('.escena') && i.parentElement !== i.closest('.escena').firstElementChild ? innerHeight * 0.6 : 0); };
+    cola.sort((a, b) => lejos(a) - lejos(b)); const i = cola.shift(); if (!i.isConnected || !i.dataset.src) continue;
+    bajando++; const fin = () => { bajando--; tira(); }; i.addEventListener('load', fin, { once: true }); i.addEventListener('error', fin, { once: true }); const { src, srcset } = i.dataset; delete i.dataset.src; delete i.dataset.srcset; if (srcset) i.srcset = srcset; i.src = src;
+  }
+}
+let aviso; const pideYa = (l) => { for (const i of l) if (i.dataset.src && !cola.includes(i)) cola.push(i); clearTimeout(aviso); aviso = setTimeout(tira, 0); };
+const cercaImg = new IntersectionObserver((l) => { const v = l.filter((x) => x.isIntersecting).map((x) => { cercaImg.unobserve(x.target); return x.target; }); if (v.length) pideYa(v); }, { rootMargin: '350px 150px' });
+const encola = (raiz) => { for (const i of $$('img[data-src]', raiz)) cercaImg.observe(i); };
+encola(document);
+/* Al señalar una expansión se adelantan sus cartas, las de la siguiente y su página */
+const adelantadas = new Set();
+document.addEventListener('pointerover', (e) => { const li = e.target.closest?.('.exp'); if (!li || adelantadas.has(li)) return; adelantadas.add(li); pideYa($$('img[data-src]', li)); if (li.nextElementSibling) pideYa($$('img[data-src]', li.nextElementSibling)); if (navigator.connection?.saveData) return; const p = document.createElement('link'); p.rel = 'prefetch'; p.href = $('a', li).href; document.head.append(p); });
 const broken = (img) => { img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
 for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
@@ -376,41 +435,54 @@ $('#top-find')?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && l
 
 /* ---------- vitrina de la portada ---------- */
 const vit = $('[data-vitrina]'); const c3d = $('.c3d') ? import('./carta3d.js') : null;
-async function ponVitrina(b, seco) {
-  const { activa } = await c3d; const d = JSON.parse(b.dataset.vit); const caja = $('.c3d', vit); const carta = activa(caja);
-  for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b);
-  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = '380px'; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
-  await Promise.race([pre.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
-  if (b.getAttribute('aria-pressed') !== 'true') return; // ya se ha elegido otra
+/** Baja y descodifica la imagen de una carta sin enseñarla. Se guarda, para que la siguiente esté lista antes de que haga falta. */
+const traidas = new Map();
+function traeCarta(d) {
+  if (!traidas.has(d.id)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.draggable = false; i.sizes = d.z; if (d.ss) i.srcset = d.ss; i.src = d.s; traidas.set(d.id, i.decode().then(() => i, () => { traidas.delete(d.id); return null; })); }
+  return traidas.get(d.id);
+}
+const marcaVit = (b) => { for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b); };
+/** Pone otra carta. La que hay no se va hasta que la nueva está cargada y descodificada. `sola`: es la vuelta automática. */
+let pedida = 0;
+async function ponVitrina(b, { seco = false, sola = false } = {}) {
+  const yo = ++pedida; const { activa } = await c3d; const d = JSON.parse(b.dataset.vit); const caja = $('.c3d', vit); const carta = activa(caja); if (!sola) marcaVit(b);
+  const lista = await traeCarta(d); if (yo !== pedida || (sola && (tocada || !lista))) return; // ya se ha elegido otra, o alguien ha tocado mientras llegaba
+  marcaVit(b);
   const pinta = () => {
-    $('.c3d-talla', caja).setAttribute('viewBox', `0 0 ${d.w} ${d.h}`); $('.c3d-sin b', caja).textContent = d.n; $('.c3d-sin span', caja).textContent = d.c; caja.classList.remove('is-broken');
-    const img = $('.c3d-frente img', caja); img.hidden = false; img.alt = `Carta ${d.n}, ${d.c}`; if (d.ss) img.srcset = d.ss; else img.removeAttribute('srcset'); img.src = d.s; caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = 'g'; fotos(vit);
+    $('.c3d-talla', caja).setAttribute('viewBox', d.w > d.h ? '0 0 880 630' : '0 0 630 880'); caja.classList.toggle('is-wide', d.w > d.h); $('.c3d-sin b', caja).textContent = d.n; $('.c3d-sin span', caja).textContent = d.c; caja.classList.toggle('is-broken', !lista);
+    const vieja = $('.c3d-frente img:not(.previa)', caja), img = lista ? lista.cloneNode() : vieja; img.alt = `Carta ${d.n}, ${d.c}`; if (lista) { vieja.replaceWith(lista); lista.alt = img.alt; lista.hidden = false; traidas.set(d.id, Promise.resolve(lista)); } else vieja.hidden = true;
+    caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = d.t; caja.dataset.px = Math.min(d.w, d.h); caja.dataset.serie = d.e; $('.c3d-dorso img', caja).src = d.d || `/img/dorso-${d.e}.svg`; if (d.d) caja.dataset.dorso = d.d; else delete caja.dataset.dorso; fotos(vit);
     caja.dataset.brillo = d.b; caja.setAttribute('aria-label', `Carta ${d.n}, ${d.c}. Flechas izquierda y derecha para girarla, Intro para ampliarla.`);
     const pie = $('[data-vit-pie]', vit); const a = $('a', pie); a.href = `/carta/${d.id}`; a.textContent = d.n; $('.vit-nom span', pie).textContent = [d.c, d.r].filter(Boolean).join(', ');
     const p = $('.price', pie); p.className = `price price-${d.k}`; const n = document.createElement('b'), t = document.createElement('span'); n.textContent = (d.k === 'l' || d.k === 'r' ? '~' : '') + d.p; t.className = `pk pk-${d.k}`; t.textContent = d.kt; p.replaceChildren(n, ' ', t);
   };
-  caja.dataset.serie = d.e; $('.c3d-dorso img', caja).src = d.d || `/img/dorso-${d.e}.svg`; if (d.d) caja.dataset.dorso = d.d; else delete caja.dataset.dorso;
   if (seco) pinta(); else carta.cambia(pinta);
 }
-/* La carta grande cambia sola cada pocos segundos, dando una vuelta. Se para al mirarla de cerca, al elegir una, con el botón y si se pide menos movimiento */
-let turno, vitVista = true; const parada = () => $('[data-c3d-mando="pausa"]', vit)?.getAttribute('aria-pressed') === 'true';
+/* La carta grande cambia sola cada pocos segundos. En cuanto alguien toca la carta, la tira o un mando se para, y no vuelve hasta que se sale de la página */
+let turno, vitVista = true, tocada = false; const sigueVit = () => { const l = $$('[data-vit]', vit); return l[(l.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % l.length]; };
 function espera(ms = 5200) {
-  clearTimeout(turno); if (!vit || quieto.matches) return;
+  clearTimeout(turno); if (!vit || quieto.matches || tocada) return;
+  if (!navigator.connection?.saveData) setTimeout(() => { if (!tocada) c3d.then(() => traeCarta(JSON.parse(sigueVit().dataset.vit))); }, ms / 2);
   turno = setTimeout(async () => {
     const zona = [$('.vit-escena', vit), $('.vit-tira', vit)];
-    if (!document.hidden && vitVista && !parada() && !document.querySelector('dialog[open]') && !zona.some((z) => z.matches(':hover, :focus-within') || $('.is-cogida', z))) { const l = $$('[data-vit]', vit); $('[data-vit-pie]', vit).setAttribute('aria-live', 'off'); await ponVitrina(l[(l.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % l.length]); }
+    if (!document.hidden && vitVista && !document.querySelector('dialog[open]') && !zona.some((z) => z.matches(':hover') || $(':focus-visible', z))) { $('[data-vit-pie]', vit).setAttribute('aria-live', 'off'); await ponVitrina(sigueVit(), { sola: true }); }
     espera();
   }, ms);
 }
-if (vit) { new IntersectionObserver((l) => { vitVista = l[0].isIntersecting; }, { threshold: 0.3 }).observe($('.vit-escena', vit)); espera(); }
-vit?.addEventListener('click', (e) => { const b = e.target.closest('[data-vit]'); if (b && b.getAttribute('aria-pressed') !== 'true') { $('[data-vit-pie]', vit).setAttribute('aria-live', 'polite'); ponVitrina(b); espera(14000); } });
+if (vit) {
+  new IntersectionObserver((l) => { vitVista = l[0].isIntersecting; }, { threshold: 0.3 }).observe($('.vit-escena', vit)); espera();
+  const para = () => { tocada = true; clearTimeout(turno); $('[data-vit-pie]', vit).setAttribute('aria-live', 'polite'); };
+  for (const z of [$('.vit-escena', vit), $('.vit-tira', vit)]) { z.addEventListener('pointerdown', para, true); z.addEventListener('keydown', (e) => { if (e.key !== 'Tab') para(); }, true); z.addEventListener('click', para, true); }
+  addEventListener('pageshow', (e) => { if (e.persisted) { tocada = false; espera(); } });
+}
+vit?.addEventListener('click', (e) => { const b = e.target.closest('[data-vit]'); if (b && b.getAttribute('aria-pressed') !== 'true') ponVitrina(b); });
 /** Quien ya tiene cartas ve las expansiones que tiene más cerca de completar. */
-function cercanas() { const t = $('[data-cerca]', vit); const casa = $('[data-casa]'); if (!t || !casa) return; casa.replaceChildren(...t.content.children); t.remove(); $('[data-casa-t]').textContent = 'Las que tienes más cerca'; prepara(casa); }
+function cercanas() { const t = $('[data-cerca]', vit); const casa = $('[data-casa]'); if (!t || !casa) return; casa.replaceChildren(...t.content.children); t.remove(); encola(casa); tonos(casa); $('[data-casa-t]').textContent = 'Las que tienes más cerca'; prepara(casa); }
 /** La mejor carta de quien ya tiene colección va la primera de la tira. */
 function mejor() {
   const t = $('[data-mejor]', vit); if (!t) return; const nueva = t.content.firstElementChild; const id = JSON.parse(nueva.dataset.vit).id; const tira = $('.vit-tira', vit); t.remove();
   if (JSON.parse(tira.firstElementChild.dataset.vit).id === id) return;
-  $$('[data-vit]', tira).find((b) => JSON.parse(b.dataset.vit).id === id)?.remove(); $('[data-mia]', tira)?.remove(); if (tira.children.length > 5) tira.lastElementChild.remove(); nueva.dataset.mia = ''; tira.prepend(nueva); ponVitrina(nueva, true);
+  $$('[data-vit]', tira).find((b) => JSON.parse(b.dataset.vit).id === id)?.remove(); $('[data-mia]', tira)?.remove(); if (tira.children.length > 5) tira.lastElementChild.remove(); nueva.dataset.mia = ''; tira.prepend(nueva); encola(tira); ponVitrina(nueva, { seco: true });
 }
 const small = $('[data-mini]'); const inicial = small?.innerHTML;
 async function drawHome() {

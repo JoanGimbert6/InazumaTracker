@@ -54,11 +54,15 @@ En `/buzon` cada usuario guarda los anuncios de Vinted y Wallapop que comparte: 
 
 ## Qué cartas representan a cada expansión
 
-`elenco` (en `lib/data.js`) elige hasta cinco por expansión. Primero van los jugadores, luego los escaneos más nítidos. Los protagonistas que `data/arte_manual.json` tiene en `"jugadores"` y las cartas de `"cartas"` pasan delante cuando su escaneo aguanta. Para forzar otras, cambia esa línea, lanza `python -X utf8 pipeline/build_art.py` y reinicia. Casi todos los escaneos de GO miden 200 px de ancho: esas expansiones enseñan cinco cartas a su tamaño, no una ampliada.
+`elenco` (en `lib/data.js`) elige hasta cinco por expansión: primero la rareza más alta (LR, XR, DR, VS y 11R; luego SR), y dentro de ella la de más valor en ventas o anuncios, sin contar estimaciones. Si el escaneo es pequeño se enseña a su tamaño. En las expansiones sin rarezas en el catálogo manda el valor. Para poner otra por delante de las de su rareza, añade `"cartas": ["IG-08-005"]` a su línea de `data/arte_manual.json` y reinicia; solo cuenta si es especial.
+
+## Imágenes
+
+Los escaneos vienen del servidor de Fandom. Toda imagen de carta pasa por `foto()`, `juego()`, `talla()` y `scan()`, en `lib/views.js`; en el navegador, solo `src()` de `escaner.js` monta la dirección por su cuenta, a partir de `/api/cartas.json`. `SITIO` dice cuánto mide una carta en cada sitio, y de ahí salen `sizes` y `srcset`. En pantallas de 3x se pide como en 2x. Las cartas de las expansiones, y las de Cartas menos las cuatro primeras, llevan `data-src`: `app.js` las pide al acercarse, seis a la vez y primero lo que se ve. Sin JavaScript esas no se ven. No se guardan en el service worker: son respuestas opacas y Chrome las cuenta como varios MB cada una.
 
 ## La carta en 3D
 
-`public/js/carta3d.js` da vida a cualquier `.c3d` de la página y exporta `carta3d({ src, w, h, rar, alt, ... })` para crear una desde código. Arrastrar en horizontal la gira, un toque la amplía, y con teclado: flechas, espacio (dar la vuelta), Inicio (enderezar), Intro (ampliar) y Escape (cerrar). Solo brillan las rarezas altas. El tamaño máximo depende de los píxeles del escaneo (`data-talla`: `p`, `m`, `g`). Los dorsos (`public/img/dorso-*.svg`) son dibujos propios. `/js/app.js` se carga sin `?v=` para que quien lo importe use la misma copia.
+`public/js/carta3d.js` da vida a cualquier `.c3d` de la página y exporta `carta3d({ src, w, h, rar, alt, ... })` para crear una desde código. Arrastrar en horizontal la gira, un toque la amplía, y con teclado: flechas, espacio (dar la vuelta), Inicio (enderezar), Intro (ampliar) y Escape (cerrar). Solo brillan las rarezas altas. El tamaño es siempre el mismo por formato (vertical o apaisada), tenga los píxeles que tenga el escaneo; si es pequeño, al ampliar se avisa y se ofrece usar una foto propia. Los dorsos (`public/img/dorso-*.svg`) son dibujos propios. `/js/app.js` se carga sin `?v=` para que quien lo importe use la misma copia.
 
 ## Fotos propias
 
@@ -66,7 +70,7 @@ En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del us
 
 ## Color, logo y movimiento
 
-- Colores en `public/css/tokens.css`: blanco, negro y rojo `#ff4a4a`. El amarillo `#fcd836` solo sale al escanear, al conseguir una carta y al completar una expansión. Sobre rojo y amarillo el texto va en negro, porque el blanco no llega a contraste AA. Los errores llevan una señal, y subir o bajar se dice con flecha, signo y palabra.
+- Colores en `public/css/tokens.css`: fondo `#f6f6f4`, superficies blancas y negro. El rojo `#ff4a4a` es solo logo, acción principal y progreso; lo seleccionado va en negro. El amarillo `#fcd836` solo sale al escanear, al conseguir una carta y al completar una expansión. Sobre rojo y amarillo el texto va en negro, porque el blanco no llega a contraste AA. Los errores llevan una señal, y subir o bajar se dice con flecha, signo y palabra.
 - El logo aplicado es `docs/logo/campo-partido.svg`: una carta en dos mitades y un rayo que se parte con ellas. `campo-dos-rayos.svg` y `campo-sin-rayo.svg` son las versiones guardadas. `lamina-roja.png` compara las dos con rayo; `lamina.png` tiene las tres propuestas de antes.
 - Lo que se mueve usa `transform` y `opacity`, y se queda quieto con `prefers-reduced-motion`. Entre la lista y la ficha la carta viaja con View Transitions (`public/js/vt.js`); donde no existen, la página cambia sin más.
 
@@ -74,7 +78,17 @@ En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del us
 
 - `server.js`: rutas, sesiones y API. `lib/data.js`: catálogo, búsqueda y sumas. `lib/views.js`: HTML. `lib/db.js`: SQLite.
 - `public/`: CSS, scripts, dorsos y la tipografía Archivo (licencia OFL).
-- `pipeline/build_catalog.py` y `build_app_data.py`: catálogo a partir del wiki. `collect_mercari.py` y `build_prices.py`: precios. `build_art.py`: color y cartas de cada expansión.
+- `pipeline/build_catalog.py` y `build_app_data.py`: catálogo a partir del wiki. `collect_mercari.py` y `build_prices.py`: precios. `build_art.py`: color y cartas de cada expansión. Los nombres de las expansiones se cambian en `build_app_data.py`; los anteriores van en `ANTES`, para que se sigan encontrando.
+
+## Escaneos de las cartas
+
+Casi tres de cada cuatro cartas usan escaneos de [inazumaelevencartas.com](https://inazumaelevencartas.com), con permiso de su autor. Las demás salen de la wiki. Las imágenes están en `data/escaneos` (unos 500 MB, fuera de git) y su índice en `data/app/escaneos.json`. Sin la carpeta, la app funciona igual con la wiki. Hacen falta Pillow y numpy:
+
+    python -X utf8 pipeline/baja_escaneos.py        # lo que falte, a una petición por segundo
+    python -X utf8 pipeline/prepara_escaneos.py     # solo rehace lo que ha cambiado
+    python -X utf8 pipeline/revisa_escaneos.py --origen data/privado/escaneos --salida hojas
+
+`--raiz` prepara los de otra copia del proyecto. El servidor los nota en un minuto, sin reiniciar. Los arreglos a mano van en `data/escaneos_manual.json`: `fuera` (se queda la wiki), `cambia` (otro archivo para esa carta) y `arregla` (girar o recortar). Cobertura y dudas, en `docs/escaneos.md`. Qué imagen toca lo decide `lib/imagenes.js`, y las direcciones se escriben solo en `public/js/imagen.js`.
 
 ## Datos
 

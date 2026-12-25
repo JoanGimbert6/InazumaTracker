@@ -30,7 +30,7 @@ test('todas las páginas responden y no dejan huecos en la plantilla', async () 
 test('búsqueda por nombre español, japonés, sin acentos y por código impreso', () => {
   const s = (q) => D.search(new URLSearchParams(q)).found.map((c) => c.id);
   assert.ok(s('q=mark evans').includes('1-1-001')); assert.ok(s('q=円堂').includes('1-1-001')); assert.ok(s('q=ade kebe').includes('IGS-05-008'));
-  assert.deepEqual(s('q=IG-15 043/080'), []); assert.ok(s('q=IG-15 043').includes('IG-15-043')); assert.ok(s('q=001/100').includes('1-1-001'));
+  assert.deepEqual(s('q=IG-15 043/080'), ['IG-15-043']); assert.ok(s('q=IG-15 043').includes('IG-15-043')); assert.ok(s('q=001/100').includes('1-1-001'));
   const caras = D.search(new URLSearchParams('orden=caras&precio=real')).found; assert.ok(caras[0].value >= caras[1].value); assert.ok(caras.every((c) => c.price.k !== 'r'));
 });
 test('la entrada del usuario se escapa', async () => {
@@ -96,7 +96,7 @@ test('las estimaciones no parecen ventas: llevan ~ y su etiqueta', async () => {
 });
 test('la portada y la ficha llevan la carta en 3D y ya no hay retratos', async () => {
   for (const u of ['/', '/carta/1-1-001', '/sets', '/set/1-1']) { const t = await (await get(u)).text(); assert.doesNotMatch(t, /sprite|transparent/); if (!u.startsWith('/set')) assert.match(t, /class="c3d /); }
-  assert.match(await (await get('/carta/2-4-01')).text(), /data-dorso="https:/); // con dos caras escaneadas, detras va la segunda
+  assert.match(await (await get('/carta/2-4-01')).text(), /data-dorso="(?:https:|\/img\/carta\/2-4-01-1-)/); // con dos caras escaneadas, detras va la segunda
   for (const s of ['ie', 'go', 'ep']) assert.equal((await get(`/img/dorso-${s}.svg`)).status, 200);
 });
 test('fechas imposibles en /api/precio dan 422 y day() protege fechas malas guardadas', async () => {
@@ -530,10 +530,14 @@ test('la app dice de cuándo es la última lectura y que Mercari no se lee solo'
   process.env.PRECIOS_AUTO = '1'; try { const on = await (await get('/metodo')).text(); assert.match(on, /Con programa y a mano/); assert.doesNotMatch(on, /no entra sola/); } finally { delete process.env.PRECIOS_AUTO; }
 });
 
-test('la portada y las expansiones enseñan jugadores, no técnicas', async () => {
+test('la portada enseña jugadores de las rarezas más altas y cada expansión su carta más especial', async () => {
   const t = await (await get('/')).text(); const ids = [...t.matchAll(/data-vit="([^"]+)"/g)].map((m) => JSON.parse(m[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))).id);
-  assert.ok(ids.length >= 5); for (const id of ids) assert.ok(D.esJugador(D.cardById.get(id)), id);
-  for (const s of D.sets) { const l = D.elenco.get(s.code); assert.ok(l.length >= 1 && l.length <= 5, s.code); assert.ok(!['Supertécnica', 'Espíritu guerrero', 'Táctica', 'Objeto'].includes(l[0].type), `${s.code} ${l[0].id}`); }
+  assert.ok(ids.length >= 5); for (const id of ids) { const c = D.cardById.get(id); assert.ok(D.esJugador(c) && D.especial(c) === 3 && D.fiable(c) > 0, id); }
+  for (const s of D.sets) { const l = D.elenco.get(s.code); assert.ok(l.length >= 1 && l.length <= 5, s.code); 
+    const forma = (c) => Math.max(c.img[0][2], c.img[0][3]) / Math.min(c.img[0][2], c.img[0][3]); const posibles = D.cardsOf.get(s.code).filter((c) => !c.var && forma(c) > 1.25 && forma(c) < 1.55); assert.ok(l.slice(1).every((c) => !posibles.includes(c) || c.img[0][3] > c.img[0][2]), `${s.code}: detrás, solo de pie`); if (!posibles.length) continue; const tope = Math.max(...posibles.map(D.especial)); assert.equal(D.especial(l[0]), tope, `${s.code} ${l[0].id}`);
+    assert.equal(D.fiable(l[0]), Math.max(...posibles.filter((c) => D.especial(c) === tope).map(D.fiable)), `${s.code}: de esa rareza, la de más valor`); assert.equal(new Set(l.map((c) => c.who)).size, l.length); }
+  assert.equal(D.elenco.get('IG-08')[0].id, 'IG-08-005'); // un escaneo de 200 px no la quita de delante
+  for (const id of ['3-1-01', '3-4-01', '3-6-02', 'EP-05-045', 'EPD-02-017', 'EP-P-025']) assert.equal(D.elenco.get(D.cardById.get(id).set)[0].id, id, 'una apaisada también puede ser la principal'); assert.equal(D.elenco.get('2-2')[0].id, '2-2-60', 'a igual precio, la del escaneo nítido');
   assert.doesNotMatch(t.slice(t.indexOf('<nav class="top-nav"'), t.indexOf('</nav>')), /metodo/, 'los precios ya no tienen apartado'); assert.match(t, /<a href="\/metodo" data-precios>/); assert.match(t, /data-panel/);
 });
 
@@ -568,7 +572,6 @@ test('«vendidas» son solo las que valen lo que se ha pagado, no las limitadas 
   const tope = D.cards.filter((c) => c.price?.k === 'v' && c.price.tope_oferta); assert.ok(tope.length); for (const c of tope) assert.ok(!D.vendida(c) && !D.topSold.includes(c), c.id);
   const home = await (await get('/')).text(); const ver = /href="(\/cartas\?precio=venta[^"]+)"/.exec(home)[1].replaceAll('&amp;', '&').replaceAll('&#38;', '&');
   const t = await (await get(ver)).text(); const k = [...t.slice(t.indexOf('data-results')).matchAll(/class="pk pk-(\w)"/g)].map((m) => m[1]); assert.ok(k.length > 20); assert.ok(k.slice(0, 40).every((x) => x === 'v')); assert.match(t, new RegExp(D.topSold[0].name));
-  const primera = JSON.parse(/data-vit="([^"]+)"/.exec(home)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))); assert.equal(primera.k, 'v');
 });
 
 test('gráficos y textos: eje entero si no hay variación, tramos sin saltos y rangos con sentido', async () => {
@@ -583,4 +586,105 @@ test('la colección dice a cuánto sale cada copia, deja cambiarlas en el álbum
   assert.match(collectionBody(c, D.summary([{ card: '1-1-001', qty: 1 }]), {}), /data-copias hidden>/);
   const set = collectionBody(c, D.summary([{ card: '1-1-001', qty: 2 }]), { orden: 'set' }); const li = set.slice(set.indexOf('class="ranura tile ')); assert.match(li.slice(0, li.indexOf('</li>')), /data-step="-1"[\s\S]*data-step="1"/);
   const r = D.summary(D.cards.slice(0, 130).map((x) => ({ card: x.id, qty: 1 }))); assert.match(collectionBody(c, r, { mine: false, desde: 60, ruta: '/u/X' }), /href="\/u\/X\?orden=valor&amp;desde=0">Anteriores/); assert.doesNotMatch(collectionBody(c, r, { mine: false, ruta: '/u/X' }), /Anteriores/);
+});
+
+test('las miniaturas piden lo justo y lo que asoma detrás espera su turno', async () => {
+  const t = await (await get('/sets')).text(); const imgs = [...t.matchAll(/<img ([^>]+)>/g)].map((m) => m[1]); const ya = imgs.filter((x) => /(^| )src=/.test(x)); assert.ok(ya.length <= 5, `${ya.length} imágenes de entrada`); // solo la primera expansión, que es la que se ve assert.ok(imgs.filter((x) => x.includes('data-src=')).length > 300); assert.match(ya[0], /fetchpriority="high"/);
+  for (const u of ['/sets', '/cartas', '/set/2-1']) for (const x of [...(await (await get(u)).text()).matchAll(/<img ([^>]+)>/g)].map((m) => m[1])) { if (/srcset=/.test(x)) assert.match(x, /sizes=/); for (const [, w] of x.matchAll(/scale-to-width-down\/(\d+)/g)) assert.ok(Number(w) <= 640, `${u}: ${w}`); }
+});
+
+test('Cartas: de más cara a más barata, sin precio al final y en una sola cuadrícula; el orden por expansión sigue estando', async () => {
+  const s = (q) => D.search(new URLSearchParams(q)).found; const baja = (l) => l.every((c, i) => !i || (l[i - 1].value ?? -1) >= (c.value ?? -1));
+  for (const q of ['', 'q=axel blaze', 'serie=go&rareza=SR', 'orden=caras', 'orden=noexiste']) { const l = s(q); assert.ok(l.length > 5 && baja(l), q); }
+  assert.equal(s('').at(-1).value, null); const b = s('orden=baratas'); assert.equal(b.at(-1).value, null); assert.ok(b[0].value <= b[1].value); assert.ok(s('orden=set').every((c, i, l) => !i || l[i - 1].rank <= c.rank));
+  const t = await (await get('/cartas?q=axel')).text(); assert.doesNotMatch(t, /data-grupo/); assert.equal((t.match(/<ul class="tiles">/g) ?? []).length, 1); assert.match(t, /value="" checked/); assert.match(t, /class="price price-[lr]"><b><span class="vh">unos /);
+  const g = await (await get('/cartas?orden=set')).text(); assert.match(g, /data-grupo="1-1"/); assert.match(g, /value="set" checked/); assert.match(g, /data-have/);
+});
+
+test('Cartas: los filtros se combinan con la búsqueda y con cualquier orden, y se ven y se quitan', async () => {
+  const mine = new Map([['1-1-001', 1]]); for (const orden of ['', 'baratas', 'set', 'nombre']) { const l = D.search(new URLSearchParams({ q: 'mark evans', serie: 'ie', precio: 'real', tengo: 'nole', orden }), mine).found; assert.ok(l.length > 3, orden); for (const c of l) { assert.equal(D.setByCode.get(c.set).serie, 'ie'); assert.ok(c.price && c.price.k !== 'r'); assert.notEqual(c.id, '1-1-001'); assert.match(c.hay, /mark/); } }
+  const t = await (await get('/cartas?q=mark&serie=go&rareza=SR&orden=baratas')).text(); const quita = [...t.matchAll(/<a href="([^"]+)" data-quita="(\w+)"/g)].map((m) => [m[2], m[1].replaceAll('&#38;', '&').replaceAll('&amp;', '&')]); assert.deepEqual(quita.map((x) => x[0]), ['serie', 'rareza']); assert.equal(quita[0][1], '/cartas?q=mark&rareza=SR&orden=baratas');
+  assert.match(await (await get('/cartas?q=zzzz&serie=go')).text(), /data-quita="serie"/);
+});
+
+test('Cartas: se encuentra por nombre español, japonés, romaji y código, y dice cuántas hay de un jugador', async () => {
+  const s = (q) => D.search(new URLSearchParams({ q })).found; const axel = (c) => /Axel Blaze/.test(c.name); for (const q of ['axel blaze', 'gouenji', '豪炎寺']) { const l = s(q); assert.ok(l.length > 20 && l.filter(axel).length > l.length * 0.8, q); } assert.ok(s('axel').some(axel));
+  for (const q of ['IG-15 043', 'ig-15-043', 'IG-15 043/080']) assert.equal(s(q)[0].id, 'IG-15-043', q); assert.equal(s('1-1 001')[0].id, '1-1-001'); assert.equal(D.search(new URLSearchParams({ q: '1-1 001', orden: 'nombre' })).found[0].id, '1-1-001');
+  const [x] = D.quien('gouenji'); assert.equal(x.name, 'Axel Blaze'); assert.deepEqual(D.quien('a'), []); assert.deepEqual(D.quien(''), []); assert.deepEqual(D.quien('IG-15 043'), []);
+  resetLimits(); const t = await (await api('/parcial/cartas?q=gouenji', { items: x.cards.slice(0, 3).map((c) => ({ card: c.id, qty: 2 })) })).text(); assert.match(t, new RegExp(`<b>Axel Blaze</b><span>${x.cards.length} cartas suyas`)); assert.match(t, />tienes 3</);
+});
+
+test('ninguna página monta direcciones de imagen por su cuenta y el color del hueco sale de la carta', async () => {
+  for (const f of ['app.js', 'buzon.js', 'fotos.js', 'vt.js']) assert.doesNotMatch(fs.readFileSync(path.join(import.meta.dirname, '../public/js', f), 'utf8'), /wikia|scale-to-width/, f);
+  const raiz = path.join(import.meta.dirname, '..'); for (const f of ['lib/views.js', 'lib/imagenes.js', 'lib/vista-buzon.js', 'public/js/escaner.js', 'public/js/carta3d.js']) assert.doesNotMatch(fs.readFileSync(path.join(raiz, f), 'utf8'), /revision\/latest/, `${f}: solo en public/js/imagen.js`);
+  const c = D.cardById.get('1-1-001'); try { c.color = '#c0ffee'; assert.match(await (await get('/cartas?q=1-1 001')).text(), /data-foto="1-1-001" data-tono="#c0ffee"/); c.color = '"><b>'; assert.doesNotMatch(await (await get('/cartas?q=1-1 001')).text(), /data-foto="1-1-001" data-tono/); } finally { delete c.color; }
+});
+test('la portada solo enseña cartas especiales con una venta o con dos anuncios distintos', async () => {
+  const t = await (await get('/')).text(); const ids = [...t.matchAll(/data-vit="\{&#34;id&#34;:&#34;([\w-]+)/g)].map((m) => m[1]); assert.ok(ids.length >= 3);
+  for (const id of ids) { const c = D.cardById.get(id); assert.equal(D.especial(c), 3, id); assert.ok(D.contrastada(c), id); }
+  const o = (url, k = 'oferta') => ({ k, url, eur: 1 }); const c = (obs) => ({ price: { k: 'o', v: 100 }, obs }); assert.ok(!D.contrastada(c([o('a')]))); assert.ok(!D.contrastada(c([o('a'), o('a')]))); assert.ok(D.contrastada(c([o('a'), o('b')]))); assert.ok(D.contrastada(c([o('a', 'venta')])));
+});
+
+test('expansiones: el nombre no repite el número, el código va siempre al lado y lo de antes se sigue encontrando', async () => {
+  const S = (c) => D.setByCode.get(c); assert.equal(S('2-4').name, 'La amenaza invasora'); assert.equal(S('IG-08').name, 'Chrono Stones: más allá del tiempo'); assert.equal(S('IG-00').name, 'Aires nuevos en el Raimon'); assert.equal(S('IG-13').name, 'Inazuma Generation 2');
+  for (const s of D.sets) assert.doesNotMatch(s.name, /, parte \d|^Parte \d|, [PA]\d$/, s.code); const s = (q) => new Set(D.search(new URLSearchParams({ q })).found.map((c) => c.set));
+  for (const q of ['La amenaza invasora, parte 4', '2-4']) assert.ok(s(q).has('2-4'), q); assert.ok(s('chrono stones 2').has('IG-08')); assert.equal(s('la amenaza invasora').size >= 4, true);
+  const t = await (await get('/sets')).text(); for (const x of D.sets) assert.ok(t.includes(`<span class="cod"><span class="vh">código </span>${x.code}</span> ${x.name.replace(/&/g, '&#38;')}`), x.code); assert.match(t, /data-busca="[^"]*la amenaza invasora, parte 4/);
+  const set = await (await get('/set/2-4')).text(); assert.match(set, /<h1><span class="cod">/); assert.match(set, /class="set-jp" lang="ja">脅威/); assert.match(await (await get('/cartas')).text(), /<option value="2-4" >2-4: La amenaza invasora</);
+  const pipe = fs.readFileSync(path.join(import.meta.dirname, '../pipeline/build_app_data.py'), 'utf8'); for (const c of ['1-1', '2-4', '3-1', 'IG-08', 'EP-06', 'EPD-03']) assert.ok(pipe.includes(`"${c}": ("${S(c).serie}", "${S(c).name}"`), `el origen dice lo mismo: ${c}`);
+});
+
+test('la carta grande tiene un formato fijo, sin depender del escaneo', async () => {
+  for (const [id, f] of [['IG-08-005', '0 0 630 880'], ['3-3-01', '0 0 630 880'], ['EP-01-055', '0 0 880 630']]) { const t = await (await get(`/carta/${id}`)).text(); assert.match(t, new RegExp(`class="c3d-talla" viewBox="${f}"`), id); }
+  assert.doesNotMatch(fs.readFileSync(path.join(import.meta.dirname, '../public/css/app.css'), 'utf8'), /\.c3d[^{,]*\[data-talla/);
+});
+
+const busca = (q, mas = {}) => D.search(new URLSearchParams({ q, ...mas }));
+test('Cartas: un código vale escrito de cualquier forma y el de una expansión no se confunde con el de una carta', () => {
+  for (const q of ['ig15 43', 'ig15 043', 'IG15-043', 'ig15043', 'IG-15-043/080', 'IG-15 043/080', 'ig 15 43']) assert.deepEqual(busca(q).found.map((c) => c.id), ['IG-15-043'], q);
+  for (const [q, id] of [['EP-01 01', 'EP-01-001'], ['ep1 1', 'EP-01-001'], ['p2 5', 'P2-05'], ['P 25', 'P-25'], ['1-1 1', '1-1-001'], ['igp3 11', 'IG-P3-011']]) assert.equal(busca(q).found[0].id, id, q);
+  assert.ok(busca('ig15').found.length >= 80); assert.equal(busca('P2').found[0].set, 'P2');
+  for (const c of D.cards.filter((x, i) => !x.var && i % 9 === 0)) assert.equal(busca(`${c.set.replace('-', c.set.startsWith('IG') || c.set.startsWith('E') ? '' : '-')} ${Number(c.num)}`).found.slice(0, 3).some((x) => x.id === c.id), true, c.id);
+});
+
+test('Cartas: las erratas leves se entienden, solo si no hay nada tal cual, y se avisa', async () => {
+  for (const [q, n] of [['Axel Blze', 'Axel Blaze'], ['Axle Blaze', 'Axel Blaze'], ['Goenji', 'Axel Blaze'], ['Mark Evns', 'Mark Evans'], ['Riamon', 'Raimon'], ['amenasa invasora', 'La amenaza invasora']]) { const r = busca(q); assert.equal(r.cerca, n, q); assert.ok(r.found.length > 20, q); }
+  for (const q of ['axel blaze', 'gouenji', 'raimon', '']) assert.equal(busca(q).cerca, '', q); for (const q of ['zzzz', 'qwerty', 'IG-15 999']) { const r = busca(q); assert.equal(r.found.length, 0, q); assert.equal(r.cerca, '', q); }
+  assert.equal(busca('axel blaze', { set: '1-2', rareza: 'XR' }).cerca, '', 'que un filtro lo deje vacío no es una errata');
+  assert.match(await (await get('/cartas?q=Axel+Blze')).text(), /Resultados para <b>Axel Blaze<\/b>/); assert.doesNotMatch(await (await get('/cartas?q=axel+blaze')).text(), /Resultados para/);
+});
+
+test('Cartas: en español, romaji o japonés salen todas las cartas del jugador', async () => {
+  const ids = (q) => busca(q).found.map((c) => c.id).sort(); const axel = ids('axel blaze'); assert.ok(axel.length > 100); for (const q of ['gouenji shuuya', 'Gouenji', '豪炎寺', '豪炎寺 修也', '豪炎寺修也', 'ishido shuuji']) assert.deepEqual(ids(q), axel, q);
+  for (const id of ['FF-016', 'FF-017', 'S1-02', 'IG-05-040', 'IG-11-092']) assert.ok(axel.includes(id), id);
+  const otros = new Map(); for (const c of D.cards.filter(D.esJugador)) { const [n, r, j] = [c.name, c.romaji, c.jp].map((x) => (x ? x.split(' / ') : [])); n.forEach((k, i) => { if (!otros.has(k)) otros.set(k, { suyas: [], alias: new Set([k]) }); const o = otros.get(k); o.suyas.push(c.id); for (const l of [r, j]) if (l.length === n.length && l[i]) o.alias.add(l[i]); }); }
+  for (const [k, o] of otros) for (const a of o.alias) { const s = new Set(ids(a)); assert.deepEqual(o.suyas.filter((x) => !s.has(x)), [], `${k} buscado como ${a}`); }
+  assert.match(await (await get('/carta/IG-13-071')).text(), /href="\/cartas\?q=Axel%20Blaze">Verlas todas/);
+});
+
+test('Cartas: la cabecera con el nombre solo sale si se busca a esa persona', async () => {
+  for (const q of ['Raimon', 'Aire']) assert.doesNotMatch(await (await get(`/cartas?q=${q}`)).text(), /class="gente"/, q);
+  for (const [q, n] of [['endou', 'Mark Evans'], ['kidou', 'Jude Sharp'], ['axel', 'Axel Blaze']]) assert.match(await (await get(`/cartas?q=${q}`)).text(), new RegExp(`class="gente"><b>${n}`), q);
+});
+
+test('Cartas y expansión: solo se piden de entrada las primeras imágenes, y desde la página 3 se puede volver', async () => {
+  for (const [u, max] of [['/cartas', 4], ['/set/2-1', 6]]) { const t = await (await get(u)).text(); const i = [...t.matchAll(/<img ([^>]+)>/g)].map((m) => m[1]).filter((x) => /scale-to|revision/.test(x)); assert.ok(i.filter((x) => /(^| )src=/.test(x)).length <= max, u); assert.ok(i.filter((x) => /data-src=/.test(x)).length > 40, u); }
+  assert.match(await (await get('/cartas?p=3')).text(), /href="\/cartas\?p=2">Ver las anteriores/); assert.doesNotMatch(await (await get('/cartas')).text(), /Ver las anteriores/);
+});
+
+test('las imágenes pequeñas y las apaisadas no piden de más', async () => {
+  const t = await (await get('/set/2-1')).text(); const peek = t.slice(t.indexOf('data-peek')); assert.match(peek.slice(0, 2500), /max-width: 640px\) 48px, 210px/); assert.match(t, /class="cell"[^>]+data-ss="[^"]+160w/);
+  assert.match(await (await get('/carta/3-1-01')).text(), /sizes="\(max-width: 640px\) and \(min-resolution: 2\.5dppx\) calc\(92vw \* 0\.66\), \(max-width: 640px\) 92vw, 532px"/);
+});
+
+test('la mejor carta de la portada es la de más valor, con cualquier escaneo, y lo orientativo no pasa por delante de un precio real', async () => {
+  const mejor = async (ids) => { resetLimits(); const t = await (await api('/parcial/resumen', { items: ids.map((card) => ({ card, qty: 1 })) })).text(); return JSON.parse(/data-vit="([^"]+)"/.exec(t)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))).id; };
+  const orden = (k) => D.cards.filter((c) => c.price && (k === 'r') === (c.price.k === 'r')).sort((a, b) => b.value - a.value); const caras = orden('v'), r = orden('r')[0], barata = caras.at(-1); assert.ok(r.value > barata.value);
+  assert.equal(await mejor([r.id, barata.id]), barata.id); assert.equal(await mejor([r.id]), r.id); assert.equal(await mejor(['1-1-001', caras[0].id, r.id]), caras[0].id);
+  const [ancha, menos] = [caras.find((c) => c.img[0][2] > c.img[0][3]), barata]; assert.equal(await mejor([menos.id, ancha.id]), ancha.id, 'apaisada');
+});
+
+test('las barras de progreso se distinguen de su fondo: 3:1', () => {
+  const css = fs.readFileSync(path.join(import.meta.dirname, '../public/css/tokens.css'), 'utf8'); const luz = (v) => { const [r, g, b] = /#([0-9a-f]{6})/.exec(css.slice(css.indexOf(`${v}:`)))[1].match(/../g).map((x) => { const c = parseInt(x, 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const k = (luz('--color-paper-2') + 0.05) / (luz('--color-progreso') + 0.05); assert.ok(k >= 3, k.toFixed(2)); assert.match(fs.readFileSync(path.join(import.meta.dirname, '../public/css/app.css'), 'utf8'), /progress::-webkit-progress-bar \{ background: var\(--color-paper-2\)/);
 });

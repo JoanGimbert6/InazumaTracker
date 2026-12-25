@@ -1,0 +1,29 @@
+// Direcciones de las imágenes de carta. Lo usan el servidor y las páginas, para que las dos partes pidan lo mismo.
+// Una imagen es [ruta, versión, ancho, alto, tono]. Si la ruta empieza por /img/carta/ es un escaneo propio; si no, está en la wiki.
+const WIKI = 'https://static.wikia.nocookie.net/inazuma-eleven/images';
+/** Anchos a los que se guardan los escaneos propios, además del original (pipeline/prepara_escaneos.py usa los mismos). */
+export const ANCHOS = [160, 240, 320, 480, 640, 960];
+/** En la wiki además hay uno de 100, para las miniaturas de 48 a 60 px. Los propios no lo tienen en disco. */
+const EN_WIKI = [100, ...ANCHOS];
+export const propia = (im) => im[0].startsWith('/img/carta/');
+/** Los que existen de un escaneo propio de `w` píxeles: los que son bastante menores que él, y él mismo. */
+export const anchosDe = (w) => [...ANCHOS.filter((a) => a < w * 0.9), w];
+/** La imagen a `w` píxeles de ancho, o al siguiente tamaño que haya. Sin `w`, o si no llega, el original. */
+export function foto(im, w) {
+  const [ruta, ver, ancho] = im;
+  if (propia(im)) return `${ruta}-${(w && anchosDe(ancho).find((a) => a >= w)) || ancho}.webp?v=${ver}`;
+  const a = EN_WIKI.find((x) => x >= w) ?? w; return `${WIKI}/${ruta}/revision/latest${a && a < ancho ? `/scale-to-width-down/${a}` : ''}?cb=${ver}`;
+}
+/** Las resoluciones que se ofrecen, para que elija el navegador. Sin `tope`, todas las útiles hasta el original; con él, solo miniaturas. */
+export function juego(im, tope) {
+  const w = im[2]; const l = (as) => as.map((a) => `${foto(im, a)} ${a}w`);
+  if (propia(im)) return l(anchosDe(w).filter((a) => (tope ? a <= tope : a >= Math.min(320, w)))).join(', ');
+  if (tope) return [...l(EN_WIKI.filter((a) => a < w * 0.9 && a <= tope)), ...(w <= tope ? [`${foto(im)} ${w}w`] : [])].join(', ');
+  const u = (a) => `${WIKI}/${im[0]}/revision/latest/scale-to-width-down/${a}?cb=${im[1]}`; const grande = w > 2400;
+  return [...[320, 480, 720, 960, 1280, 1680].filter((a) => a < w).map((a) => `${u(a)} ${a}w`), `${grande ? u(2000) : foto(im)} ${grande ? 2000 : w}w`].join(', ');
+}
+/** De una dirección ya hecha a su imagen, sabiendo el ancho del original. Null si es de otro sitio, como una foto del usuario. */
+export function deUrl(src, w) {
+  const a = /(\/img\/carta\/[\w-]+-\d)-\d+\.webp\?v=(\w+)$/.exec(src); if (a) return [a[1], a[2], w];
+  const b = /^https:\/\/static\.wikia\.nocookie\.net\/inazuma-eleven\/images\/(.+)\/revision\/latest(?:\/scale-to-width-down\/\d+)?\?cb=(\d+)$/.exec(src); return b && [b[1], b[2], w];
+}

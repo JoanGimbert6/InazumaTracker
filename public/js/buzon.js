@@ -106,7 +106,8 @@ if (form) {
       }));
       if (d.n > d.cartas.length) halladas.append(nodo('li', `Hay ${d.n - d.cartas.length} más. Escribe el código para afinar.`, 'why'));
       if (!d.n) halladas.append(nodo('li', 'Ninguna carta coincide.', 'why'));
-      cuantas.textContent = d.n === 1 ? '1 carta encontrada' : `${d.n} cartas encontradas`;
+      if (d.cerca) halladas.prepend(nodo('li', `Resultados para ${d.cerca}.`, 'why'));
+      cuantas.textContent = `${d.cerca ? `Resultados para ${d.cerca}: ` : ''}${d.n === 1 ? '1 carta encontrada' : `${d.n} cartas encontradas`}`;
     } catch (e) { if (e.name !== 'AbortError') falla('No se han podido buscar las cartas. Comprueba la conexión.'); }
   }
   buscar?.addEventListener('input', () => { clearTimeout(tb); tb = setTimeout(busca, 220); });
