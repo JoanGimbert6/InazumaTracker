@@ -150,7 +150,8 @@ test('fusión conserva mayor cantidad, rellena vacíos, no pisa llenos y acepta 
   const rMerge = await fetch(base + '/api/coleccion/fusionar', { method: 'POST', headers: { 'content-type': 'application/json', origin: base, cookie: ck }, body: payload });
   assert.equal(rMerge.status, 200);
   const rResumen = await fetch(base + '/parcial/resumen', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: payload });
-  assert.equal(rResumen.status, 413);
+  assert.equal(rResumen.status, 200);
+  const rTope = await fetch(base + '/parcial/resumen', { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ items: [], relleno: 'x'.repeat(2 * 1024 * 1024) }) }); assert.equal(rTope.status, 413, 'por encima de 2 MB se sigue rechazando');
 });
 test('CSV neutraliza fórmulas con espacios o \\r, entrecomilla \\r y limpia saltos de nota', async () => {
   resetLimits();
@@ -555,4 +556,31 @@ test('la colección se pide por partes: orden, búsqueda, repes, más cartas, á
 test('una colección pública no enseña botones para añadir ni quitar', async () => {
   resetLimits(); const ck = await signup('Escaparate'); await api('/api/coleccion', { card: '1-1-001', qty: 2 }, ck); await form('/cuenta/publica', { publica: '1' }, { cookie: ck });
   for (const u of ['/u/Escaparate', '/u/Escaparate?orden=set']) { const t = await (await get(u)).text(); assert.match(t, /×2/); assert.doesNotMatch(t, /data-step|data-cae|data-album=/); }
+});
+
+test('una colección de 4.000 cartas con notas cabe en la portada y en los filtros', async () => {
+  resetLimits(); const items = D.cards.slice(0, 4000).map((c) => ({ card: c.id, qty: 1, cond: 'NM', paid: 350, note: 'x'.repeat(60) })); assert.ok(JSON.stringify({ items }).length > 400_000);
+  const r = await api('/parcial/resumen', { items }); assert.equal(r.status, 200); assert.match(await r.text(), /4\.000 cartas distintas/);
+  const c = await api('/parcial/cartas?tengo=sile', { items }); assert.equal(c.status, 200); assert.match(await c.text(), />4\.000 cartas</);
+});
+
+test('«vendidas» son solo las que valen lo que se ha pagado, no las limitadas por un anuncio', async () => {
+  const tope = D.cards.filter((c) => c.price?.k === 'v' && c.price.tope_oferta); assert.ok(tope.length); for (const c of tope) assert.ok(!D.vendida(c) && !D.topSold.includes(c), c.id);
+  const home = await (await get('/')).text(); const ver = /href="(\/cartas\?precio=venta[^"]+)"/.exec(home)[1].replaceAll('&amp;', '&').replaceAll('&#38;', '&');
+  const t = await (await get(ver)).text(); const k = [...t.slice(t.indexOf('data-results')).matchAll(/class="pk pk-(\w)"/g)].map((m) => m[1]); assert.ok(k.length > 20); assert.ok(k.slice(0, 40).every((x) => x === 'v')); assert.match(t, new RegExp(D.topSold[0].name));
+  const primera = JSON.parse(/data-vit="([^"]+)"/.exec(home)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))); assert.equal(primera.k, 'v');
+});
+
+test('gráficos y textos: eje entero si no hay variación, tramos sin saltos y rangos con sentido', async () => {
+  const p4 = await (await get('/carta/IG-P4-003')).text(); assert.match(p4.slice(p4.indexOf('class="chart-y"')), /^[\s\S]{0,900}>0\s€</);
+  const hist = await (await get('/carta/IG-00-011')).text(); const tramos = [...hist.slice(hist.indexOf('class="hist"')).matchAll(/<th scope="row">([^<]+)</g)].map((m) => m[1]); const i = tramos.findIndex((x) => x.startsWith('20,00')); assert.ok(i < 0 || tramos[i - 1].startsWith('10,00'), tramos.join(' | '));
+  const comun = await (await get('/carta/2-3-02')).text(); assert.doesNotMatch(comun, /entre ([\d,]+)\s€ y \1\s€/); assert.match(comun, /casi todas rondan/);
+  const dispar = D.cards.find((c) => c.noPriceReason === 'ventas_dispares' && D.prices[c.id].lo); const d = await (await get(`/carta/${dispar.id}`)).text(); assert.match(d, /value-none">Entre /);
+});
+
+test('la colección dice a cuánto sale cada copia, deja cambiarlas en el álbum y permite volver atrás', () => {
+  const c = { user: null, items: [], mine: new Map() }; const una = D.cardById.get('1-1-001'); const t = collectionBody(c, D.summary([{ card: '1-1-001', qty: 3 }]), {}); assert.match(t, /data-copias >3 copias a /); assert.ok(t.includes(`data-u="${una.value}"`));
+  assert.match(collectionBody(c, D.summary([{ card: '1-1-001', qty: 1 }]), {}), /data-copias hidden>/);
+  const set = collectionBody(c, D.summary([{ card: '1-1-001', qty: 2 }]), { orden: 'set' }); const li = set.slice(set.indexOf('class="ranura tile ')); assert.match(li.slice(0, li.indexOf('</li>')), /data-step="-1"[\s\S]*data-step="1"/);
+  const r = D.summary(D.cards.slice(0, 130).map((x) => ({ card: x.id, qty: 1 }))); assert.match(collectionBody(c, r, { mine: false, desde: 60, ruta: '/u/X' }), /href="\/u\/X\?orden=valor&amp;desde=0">Anteriores/); assert.doesNotMatch(collectionBody(c, r, { mine: false, ruta: '/u/X' }), /Anteriores/);
 });
