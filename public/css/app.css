@@ -30,7 +30,7 @@ button, summary, select { cursor: pointer; }
 .mark { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: var(--space-md); font-size: 1.25rem; font-weight: 400; font-stretch: 106%; letter-spacing: -0.012em; text-decoration: none; line-height: 1; }
 .mark b { font-weight: 680; }
 .simbolo { flex: none; fill: var(--color-accent); }
-.simbolo .rayo { fill: var(--color-rayo); stroke: var(--color-ink); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
+.simbolo .rayo { fill: var(--color-rayo); stroke: var(--color-ink); stroke-width: 2.8; stroke-linejoin: round; paint-order: stroke; }
 .top-nav { display: flex; gap: var(--space-2xs); margin-right: auto; }
 .top-nav a, .who { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 44px; min-width: 44px; padding-inline: var(--space-sm); text-decoration: none; color: var(--color-ink-2); font-weight: 520; white-space: nowrap; border-radius: var(--radius-control); }
 .top-nav a:hover, .who:hover, .ico:hover { background: var(--color-paper-2); color: var(--color-ink); }

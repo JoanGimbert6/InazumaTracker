@@ -57,7 +57,7 @@ En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del us
 ## Color, logo y movimiento
 
 - Colores en `public/css/tokens.css`: blanco, negro y rojo `#ff4a4a`. El amarillo `#fcd836` solo sale al escanear, al conseguir una carta y al completar una expansión. Sobre rojo y amarillo el texto va en negro, porque el blanco no llega a contraste AA. Los errores llevan una señal, y subir o bajar se dice con flecha, signo y palabra.
-- El logo es `docs/logo/campo.svg`, con un rayo en cada mitad. `lamina-roja.png` lo enseña también sin rayo; `lamina.png` tiene las tres propuestas de antes.
+- El logo aplicado es `docs/logo/campo-partido.svg`: una carta en dos mitades y un rayo que se parte con ellas. `campo-dos-rayos.svg` y `campo-sin-rayo.svg` son las versiones guardadas. `lamina-roja.png` compara las dos con rayo; `lamina.png` tiene las tres propuestas de antes.
 - Lo que se mueve usa `transform` y `opacity`, y se queda quieto con `prefers-reduced-motion`. Entre la lista y la ficha la carta viaja con View Transitions (`public/js/vt.js`); donde no existen, la página cambia sin más.
 
 ## Cómo está hecho
