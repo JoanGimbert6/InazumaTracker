@@ -226,7 +226,7 @@ export class Votos {
   /** Las que más han sonado, de mejor a peor */
   candidatas(max = 3) {
     const s = new Map(), pon = (o, x) => { const v = s.get(o.clave) ?? { ...o, n: 0 }; v.n += x; s.set(o.clave, v); };
-    for (const { orden, huella } of this.l) { for (const o of orden) if (o.lp > -5) pon(o, o.p * Math.exp(o.lp / 3)); for (const o of huella) if (o.s > .5) pon(o, (o.s - .4) * 2); }
+    for (const { orden, huella } of this.l) { for (const o of orden) if (o.lp > -5) pon(o, o.p * Math.exp(o.lp / 3)); for (const o of huella) if (o.s > .58) pon(o, (o.s - .4) * 2); }
     return [...s.values()].sort((a, b) => b.n - a.n).filter((o, i, l) => o.n > l[0].n * .03).slice(0, max);
   }
 }
