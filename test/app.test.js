@@ -623,3 +623,17 @@ test('la portada solo enseña cartas especiales con una venta o con dos anuncios
   for (const id of ids) { const c = D.cardById.get(id); assert.equal(D.especial(c), 3, id); assert.ok(D.contrastada(c), id); }
   const o = (url, k = 'oferta') => ({ k, url, eur: 1 }); const c = (obs) => ({ price: { k: 'o', v: 100 }, obs }); assert.ok(!D.contrastada(c([o('a')]))); assert.ok(!D.contrastada(c([o('a'), o('a')]))); assert.ok(D.contrastada(c([o('a'), o('b')]))); assert.ok(D.contrastada(c([o('a', 'venta')])));
 });
+
+test('expansiones: el nombre no repite el número, el código va siempre al lado y lo de antes se sigue encontrando', async () => {
+  const S = (c) => D.setByCode.get(c); assert.equal(S('2-4').name, 'La amenaza invasora'); assert.equal(S('IG-08').name, 'Chrono Stones: más allá del tiempo'); assert.equal(S('IG-00').name, 'Aires nuevos en el Raimon'); assert.equal(S('IG-13').name, 'Inazuma Generation 2');
+  for (const s of D.sets) assert.doesNotMatch(s.name, /, parte \d|^Parte \d|, [PA]\d$/, s.code); const s = (q) => new Set(D.search(new URLSearchParams({ q })).found.map((c) => c.set));
+  for (const q of ['La amenaza invasora, parte 4', '2-4']) assert.ok(s(q).has('2-4'), q); assert.ok(s('chrono stones 2').has('IG-08')); assert.equal(s('la amenaza invasora').size >= 4, true);
+  const t = await (await get('/sets')).text(); for (const x of D.sets) assert.ok(t.includes(`<span class="cod"><span class="vh">código </span>${x.code}</span> ${x.name.replace(/&/g, '&#38;')}`), x.code); assert.match(t, /data-busca="[^"]*la amenaza invasora, parte 4/);
+  const set = await (await get('/set/2-4')).text(); assert.match(set, /<h1><span class="cod">/); assert.match(set, /class="set-jp" lang="ja">脅威/); assert.match(await (await get('/cartas')).text(), /<option value="2-4" >2-4: La amenaza invasora</);
+  const pipe = fs.readFileSync(path.join(import.meta.dirname, '../pipeline/build_app_data.py'), 'utf8'); for (const c of ['1-1', '2-4', '3-1', 'IG-08', 'EP-06', 'EPD-03']) assert.ok(pipe.includes(`"${c}": ("${S(c).serie}", "${S(c).name}"`), `el origen dice lo mismo: ${c}`);
+});
+
+test('la carta grande tiene un formato fijo, sin depender del escaneo', async () => {
+  for (const [id, f] of [['IG-08-005', '0 0 630 880'], ['3-3-01', '0 0 630 880'], ['EP-01-055', '0 0 880 630']]) { const t = await (await get(`/carta/${id}`)).text(); assert.match(t, new RegExp(`class="c3d-talla" viewBox="${f}"`), id); }
+  assert.doesNotMatch(fs.readFileSync(path.join(import.meta.dirname, '../public/css/app.css'), 'utf8'), /\.c3d[^{,]*\[data-talla/);
+});

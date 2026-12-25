@@ -46,7 +46,7 @@ function celebra(d) {
   const caja = e('dialog', 'celebra'); caja.setAttribute('aria-label', `${d.n}, expansión completa`); const mesa = e('div', 'escena'); mesa.dataset.forma = 'abanico'; mesa.setAttribute('aria-hidden', 'true');
   for (const [src, w, h] of d.k) { const s = e('span', 'scan'), i = new Image(w, h); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = src; s.append(i); mesa.append(s); }
   const sello = e('p', 'sello'); sello.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Completa'; const act = e('p', 'vit-btns'), sigue = e('button', 'btn btn-bolt', 'Seguir'); sigue.type = 'button'; sigue.onclick = () => caja.close(); const ver = e('a', 'btn btn-quiet', 'Ver la expansión'); ver.href = `/set/${d.c}`; act.append(sigue); if (location.pathname !== `/set/${d.c}`) act.append(ver);
-  caja.append(mesa, sello, e('h2', '', d.n), e('p', '', `Tienes sus ${d.m} cartas.`), act); caja.addEventListener('close', () => caja.remove()); caja.addEventListener('click', (x) => { if (x.target === caja) caja.close(); }); document.body.append(caja); caja.showModal(); navigator.vibrate?.([30, 60, 30]);
+  caja.append(mesa, sello, (() => { const h = e('h2'); h.append(e('span', 'cod', d.c), ` ${d.n}`); return h; })(), e('p', '', `Tienes sus ${d.m} cartas.`), act); caja.addEventListener('close', () => caja.remove()); caja.addEventListener('click', (x) => { if (x.target === caja) caja.close(); }); document.body.append(caja); caja.showModal(); navigator.vibrate?.([30, 60, 30]);
   if (quieto.matches) return; const cartas = $$('.scan', mesa);
   cartas.toReversed().forEach((c, i) => { const t = getComputedStyle(c).transform; c.animate([{ transform: `translate(-50%, 130%) rotate(${i % 2 ? 40 : -40}deg)`, opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: t }], { duration: 620, delay: i * 120, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.06)', fill: 'backwards' }).finished.then(() => brilla(c)).catch(() => {}); });
   sello.animate([{ transform: 'scale(2.4) rotate(-9deg)', opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: 'scale(0.94)', offset: 0.8 }, { transform: 'none' }], { duration: 420, delay: 160 + cartas.length * 120, easing: 'cubic-bezier(0.3, 0, 0.6, 1)', fill: 'backwards' });
@@ -169,7 +169,7 @@ function peek(cell) {
   const p = $('[data-peek]', cell.closest('[data-board]')); const d = cell.dataset; if (p.dataset.now === d.card) return;
   p.dataset.now = d.card; const href = `/carta/${d.card}`;
   const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = d.img;
-  const s = $('.scan', p); s.classList.remove('is-broken'); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
+  const s = $('.scan', p); s.classList.remove('is-broken'); s.classList.toggle('is-wide', !!d.ancha); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
   const a = $('.peek-name a', p); a.href = href; a.textContent = d.name;
   $('.peek-meta', p).textContent = [cell.textContent.trim(), d.rar].filter(Boolean).join(', ');
   const b = document.createElement('b'); const t = document.createElement('span'); const q = $('.price', p); q.className = `price price-${d.c || 'none'}`;
@@ -419,41 +419,54 @@ $('#top-find')?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && l
 
 /* ---------- vitrina de la portada ---------- */
 const vit = $('[data-vitrina]'); const c3d = $('.c3d') ? import('./carta3d.js') : null;
-async function ponVitrina(b, seco) {
-  const { activa } = await c3d; const d = JSON.parse(b.dataset.vit); const caja = $('.c3d', vit); const carta = activa(caja);
-  for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b);
-  const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.sizes = $('.c3d-frente img', caja).sizes; if (d.ss) pre.srcset = d.ss; pre.src = d.s;
-  await Promise.race([pre.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
-  if (b.getAttribute('aria-pressed') !== 'true') return; // ya se ha elegido otra
+/** Baja y descodifica la imagen de una carta sin enseñarla. Se guarda, para que la siguiente esté lista antes de que haga falta. */
+const traidas = new Map();
+function traeCarta(d) {
+  if (!traidas.has(d.id)) { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.draggable = false; i.sizes = $('.c3d-frente img:not(.previa)', vit).sizes; if (d.ss) i.srcset = d.ss; i.src = d.s; traidas.set(d.id, i.decode().then(() => i, () => { traidas.delete(d.id); return null; })); }
+  return traidas.get(d.id);
+}
+const marcaVit = (b) => { for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b); };
+/** Pone otra carta. La que hay no se va hasta que la nueva está cargada y descodificada. `sola`: es la vuelta automática. */
+let pedida = 0;
+async function ponVitrina(b, { seco = false, sola = false } = {}) {
+  const yo = ++pedida; const { activa } = await c3d; const d = JSON.parse(b.dataset.vit); const caja = $('.c3d', vit); const carta = activa(caja); if (!sola) marcaVit(b);
+  const lista = await traeCarta(d); if (yo !== pedida || (sola && (tocada || !lista))) return; // ya se ha elegido otra, o alguien ha tocado mientras llegaba
+  marcaVit(b);
   const pinta = () => {
-    $('.c3d-talla', caja).setAttribute('viewBox', `0 0 ${d.w} ${d.h}`); $('.c3d-sin b', caja).textContent = d.n; $('.c3d-sin span', caja).textContent = d.c; caja.classList.remove('is-broken');
-    const img = $('.c3d-frente img', caja); img.hidden = false; img.alt = `Carta ${d.n}, ${d.c}`; if (d.ss) img.srcset = d.ss; else img.removeAttribute('srcset'); img.src = d.s; caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = d.t; fotos(vit);
+    $('.c3d-talla', caja).setAttribute('viewBox', d.w > d.h ? '0 0 880 630' : '0 0 630 880'); caja.classList.toggle('is-wide', d.w > d.h); $('.c3d-sin b', caja).textContent = d.n; $('.c3d-sin span', caja).textContent = d.c; caja.classList.toggle('is-broken', !lista);
+    const vieja = $('.c3d-frente img:not(.previa)', caja), img = lista ? lista.cloneNode() : vieja; img.alt = `Carta ${d.n}, ${d.c}`; if (lista) { vieja.replaceWith(lista); lista.alt = img.alt; lista.hidden = false; traidas.set(d.id, Promise.resolve(lista)); } else vieja.hidden = true;
+    caja.dataset.foto = d.id; delete caja.dataset.mia; caja.dataset.talla = d.t; caja.dataset.px = Math.min(d.w, d.h); caja.dataset.serie = d.e; $('.c3d-dorso img', caja).src = d.d || `/img/dorso-${d.e}.svg`; if (d.d) caja.dataset.dorso = d.d; else delete caja.dataset.dorso; fotos(vit);
     caja.dataset.brillo = d.b; caja.setAttribute('aria-label', `Carta ${d.n}, ${d.c}. Flechas izquierda y derecha para girarla, Intro para ampliarla.`);
     const pie = $('[data-vit-pie]', vit); const a = $('a', pie); a.href = `/carta/${d.id}`; a.textContent = d.n; $('.vit-nom span', pie).textContent = [d.c, d.r].filter(Boolean).join(', ');
     const p = $('.price', pie); p.className = `price price-${d.k}`; const n = document.createElement('b'), t = document.createElement('span'); n.textContent = (d.k === 'l' || d.k === 'r' ? '~' : '') + d.p; t.className = `pk pk-${d.k}`; t.textContent = d.kt; p.replaceChildren(n, ' ', t);
   };
-  caja.dataset.serie = d.e; $('.c3d-dorso img', caja).src = d.d || `/img/dorso-${d.e}.svg`; if (d.d) caja.dataset.dorso = d.d; else delete caja.dataset.dorso;
   if (seco) pinta(); else carta.cambia(pinta);
 }
-/* La carta grande cambia sola cada pocos segundos, dando una vuelta. Se para al mirarla de cerca, al elegir una, con el botón y si se pide menos movimiento */
-let turno, vitVista = true; const parada = () => $('[data-c3d-mando="pausa"]', vit)?.getAttribute('aria-pressed') === 'true';
+/* La carta grande cambia sola cada pocos segundos. En cuanto alguien toca la carta, la tira o un mando se para, y no vuelve hasta que se sale de la página */
+let turno, vitVista = true, tocada = false; const sigueVit = () => { const l = $$('[data-vit]', vit); return l[(l.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % l.length]; };
 function espera(ms = 5200) {
-  clearTimeout(turno); if (!vit || quieto.matches) return;
+  clearTimeout(turno); if (!vit || quieto.matches || tocada) return;
+  if (!navigator.connection?.saveData) setTimeout(() => { if (!tocada) c3d.then(() => traeCarta(JSON.parse(sigueVit().dataset.vit))); }, ms / 2);
   turno = setTimeout(async () => {
     const zona = [$('.vit-escena', vit), $('.vit-tira', vit)];
-    if (!document.hidden && vitVista && !parada() && !document.querySelector('dialog[open]') && !zona.some((z) => z.matches(':hover, :focus-within') || $('.is-cogida', z))) { const l = $$('[data-vit]', vit); $('[data-vit-pie]', vit).setAttribute('aria-live', 'off'); await ponVitrina(l[(l.findIndex((x) => x.getAttribute('aria-pressed') === 'true') + 1) % l.length]); }
+    if (!document.hidden && vitVista && !document.querySelector('dialog[open]') && !zona.some((z) => z.matches(':hover') || $(':focus-visible', z))) { $('[data-vit-pie]', vit).setAttribute('aria-live', 'off'); await ponVitrina(sigueVit(), { sola: true }); }
     espera();
   }, ms);
 }
-if (vit) { new IntersectionObserver((l) => { vitVista = l[0].isIntersecting; }, { threshold: 0.3 }).observe($('.vit-escena', vit)); espera(); }
-vit?.addEventListener('click', (e) => { const b = e.target.closest('[data-vit]'); if (b && b.getAttribute('aria-pressed') !== 'true') { $('[data-vit-pie]', vit).setAttribute('aria-live', 'polite'); ponVitrina(b); espera(14000); } });
+if (vit) {
+  new IntersectionObserver((l) => { vitVista = l[0].isIntersecting; }, { threshold: 0.3 }).observe($('.vit-escena', vit)); espera();
+  const para = () => { tocada = true; clearTimeout(turno); $('[data-vit-pie]', vit).setAttribute('aria-live', 'polite'); };
+  for (const z of [$('.vit-escena', vit), $('.vit-tira', vit)]) { z.addEventListener('pointerdown', para, true); z.addEventListener('keydown', (e) => { if (e.key !== 'Tab') para(); }, true); z.addEventListener('click', para, true); }
+  addEventListener('pageshow', (e) => { if (e.persisted) { tocada = false; espera(); } });
+}
+vit?.addEventListener('click', (e) => { const b = e.target.closest('[data-vit]'); if (b && b.getAttribute('aria-pressed') !== 'true') ponVitrina(b); });
 /** Quien ya tiene cartas ve las expansiones que tiene más cerca de completar. */
 function cercanas() { const t = $('[data-cerca]', vit); const casa = $('[data-casa]'); if (!t || !casa) return; casa.replaceChildren(...t.content.children); t.remove(); encola(casa); tonos(casa); $('[data-casa-t]').textContent = 'Las que tienes más cerca'; prepara(casa); }
 /** La mejor carta de quien ya tiene colección va la primera de la tira. */
 function mejor() {
   const t = $('[data-mejor]', vit); if (!t) return; const nueva = t.content.firstElementChild; const id = JSON.parse(nueva.dataset.vit).id; const tira = $('.vit-tira', vit); t.remove();
   if (JSON.parse(tira.firstElementChild.dataset.vit).id === id) return;
-  $$('[data-vit]', tira).find((b) => JSON.parse(b.dataset.vit).id === id)?.remove(); $('[data-mia]', tira)?.remove(); if (tira.children.length > 5) tira.lastElementChild.remove(); nueva.dataset.mia = ''; tira.prepend(nueva); encola(tira); ponVitrina(nueva, true);
+  $$('[data-vit]', tira).find((b) => JSON.parse(b.dataset.vit).id === id)?.remove(); $('[data-mia]', tira)?.remove(); if (tira.children.length > 5) tira.lastElementChild.remove(); nueva.dataset.mia = ''; tira.prepend(nueva); encola(tira); ponVitrina(nueva, { seco: true });
 }
 const small = $('[data-mini]'); const inicial = small?.innerHTML;
 async function drawHome() {
