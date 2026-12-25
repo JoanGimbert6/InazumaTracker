@@ -26,6 +26,8 @@ class Carta {
     d.append(el('img', '', { src: dorso || `/img/dorso-${serie || 'ie'}.svg`, alt: '', draggable: false, referrerPolicy: 'no-referrer' })); c.append(d);
     this.foil = el('span', 'c3d-foil'); this.luz = el('span', 'c3d-luz'); f.append(this.foil, this.luz); this.luzD = el('span', 'c3d-luz'); d.append(this.luzD);
     this.suelo = caja.querySelector('.c3d-suelo'); if (this.img) this.img.draggable = false;
+    // Las caras se pintan a varias veces su tamaño y se reducen: al girar, el navegador las aplana a 1x y sin esto se ven borrosas
+    this.s = Number(getComputedStyle(caja).getPropertyValue('--s')) || 1;
     this.libre = 'libre' in caja.dataset; this.reposo = 'reposo' in caja.dataset && !quieto.matches;
     Object.assign(this, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, base: 0, mx: 0, my: 0, gx: 0, gy: 0, dentro: false, arrastra: false, rapido: 1 });
     if ('entra' in caja.dataset && !quieto.matches) this.y = -200;
@@ -54,8 +56,8 @@ class Carta {
   pinta() {
     const { x, y } = this; const a = (((y % 360) + 540) % 360) - 180; const cara = Math.abs(a) > 90 ? lim(a - Math.sign(a) * 180, 90) : a; const g = Math.min(1, Math.hypot(cara, x) / 28);
     this.carta.style.transform = `translateZ(-1.6px) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
-    this.foil.style.transform = `translate3d(${(cara * 0.62).toFixed(2)}%, ${(x * 0.7).toFixed(2)}%, 0)`; this.foil.style.opacity = (0.34 + g * 0.5).toFixed(3);
-    const luz = `translate3d(${(-cara * 0.9).toFixed(2)}%, ${(x * 1.1).toFixed(2)}%, 0)`; this.luz.style.transform = luz; this.luzD.style.transform = luz; this.luz.style.opacity = this.luzD.style.opacity = (0.25 + g * 0.6).toFixed(3);
+    this.foil.style.transform = `scale(${this.s}) translate3d(${(cara * 0.62).toFixed(2)}%, ${(x * 0.7).toFixed(2)}%, 0)`; this.foil.style.opacity = (0.34 + g * 0.5).toFixed(3);
+    const luz = `scale(${this.s}) translate3d(${(-cara * 0.9).toFixed(2)}%, ${(x * 1.1).toFixed(2)}%, 0)`; this.luz.style.transform = luz; this.luzD.style.transform = luz; this.luz.style.opacity = this.luzD.style.opacity = (0.25 + g * 0.6).toFixed(3);
     if (this.suelo) { const w = Math.abs(Math.cos(a * Math.PI / 180)); this.suelo.style.transform = `scaleX(${(0.35 + w * 0.65).toFixed(3)})`; }
   }
   escucha() {
@@ -103,7 +105,7 @@ export function carta3d({ src, srcset = juego(src, w), sizes = '', w, h, rar = '
   caja.classList.toggle('is-wide', w > h); const talla = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); talla.setAttribute('viewBox', `0 0 ${w} ${h}`); talla.setAttribute('class', 'c3d-talla'); talla.setAttribute('aria-hidden', 'true');
   const img = el('img', '', { alt, decoding: 'async', referrerPolicy: 'no-referrer' }); if (srcset) { img.sizes = sizes || `${Math.round(ANCHO[d.talla] * (w > h ? 1.4 : 1))}px`; img.srcset = srcset; } img.src = src;
   const sin = el('span', 'c3d-sin'); sin.setAttribute('aria-hidden', 'true'); sin.append(el('b', '', { textContent: nombre || alt.replace(/^Carta /, '') }), el('span', '', { textContent: codigo }));
-  const f = el('div', 'c3d-cara c3d-frente'); f.append(talla, sin, img); const c = el('div', 'c3d-carta'); c.append(f); caja.append(el('span', 'c3d-suelo'), c);
+  const f = el('div', 'c3d-cara c3d-frente'); f.append(sin, img); const c = el('div', 'c3d-carta'); c.append(talla, f); caja.append(el('span', 'c3d-suelo'), c);
   caja.tabIndex = 0; caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', `${alt}. Flechas izquierda y derecha para girarla${ampliar ? ', Intro para ampliarla' : ''}.`);
   activa(caja); return caja;
 }

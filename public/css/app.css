@@ -145,7 +145,7 @@ h1 + .lead { margin-top: var(--space-sm); }
 .con-dorsos p + p { margin-top: var(--space-lg); }
 
 /* carta en 3D. El tamaño lo pone la resolucion del escaneo: una carta pequeña se queda pequeña y nitida */
-.c3d { --ancho: 380px; position: relative; width: min(100%, var(--ancho)); perspective: 1800px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: var(--radius-card); }
+.c3d { --s: 2; --ancho: 380px; position: relative; width: min(100%, var(--ancho)); perspective: 1800px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: var(--radius-card); }
 .c3d[data-talla="m"] { --ancho: 320px; }
 .c3d[data-talla="p"] { --ancho: 210px; }
 .c3d.is-wide { --ancho: 532px; }
@@ -155,18 +155,19 @@ h1 + .lead { margin-top: var(--space-sm); }
 .c3d[data-libre] { touch-action: pinch-zoom; }
 .c3d.is-cogida { cursor: grabbing; }
 .c3d-carta { position: relative; transform-style: preserve-3d; }
-.c3d-cara { position: relative; overflow: hidden; border-radius: var(--radius-carta); background: var(--color-paper-2); backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: translateZ(1.6px); }
+.c3d-cara { position: absolute; top: 0; left: 0; width: calc(100% * var(--s)); height: calc(100% * var(--s)); overflow: hidden; transform-origin: 0 0; border-radius: var(--radius-carta); background: var(--color-paper-2); backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: scale(calc(1 / var(--s))) translateZ(1.6px); }
 .c3d-talla { display: block; width: 100%; height: auto; }
 .c3d-cara > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .c3d-cara::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-sombra-3); pointer-events: none; }
-.c3d-dorso { position: absolute; inset: 0; transform: rotateY(180deg) translateZ(1.6px); }
+.c3d-dorso { transform: translateX(calc(100% / var(--s))) scale(calc(1 / var(--s))) rotateY(180deg) translateZ(1.6px); }
 .c3d-canto { position: absolute; inset: 0.4px; border-radius: var(--radius-carta); background: var(--color-canto); }
 .c3d-canto-0 { transform: translateZ(-1.2px); } .c3d-canto-1 { transform: translateZ(-0.4px); } .c3d-canto-2 { transform: translateZ(0.4px); } .c3d-canto-3 { transform: translateZ(1.2px); }
 .c3d-sin { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 9%; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-rule); }
-.c3d-sin b { font-size: 1.375rem; font-weight: 640; line-height: 1.15; overflow-wrap: anywhere; }
-.c3d-sin span { color: var(--color-ink-2); }
+.c3d-sin b { font-size: calc(1.375rem * var(--s)); font-weight: 640; line-height: 1.15; overflow-wrap: anywhere; }
+.c3d-sin span { color: var(--color-ink-2); font-size: calc(1rem * var(--s)); }
 .c3d.is-broken .c3d-sin span::after { content: "\ASin escaneo"; white-space: pre; }
-.c3d-foil, .c3d-luz { position: absolute; inset: -70%; pointer-events: none; }
+/* el brillo se pinta pequeño y se agranda: es un degradado y así no gasta memoria */
+.c3d-foil, .c3d-luz { position: absolute; width: calc(240% / var(--s)); height: calc(240% / var(--s)); left: calc(50% - 120% / var(--s)); top: calc(50% - 120% / var(--s)); pointer-events: none; }
 .c3d.is-viva :is(.c3d-foil, .c3d-luz, .c3d-suelo) { will-change: transform, opacity; }
 .c3d-foil { display: none; mix-blend-mode: color-dodge; }
 .c3d[data-brillo="1"] .c3d-foil { display: block; background: repeating-linear-gradient(118deg, transparent 0 9%, var(--foil-4) 12%, var(--foil-3) 14%, var(--foil-2) 16%, transparent 20% 27%); }

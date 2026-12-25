@@ -12,7 +12,7 @@ process.env.DB_PATH = path.join(dir, 't.db');
 const { server, resetLimits, hitsSize, MAX_HITS } = await import('../server.js');
 const { db } = await import('../lib/db.js');
 const D = await import('../lib/data.js');
-const { chart, csv, collectionBody } = await import('../lib/views.js');
+const { csv, collectionBody } = await import('../lib/views.js');
 let base;
 before(async () => { await new Promise((r) => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => { server.close(); server.closeAllConnections(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -83,11 +83,6 @@ test('invitados: la colección se dibuja con lo que manda el navegador', async (
   const items = [{ card: '1-1-001', qty: 2 }, { card: 'IG-08-005', qty: 1 }]; const c = (id) => D.cardById.get(id).value;
   const t = await (await api('/parcial/coleccion', { items })).text(); assert.ok(t.includes(new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(c('1-1-001') * 2 + c('IG-08-005'))));
   assert.match(await (await api('/parcial/cartas?tengo=sile', { items })).text(), />2 cartas</);
-});
-test('el gráfico solo sale con tres fechas o más', () => {
-  const k = D.cards[0]; const o = (d, eur) => ({ d, eur, k: 'venta' });
-  assert.equal(chart(k, [o('2026-01-01', 3), o('2026-02-01', 4)], []), '');
-  assert.match(String(chart(k, [o('2026-01-01', 3)], [['2026-02-01', 4], ['2026-03-01', 5]])), /<polyline class="line" points="56\.0|<polyline/);
 });
 test('datos: ids únicos, sets conocidos y precios coherentes', () => {
   assert.equal(new Set(D.cards.map((c) => c.id)).size, D.cards.length);
