@@ -5,6 +5,11 @@ import cv2, numpy as np
 RUIDO = np.random.default_rng(3).normal(0, 1, (900, 900, 3)).astype(np.float32)
 U = lambda r, a, b: r.uniform(a, b)
 
+def borra(im, s):
+    """desenfoque; los muy anchos se hacen en pequeño, que se ve igual y tarda mucho menos"""
+    if s < 6: return cv2.GaussianBlur(im, (0, 0), s)
+    k = int(s // 3); h, w = im.shape[:2]; return cv2.resize(cv2.GaussianBlur(cv2.resize(im, (max(4, w // k), max(4, h // k)), interpolation=cv2.INTER_AREA), (0, 0), s / k), (w, h), interpolation=cv2.INTER_LINEAR)
+
 def fondo(r, W, H, otros):
     q = r.random(); base = np.array([U(r, 20, 235)] * 3) + np.array([U(r, -45, 45) for _ in range(3)]); im = np.ones((H, W, 3), np.float32) * base.clip(5, 250)
     if q < .3:  # madera
@@ -18,6 +23,17 @@ def fondo(r, W, H, otros):
             if r.random() < .6: p = np.int32([[x + r.randrange(-W, W), y + r.randrange(-H, H)] for _ in range(4)]); cv2.fillPoly(im, [p], c)
             else: cv2.circle(im, (x, y), r.randrange(5, W // 2), c, -1)
         im = cv2.GaussianBlur(im, (0, 0), U(r, .5, 9))
+    q = r.random()
+    if q < .16:  # camuflaje, piedra, dibujos de tela: manchas de dos o tres colores
+        n = r.randrange(4, 60); a = cv2.resize(RUIDO[r.randrange(600):, r.randrange(600):][:n, :n], (W, H), interpolation=cv2.INTER_CUBIC)
+        for k in range(r.randrange(1, 3)): im = np.where(a[..., k:k + 1] > U(r, -.3, .6), np.float32([U(r, 0, 255) for _ in range(3)]) * .6 + im * .4, im)
+    elif q < .4 and len(otros):  # algo con dibujo muy de cerca: un póster, una alfombra, una tapa
+        c = otros[r.randrange(len(otros))]; e = U(r, 1.6, 6) * W / 300; A = cv2.getRotationMatrix2D((r.uniform(40, 260), r.uniform(40, 380)), U(r, -180, 180), e); A[:, 2] += [W / 2 - 150, H / 2 - 210]; im = borra(cv2.warpAffine(c, A, (W, H), borderMode=cv2.BORDER_REFLECT).astype(np.float32), U(r, .3, 7)) * U(r, .4, 1.1)
+    elif q < .55:  # estantería, cajas, libros
+        for _ in range(r.randrange(8, 40)):
+            x, y, w, h = r.randrange(-20, W), r.randrange(-20, H), r.randrange(4, W // 3), r.randrange(4, H // 2); c = [U(r, 0, 255) for _ in range(3)]; cv2.rectangle(im, (x, y), (x + w, y + h), c, -1)
+            if r.random() < .4: [cv2.line(im, (x + 3, y + t), (x + w - 3, y + t), [255 - v for v in c], 1) for t in range(4, h - 2, r.randrange(4, 12))]
+        im = cv2.GaussianBlur(im, (0, 0), U(r, .3, 3))
     if r.random() < .3 and len(otros):  # más cartas alrededor
         for _ in range(r.randrange(1, 5)):
             c = otros[r.randrange(len(otros))].astype(np.float32); e = U(r, .3, 1.2) * W / 640; A = cv2.getRotationMatrix2D((150, 210), U(r, -180, 180), e); A[:, 2] += [r.uniform(0, W) - 150, r.uniform(0, H) - 210]; cv2.warpAffine(c, A, (W, H), dst=im, borderMode=cv2.BORDER_TRANSPARENT)
@@ -41,9 +57,9 @@ def luces(im, esq, m, r, W, H, k=1.):
             g = np.zeros((H, W), np.float32); x, y = c + np.array([U(r, -.6, .6), U(r, -.8, .8)]) * lado
             if r.random() < .5: cv2.ellipse(g, (int(x), int(y)), (max(2, int(lado * U(r, .04, .3))), max(2, int(lado * U(r, .03, .2)))), U(r, 0, 180), 0, 360, 1, -1)
             else: d = np.array([np.cos(a := U(r, 0, 3.1)), np.sin(a)]) * lado * 2; cv2.line(g, tuple(int(v) for v in (x, y) - d), tuple(int(v) for v in (x, y) + d), 1, max(1, int(lado * U(r, .02, .22))))
-            im = im + cv2.GaussianBlur(g, (0, 0), max(.5, lado * U(r, .01, .1)))[..., None] * U(r, 40, 210) * k * m[..., None]
+            im = im + borra(g, max(.5, lado * U(r, .01, .1)))[..., None] * U(r, 40, 210) * k * m[..., None]
     if r.random() < .4:  # sombra
-        a = U(r, 0, 6.28); yy, xx = np.mgrid[:H, :W]; s = ((xx - c[0]) * np.cos(a) + (yy - c[1]) * np.sin(a)) / lado + U(r, -.5, .5); im = im * (1 - U(r, .15, .6) / (1 + np.exp(np.clip(-s * U(r, 3, 30), -30, 30))))[..., None]
+        a = U(r, 0, 6.28); yy, xx = np.arange(H, dtype=np.float32)[:, None], np.arange(W, dtype=np.float32)[None]; s = ((xx - c[0]) * np.float32(np.cos(a)) + (yy - c[1]) * np.float32(np.sin(a))) / np.float32(lado) + U(r, -.5, .5); im = im * (1 - U(r, .15, .6) / (1 + np.exp(np.clip(-s * U(r, 3, 30), -30, 30))))[..., None]
     if r.random() < .35:  # dedos que sujetan la carta por un borde
         piel = np.array([U(r, 120, 245), 0, 0]); piel[1] = piel[0] * U(r, .62, .82); piel[2] = piel[1] * U(r, .65, .92)
         for _ in range(r.randrange(1, 4)):
@@ -79,7 +95,16 @@ def escena(r, cartas, i, W=320, H=320, ancho=None, perfil='webcam', giro=None):
     """una imagen WxH con la carta i. -> imagen uint8, esquinas (arriba-izquierda de la carta primero)"""
     ancho = ancho or W * U(r, .2, .66); esq = esquinas(r, W, H, ancho, giro); im = fondo(r, W, H, cartas); _, b, m = pone(im, cartas[i], esq, r)
     if r.random() < .5:  # sombra de la carta sobre la mesa
-        s = cv2.GaussianBlur(np.roll(m, (int(ancho * U(r, -.04, .08)), int(ancho * U(r, -.06, .06))), (0, 1)), (0, 0), ancho * U(r, .01, .06) + .5); im = im * (1 - s[..., None] * U(r, .2, .7))
+        s = cv2.GaussianBlur(np.roll(m, (int(ancho * U(r, -.04, .08)), int(ancho * U(r, -.06, .06))), (0, 1)), (0, 0), min(9, ancho * U(r, .01, .06) + .5)); im = im * (1 - s[..., None] * U(r, .2, .7))
+    lado = esq.mean(0); ej = (esq[1] - esq[0], esq[3] - esq[0])
+    if r.random() < .12:  # álbum: las vecinas, alineadas
+        for a_, b_ in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (1, -1), (-1, 1)):
+            e_ = esq + ej[0] * a_ * U(r, 1.05, 1.12) + ej[1] * b_ * U(r, 1.04, 1.1); _, c_, n_ = pone(im, cartas[r.randrange(len(cartas))], e_, r); im = im * (1 - n_[..., None]) + c_ * n_[..., None]
+    if r.random() < .22:  # la mano que la sujeta por detrás
+        piel = np.array([U(r, 130, 245), 0, 0]); piel[1] = piel[0] * U(r, .62, .82); piel[2] = piel[1] * U(r, .65, .92); g_ = np.zeros((H, W), np.float32); u_, v_ = ej[0] / ancho, ej[1] / np.hypot(*ej[1]); z_ = r.choice([-1, 1])
+        cv2.ellipse(g_, tuple(int(t) for t in lado + v_ * ancho * U(r, .5, 1) + u_ * ancho * z_ * U(r, 0, .35)), (int(ancho * U(r, .4, .7)), int(ancho * U(r, .55, 1))), U(r, -40, 40), 0, 360, 1, -1)
+        for k_ in range(r.randrange(2, 5)): p_ = lado + u_ * ancho * z_ * U(r, .1, .3) + v_ * ancho * (k_ * .26 - .35); cv2.line(g_, tuple(int(t) for t in p_), tuple(int(t) for t in p_ + u_ * ancho * z_ * U(r, .38, .75) + v_ * ancho * U(r, -.12, .12)), 1, max(2, int(ancho * U(r, .15, .22))))
+        g_ = cv2.GaussianBlur(g_, (0, 0), max(.7, ancho * .012))[..., None]; som = cv2.resize(RUIDO[:5, :5, :1], (W, H), interpolation=cv2.INTER_CUBIC).reshape(H, W, 1) * 14; im = im * (1 - g_) + (piel * U(r, .6, 1.05) + som) * g_
     if r.random() < .3:  # funda: asoma un borde transparente
         f = cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3)), iterations=max(1, int(ancho * U(r, .01, .035)))), (0, 0), .6); im = im * (1 - f[..., None] * .3) + f[..., None] * U(r, 20, 75); b = b * U(r, .8, 1) + U(r, 0, 28)
     if r.random() < .18:  # funda rígida: un marco de plástico más grande que la carta, con los cantos brillantes

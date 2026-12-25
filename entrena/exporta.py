@@ -19,13 +19,23 @@ def vuelca(capas, sal):
         elif n == 'MaxPool2d': cierra(); k = l.kernel_size; cab.append({'t': 'max', 'k': [k, k] if isinstance(k, int) else list(k)})
     cierra(); h = json.dumps(cab, separators=(',', ':')).encode(); open(sal, 'wb').write(struct.pack('<I', len(h)) + h + bin_); print(sal, len(h) + len(bin_) + 4, 'bytes')
 
+def gemelas(X, L):
+    """cartas con el mismo dibujo: reediciones (R1, R2, barajas...) y parejas casi iguales. El dibujo no puede distinguirlas y hay que preguntar"""
+    import cv2; C = {c['id']: c['name'] for c in json.load(open('data/app/cards.json', encoding='utf8'))}
+    def f(x):  # solo formas: sin color ni luz, y sin el marco
+        g = cv2.resize(cv2.GaussianBlur(cv2.cvtColor(x, cv2.COLOR_RGB2GRAY).astype(np.float32), (0, 0), 1.5), (100, 140), interpolation=cv2.INTER_AREA); m = cv2.GaussianBlur(g, (0, 0), 4); g = cv2.resize(((g - m) / (np.sqrt(cv2.GaussianBlur((g - m) ** 2, (0, 0), 4)) + 4))[4:88, 4:-4], (46, 42), interpolation=cv2.INTER_AREA); g -= g.mean(); return (g / np.linalg.norm(g)).ravel()
+    V = np.stack([f(np.asarray(X[i])) for i in range(len(L))]); S = V @ V.T; n = [set(C[x['id']].split(' / ')) for x in L]; o = []
+    for i, x in enumerate(L):
+        j = [int(k) for k in np.argsort(-S[i]) if k != i and (S[i, k] > .6 or S[i, k] > .42 and n[i] & n[k])][:4]; o.append(list(dict.fromkeys(x['claves'] + [c for k in j for c in L[k]['claves']])))
+    return o
+
 def ojo(d, esc, sal):
     """las dos redes y la huella de cada escaneo, en 8 bits"""
     import cv2, torch.nn.functional as F; from ojo import AH, HH, redes
     ma, hu = redes(); ma.load_state_dict(torch.load(f'{d}/marco.pt', map_location='cpu')); hu.load_state_dict(torch.load(f'{d}/huella.pt', map_location='cpu')); ma.eval(); hu.eval(); vuelca(ma, f'{sal}/marco.bin'); vuelca(hu, f'{sal}/huella.bin')
     X, L = np.load(esc + '.npy', mmap_mode='r'), json.load(open(esc + '.json')); a = torch.from_numpy(np.stack([cv2.resize(X[i], (AH, HH), interpolation=cv2.INTER_AREA) for i in range(len(L))])).permute(0, 3, 1, 2).contiguous().float() / 255 - .5
     with torch.no_grad(): e = torch.cat([F.normalize(hu(b)[:, :, 0, 0]) for b in a.split(128)]).numpy()
-    q = np.clip(np.round(e * 127 / np.abs(e).max(1, keepdims=True)), -127, 127).astype(np.int8); h = json.dumps({'d': e.shape[1], 'c': [f"{x['set']}|{x['num']}" for x in L]}, separators=(',', ':')).encode()
+    G = gemelas(X, L); print(sum(len(g) > len(x['claves']) for g, x in zip(G, L)), 'con otra del mismo dibujo'); q = np.clip(np.round(e * 127 / np.abs(e).max(1, keepdims=True)), -127, 127).astype(np.int8); h = json.dumps({'d': e.shape[1], 'c': [' '.join(g) for g in G]}, separators=(',', ':')).encode()
     open(f'{sal}/huellas.bin', 'wb').write(struct.pack('<I', len(h)) + h + q.tobytes()); print('huellas.bin', len(h) + q.size + 4, 'bytes', len(L), 'cartas')
 
 if __name__ == '__main__':

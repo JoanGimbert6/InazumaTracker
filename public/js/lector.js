@@ -199,13 +199,14 @@ export function juzga(orden) {
   const m = orden[0].lp, z = orden.reduce((s, o) => s + Math.exp(o.lp - m), 0), l = orden.map((o) => ({ ...o, p: Math.exp(o.lp - m) / z }));
   return { estado: m > SEGURA.lp && m - (orden[1]?.lp ?? -40) > SEGURA.margen ? 'segura' : 'duda', orden: l };
 }
+const mismas = (a, b) => (a.claves ?? [a.clave]).some((c) => (b.claves ?? [b.clave]).includes(c)); // llevan el mismo dibujo
 export const DIBUJO = { s: .62, margen: .12, choca: .8 }; // parecido mínimo, ventaja sobre la segunda y desde dónde desmiente a un código
 /** Une el código leído y el dibujo reconocido ([{clave, ids, s}]). El dibujo solo nunca es seguro: hay cartas distintas con el mismo.
  *  -> {estado, orden, dibujo: la carta que dice el dibujo, si lo dice claro} */
 export function junta(orden, huella = []) {
-  const j = juzga(orden), h = huella[0], otra = huella.find((o) => o.clave !== h.clave), dibujo = h && h.s > DIBUJO.s && h.s - (otra?.s ?? 0) > DIBUJO.margen ? h : null;
+  const j = juzga(orden), h = huella[0], otra = huella.find((o) => !mismas(o, h)), dibujo = h && h.s > DIBUJO.s && h.s - (otra?.s ?? 0) > DIBUJO.margen ? h : null;
   if (!dibujo) return { ...j, dibujo };
-  const c = j.orden.find((o) => o.clave === h.clave);
+  const c = j.orden.find((o) => (h.claves ?? [h.clave]).includes(o.clave));
   if (c && c.lp > -5 && j.orden[0].lp - c.lp < 2) return { estado: 'segura', orden: [c, ...j.orden.filter((o) => o !== c)], dibujo }; // las dos pistas dicen lo mismo
   // un código que parece seguro no vale si esa carta se conoce y el dibujo es claramente de otra
   if (j.estado === 'segura' && j.orden[0].sabida && h.s > DIBUJO.choca) return { ...j, estado: 'duda', dibujo };
@@ -221,7 +222,7 @@ export class Votos {
     if (n.size !== 1) return null; const [[k, v]] = n; return v.length >= 2 && pri.get(k) >= 3 ? v[0] : null;
   }
   /** La carta que el dibujo repite en tres de las últimas cinco miradas sin que salga otra: para preguntar por ella, no para darla por buena */
-  propuesta() { const l = this.l.slice(-5).map((x) => x.dibujo).filter(Boolean); return l.length >= 3 && l.every((d) => d.clave === l[0].clave) ? l[0] : null; }
+  propuesta() { const l = this.l.slice(-5).map((x) => x.dibujo).filter(Boolean); return l.length >= 3 && l.every((d) => mismas(d, l[0])) ? l[0] : null; }
   /** Las que más han sonado, de mejor a peor */
   candidatas(max = 3) {
     const s = new Map(), pon = (o, x) => { const v = s.get(o.clave) ?? { ...o, n: 0 }; v.n += x; s.set(o.clave, v); };

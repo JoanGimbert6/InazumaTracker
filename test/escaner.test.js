@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { ZONAS, busca, impreso, indice, juzga, leerZona, recuadro, Votos } from '../public/js/lector.js';
+import { ZONAS, borroso, busca, impreso, indice, junta, juzga, leerZona, recuadro, Votos } from '../public/js/lector.js';
+import { abreHuellas, compara, estadoDe, homografia, lleva, localiza } from '../public/js/ojo.js';
 import { abre, arbol, posibles, ABC } from '../public/js/red.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inazuma-esc-'));
@@ -31,7 +32,7 @@ test('la página carga el lector y explica cuándo funciona la cámara', async (
   assert.match(t, /capture="environment"/); assert.match(t, /HTTPS o en este mismo ordenador/); assert.doesNotMatch(t, /style="|onclick=|<script>/);
   assert.match(r.headers.get('content-security-policy'), /worker-src 'self'/); assert.match(r.headers.get('permissions-policy'), /camera=\(self\)/);
   assert.match(await (await fetch(base)).text(), /href="\/escanear"/);
-  const l = /data-lector="([^"]+)"/.exec(t)[1]; for (const u of [l, '/js/escaner.js', '/js/lector-worker.js', '/js/lector.js', '/js/red.js', '/css/escaner.css']) assert.equal((await fetch(base + u)).status, 200, u);
+  const l = /data-lector="([^"]+)"/.exec(t)[1]; for (const u of [l, '/js/escaner.js', '/js/lector-worker.js', '/js/lector.js', '/js/red.js', '/js/ojo.js', '/js/mirada.js', '/datos/marco.bin', '/datos/huella.bin', '/datos/huellas.bin', '/css/escaner.css']) assert.equal((await fetch(base + u)).status, 200, u);
   assert.equal((await (await fetch(`${base}/api/cartas.json`)).json()).length, D.cards.length);
 });
 test('app.js se carga una sola vez: la página y el escáner piden la misma dirección', async () => {
@@ -39,7 +40,7 @@ test('app.js se carga una sola vez: la página y el escáner piden la misma dire
 });
 test('cada carta tiene su forma impresa y todas se pueden escribir con el alfabeto de la red', () => {
   assert.deepEqual(impreso('1-1', '074', 100), ['1-1074/100', '1-1074A/100']); assert.deepEqual(impreso('IG-06', '025', 68), ['025/068', '025A/068']);
-  assert.equal(impreso('EP-05', '042', 60)[0], 'EP-05-042'); assert.equal(impreso('P', '22', 60)[0], 'P-22'); assert.equal(impreso('R2', '081', 171)[0], 'R2-081/171'); assert.equal(impreso('IG-A4', '017', 20)[0], 'A4-017');
+  assert.equal(impreso('EP-05', '042', 60)[0], 'EP-05-042'); assert.ok(impreso('EPS-01', '012', 12).includes('EP5-01-012')); assert.equal(impreso('P', '22', 60)[0], 'P-22'); assert.equal(impreso('R2', '081', 171)[0], 'R2-081/171'); assert.equal(impreso('IG-A4', '017', 20)[0], 'A4-017');
   for (const c of idx.codigos) for (const f of c.formas) assert.ok([...f].every((l) => ABC.includes(l)), f);
   assert.equal(idx.codigos.reduce((n, c) => n + c.ids.length, 0), cartas.length);
 });
@@ -64,6 +65,34 @@ test('hacen falta varios fotogramas de acuerdo, y dos cartas seguras distintas n
   assert.equal(v.suma(o('a')), null); assert.equal(v.suma(o('a')), null); assert.equal(v.suma(o('a'))?.clave, 'a');
   v = new Votos(); v.suma(o('a')); v.suma(o('b')); v.suma(o('a')); assert.equal(v.suma(o('a')), null); assert.deepEqual(v.candidatas().map((x) => x.clave).sort(), ['a', 'b']);
   v = new Votos(); for (let i = 0; i < 9; i++) assert.equal(v.suma(o('a', -4)), null); assert.equal(v.candidatas()[0].clave, 'a');
+});
+test('el dibujo solo nunca basta: hace falta que el código diga lo mismo', () => {
+  const o = (clave, lp, sabida) => ({ clave, ids: [clave], lp, sabida }), d = (clave, s, mas) => ({ clave, claves: [clave], ids: [clave], s, ...mas });
+  assert.notEqual(junta([], [d('a', .97)]).estado, 'segura'); assert.equal(junta([], [d('a', .97)]).dibujo.clave, 'a');
+  assert.equal(junta([o('a', -3), o('b', -4)], [d('a', .9), d('c', .4)]).estado, 'segura'); assert.equal(junta([o('b', -2), o('a', -9)], [d('a', .9)]).estado, 'duda');
+  assert.equal(junta([o('b', -.01, true)], [d('a', .9)]).estado, 'duda', 'el dibujo desmiente al código si esa carta se conoce'); assert.equal(junta([o('b', -.01, false)], [d('a', .9)]).estado, 'segura', 'si no se conoce, manda el código');
+  assert.equal(junta([], [d('a', .9), d('b', .85)]).dibujo, null, 'dos cartas casi iguales'); assert.equal(junta([o('b', -3)], [d('a', .9, { claves: ['a', 'b'] })]).estado, 'segura', 'dos ediciones con el mismo dibujo: decide el código');
+  const v = new Votos(); for (let i = 0; i < 12; i++) assert.equal(v.suma([], [d('a', .95)]), null); assert.equal(v.propuesta().clave, 'a'); assert.equal(v.candidatas()[0].clave, 'a');
+  const u = new Votos(); u.suma([], [d('a', .9)]); u.suma([], [d('b', .9)]); u.suma([], [d('a', .9)]); assert.equal(u.propuesta(), null);
+});
+const datos = (f) => { const b = fs.readFileSync(pub(`datos/${f}.bin`)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+test('encuentra una carta torcida, la reconoce entre las conocidas y también vista en un espejo', () => {
+  // una carta inventada: borde claro y bloques de color. No hay ningún escaneo en el repositorio
+  let s = 5; const azar = () => (s = (s * 16807) % 2147483647) / 2147483647, B = Array.from({ length: 48 }, () => [azar() * 230 + 10, azar() * 230 + 10, azar() * 230 + 10]), pinta = (x, y) => (x < .04 || y < .03 || x > .96 || y > .97 ? [235, 205, 90] : B[Math.min(47, Math.floor(y * 8) * 6 + Math.floor(x * 6))]);
+  const w = 480, h = 360, escena = (q) => { const m = homografia(q, [[0, 0], [1, 0], [1, 1], [0, 1]]), d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [u, v] = lleva(m, x + .5, y + .5); d.set([...(u >= 0 && v >= 0 && u < 1 && v < 1 ? pinta(u, v) : [92 + (x % 3), 84, 78]), 255], 4 * (y * w + x)); } return { d, w, h }; };
+  const marco = abre(datos('marco')), huella = abre(datos('huella')), q = [[170, 60], [318, 74], [300, 285], [150, 268]], im = escena(q), r = localiza(im, marco); assert.ok(r.p > .5); const caja = r.q.map((p) => Math.min(...q.map((o) => Math.hypot(p[0] - o[0], p[1] - o[1])))); assert.ok(Math.max(...caja) < 24, caja.join());
+  // comparar con 64 cartas que solo tienen un número cada una devuelve la huella tal cual
+  const eje = new Float32Array(64 * 64); for (let i = 0; i < 64; i++) eje[i * 65] = 1; const recta = [[130, 20], [360, 20], [360, 341], [130, 341]], suya = compara(escena(recta), recta, { huella, conocidas: { d: 64, claves: Array.from({ length: 64 }, (_, i) => String(i)), v: eje } }, [0], 64).orden;
+  const v = new Float32Array(128); for (const o of suya) v[Number(o.clave)] = o.s; for (let i = 0; i < 64; i++) v[64 + i] = v[(i * 7 + 3) % 64]; const conocidas = { d: 64, claves: ['suya', 'otra'], v };
+  const c = compara(im, r.q, { huella, conocidas }); assert.equal(c.orden[0].clave, 'suya'); assert.ok(c.orden[0].s > .7, String(c.orden[0].s)); c.esq.forEach((p, i) => assert.ok(Math.hypot(p[0] - q[i][0], p[1] - q[i][1]) < 24));
+  const espejo = q.map(([x, y]) => [w - x, y]), e2 = localiza(escena(espejo), marco), z = compara(escena(espejo), e2.q, { huella, conocidas }, [4, 5, 6, 7]); assert.equal(z.orden[0].clave, 'suya'); assert.ok(z.orden[0].s > .7, String(z.orden[0].s)); assert.ok(Math.hypot(z.esq[0][0] - espejo[0][0], z.esq[0][1] - espejo[0][1]) < 24);
+  const g = abreHuellas(datos('huellas')); assert.ok(g.claves.length > 2500 && g.v.length === g.claves.length * g.d); const claves = new Set(idx.codigos.map((c) => c.clave)); assert.ok(g.claves.every((c) => c.split(' ').every((k) => claves.has(k))));
+  const e = estadoDe(im, q); assert.ok(e.luz > 60 && e.luz < 200 && e.brillo < .02); assert.ok(estadoDe({ ...im, d: new Uint8ClampedArray(im.d.length).fill(255) }, q).brillo > .9);
+});
+test('los pesos caben en pocos cientos de KB', () => { const k = ['lector', 'marco', 'huella', 'huellas'].map((f) => fs.statSync(pub(`datos/${f}.bin`)).size / 1024); assert.ok(k.reduce((a, b) => a + b) < 800, k.map(Math.round).join(' + ')); });
+test('sabe si el trozo del código está borroso', () => {
+  const w = 200, h = 80, haz = (k, n) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = 135 + 75 * Math.tanh(k * Math.sin(2 * Math.PI * x / n)); d.set([v, v, v, 255], 4 * (y * w + x)); } return { d, w, h, alto: 16 }; };
+  assert.ok(borroso(haz(9, 20)) < .2); assert.ok(borroso(haz(.4, 60)) > .28);
 });
 test('el recuadro de cada zona cae dentro de la carta y no pide más píxeles de los que hacen falta', () => {
   for (const z of Object.keys(ZONAS)) for (const W of [400, 900, 3000]) {

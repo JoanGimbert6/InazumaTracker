@@ -24,6 +24,12 @@ const pide = (m, t) => new Promise((ok, no) => { if (!w) return no(new Error('wo
 // [id, set, num, total, nombre, rareza, variante, valor, clase de precio, ruta, versión, ancho, alto]
 const catalogo = fetch('/api/cartas.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((l) => { cartas = new Map(l.map((c) => [c[0], c])); return l; });
 const listo = catalogo.then((l) => { const u = (k) => new URL(caja.dataset[k], location.href).href; return pide({ url: u('lector'), ver: { marco: u('marco'), huella: u('huella'), huellas: u('huellas') }, cartas: l.map((c) => [...c.slice(0, 4), c[11] > c[12]]) }); });
+let conDibujo = new Set(); listo.then((r) => { conDibujo = new Set(r.series); }, () => {});
+/** A las que propone el dibujo se suman las del mismo nombre y familia de series cuyo dibujo no conocemos: a veces lo repiten */
+function conParecidas(ids) {
+  const f = (c) => /^(IG|EP|)/.exec(c[1])[1], c = cartas.get(ids[0]); if (!c) return ids;
+  return [...ids, ...[...cartas.values()].filter((k) => k[4] === c[4] && k[5] === c[5] && f(k) === f(c) && !conDibujo.has(k[1])).slice(0, 4).map((k) => k[0])];
+}
 let caido = false; catalogo.catch(() => { caido = true; }); listo.catch(() => { caido = true; });
 addEventListener('online', () => { if (caido) location.reload(); }); // sin catálogo no se puede hacer nada: al volver la red se empieza de nuevo
 
@@ -112,7 +118,7 @@ async function bucle() {
       const m = marcoDe(video, video.videoWidth, video.videoHeight, true), fija = !malas || vuelta % 2 === 0, p = fija ? postura : PRUEBAS[(vuelta >> 1) % PRUEBAS.length], mio = votos; vuelta++;
       try {
         const v = ultima = await mira(video, video.videoWidth, video.videoHeight, pide, previa); let o = v.orden;
-        if (v.p > .5) { if (v.zona) previa.zona = v.zona; previa.giro = v.huella[0]?.s > .7 ? v.giro : undefined; } else if (v.ciego || vuelta % 3 === 0) { o = await identifica(video, mueve(m, AJUSTES[p[0]]), p[1]); if (o[0]?.lp > -2) { postura = p; malas = 0; } else malas++; } // sin carta a la vista, se prueba dentro del marco
+        if (v.p > .5) { if (v.zona) previa.zona = v.zona; const va = v.huella[0]?.s > .7; previa.giro = va ? v.giro : undefined; if (!va) previa.intento = (previa.intento ?? 0) + 1; } else if (v.ciego || vuelta % 3 === 0) { o = await identifica(video, mueve(m, AJUSTES[p[0]]), p[1]); if (o[0]?.lp > -2) { postura = p; malas = 0; } else malas++; } // sin carta a la vista, se prueba dentro del marco
         if (vivo && mio === votos && caja.dataset.estado === 'buscando') { mirada = { m: mueve(m, AJUSTES[p[0]]), giro: p[1], v }; cuenta(o, v); }
       } catch (e) { if (!w) { sinCamara('El lector no funciona en este navegador. Busca la carta por su código.'); return; } console.warn(e); }
     }
@@ -121,13 +127,13 @@ async function bucle() {
 }
 function cuenta(orden, v) {
   if (dejada) { // la que se acaba de apuntar no vuelve a contar hasta que lleva un rato sin verse
-    const t = performance.now(); if (orden[0]?.clave === dejada || (v.huella[0]?.clave === dejada && v.huella[0].s > .5)) { vista = t; empieza(); return di('Pon la siguiente carta'); }
+    const t = performance.now(); if (orden[0]?.clave === dejada || (v.huella[0]?.claves.includes(dejada) && v.huella[0].s > .5)) { vista = t; empieza(); return di('Pon la siguiente carta'); }
     if (t - vista > 2500) { dejada = ''; empieza(); } else if (!orden.length && !(v.huella[0]?.s > .62)) return;
   }
   const mia = () => guardaToma(video, video.videoWidth, video.videoHeight, mirada.m, mirada.giro, derecha(v));
   const o = votos.suma(orden, v.huella); if (o) { mia(); return encontrada(o.ids); }
   const va = performance.now() - desde, d = votos.propuesta();
-  if (d && va > (v.letra >= 7 && !v.borrosa ? 3500 : 1200)) { mia(); return duda(d.ids, d.ids.length > 1 ? 'Por el dibujo es esta. ¿Qué versión tienes?' : '¿Es esta carta?'); } // el código no se lee, pero el dibujo sí
+  if (d && va > (v.letra >= 7 && !v.borrosa ? 3500 : 1200)) { mia(); const l = conParecidas(d.ids); return duda(l, l.length > 1 ? 'Por el dibujo es esta. ¿Qué versión tienes?' : '¿Es esta carta?'); } // el código no se lee, pero el dibujo sí
   if (va < 2500) return di(orden[0]?.lp > -6 || v.huella[0]?.s > .6 ? 'La tengo casi. No la muevas' : 'Encaja la carta en el marco');
   di(consejo(v, { H: video.videoHeight, movil: matchMedia('(pointer: coarse)').matches }));
   if (va > 8000) { const c = votos.candidatas(); if (c.length) { mia(); return duda(c.flatMap((x) => x.ids)); } empieza(); }
@@ -138,8 +144,8 @@ let bmp, tx = 0, ty = 0;
 async function leeFoto(marcos) {
   const v = new Votos(), fin = performance.now() + 9000; let seguido = 0;
   if (!marcos[0]?.fijo) { // primero, la carta donde esté; con dos tamaños distintos para no fiarse de una sola lectura
-    let u, W = bmp.width, H = bmp.height; for (const k of [1, .93, .86]) { const t = k === 1 ? bmp : reduce(bmp, k); u = await mira(t, W * k, H * k, pide); if (u.p < .5) break; u.esq = u.esq.map(([x, y]) => [x / k, y / k]); const r = v.suma(u.orden, u.huella); if (r) return { ids: r.ids, v: u }; }
-    const d = v.propuesta(); if (d) return { duda: d.ids, propuesta: true, v: u }; if (u.p > .5 && v.candidatas().length) return { duda: v.candidatas().flatMap((o) => o.ids), v: u };
+    let u, W = bmp.width, H = bmp.height; for (const k of [1, .93, .86]) { const t = k === 1 ? bmp : reduce(bmp, k); u = await mira(t, W * k, H * k, pide, { todas: true }); if (u.p < .5) break; u.esq = u.esq.map(([x, y]) => [x / k, y / k]); const r = v.suma(u.orden, u.huella); if (r) return { ids: r.ids, v: u }; }
+    const d = v.propuesta(); if (d) return { duda: conParecidas(d.ids), propuesta: true, v: u }; if (u.p > .5 && v.candidatas().length) return { duda: v.candidatas().flatMap((o) => o.ids), v: u };
   }
   for (const m of marcos) if (performance.now() < fin) for (const giro of m.fijo ? [0, 1, -1] : [0]) {
     const o = await identifica(bmp, m, giro), r = v.suma(o); if (r) return { ids: r.ids, m, giro };
@@ -163,7 +169,7 @@ async function relee() {
   estado('leyendo'); di('Leyendo la foto'); const m = marcoDe(quieta, bmp.width, bmp.height, false);
   try { resuelve(await leeFoto(AJUSTES.map((a) => ({ ...mueve(m, a), fijo: a === AJUSTES[0] })))); } catch { estado('ajusta'); di('No se ha podido leer. Vuelve a intentarlo.'); }
 }
-function resuelve({ ids, duda: l, m, giro, v, propuesta }) { if (ids || l.length) guardaToma(bmp, bmp.width, bmp.height, m, giro, v && derecha(v)); if (ids) return encontrada(ids); if (l.length) return duda(l, propuesta ? '¿Es esta carta?' : undefined); ajusta(); }
+function resuelve({ ids, duda: l, m, giro, v, propuesta }) { if (ids || l.length) guardaToma(bmp, bmp.width, bmp.height, m, giro, v && derecha(v)); if (ids) return encontrada(ids); if (l.length) return duda(l, propuesta ? (l.length > 1 ? 'Por el dibujo es esta. ¿Qué versión tienes?' : '¿Es esta carta?') : undefined); ajusta(); }
 function ajusta() { hoja.replaceChildren(); estado('ajusta'); di('No la encuentro. Llena el marco con la carta'); }
 function coloca(k, x, y) { tx = x; ty = y; zoom.value = k; quieta.style.setProperty('transform', `translate(${tx}px, ${ty}px) scale(${zoom.value})`); }
 zoom.oninput = () => coloca(zoom.value, tx, ty);

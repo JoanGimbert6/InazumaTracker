@@ -24,9 +24,9 @@ export const tumbada = (e) => [e[3], e[0], e[1], e[2]];
 
 /** src: vídeo o imagen de W x H. pide: manda trabajo al worker.
  *  -> {p: si hay carta, esq, ancho en píxeles, huella: [{clave, ids, s}], orden: [{clave, ids, lp}], nitidez, brillo, luz} */
-export async function mira(src, W, H, pide, { zona: antes, giro } = {}) {
+export async function mira(src, W, H, pide, { zona: antes, giro, intento, todas } = {}) {
   const k = Math.min(1, 512 / Math.max(W, H)); lona.width = Math.round(W * k); lona.height = Math.round(H * k); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, lona.width, lona.height);
-  const f = g.getImageData(0, 0, lona.width, lona.height), v = await pide({ mira: { d: f.data, w: f.width, h: f.height }, giro }, [f.data.buffer]); if (v.p < .5) return { ...v, orden: [], huella: [] };
+  const f = g.getImageData(0, 0, lona.width, lona.height), v = await pide({ mira: { d: f.data, w: f.width, h: f.height }, giro, intento, todas }, [f.data.buffer]); if (v.p < .5) return { ...v, orden: [], huella: [] };
   const esq = v.esq.map(([x, y]) => [x / k, y / k]), ancho = dist(esq[0], esq[1]), o = { ...v, esq, ancho, letra: ancho * LETRA, orden: [] }; if (o.letra < 4.5) return o;
   const cree = v.huella[0]?.s > .6 ? v.huella[0] : null, l = [...ZONAS.v.map((z) => [z, esq]), ...ZONAS.h.map((z) => [z, tumbada(esq)])], nota = new Map();
   const peso = ([z]) => (z === antes ? -2 : 0) + (cree ? (familia(z) === de(cree.clave) ? 0 : 4) + (/H$|S$/.test(z) === Boolean(cree.land) ? 0 : 2) : /H$|S$/.test(z) ? 1 : 0);

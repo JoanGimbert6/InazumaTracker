@@ -49,7 +49,7 @@ def redes():
 
 def main():
     import torch, torch.nn.functional as F
-    p, sal, mins = sys.argv[1], sys.argv[2], float(sys.argv[3]); ini = sys.argv[4] if len(sys.argv) > 4 else None; os.makedirs(sal, exist_ok=True); X, L = carga(p); ref = torch.from_numpy(np.stack([cv2.resize(x, (AH, HH), interpolation=cv2.INTER_AREA) for x in X])); part = np.array([x['parte'] for x in L]); grupo = {}; cl = np.array([grupo.setdefault(x['id'], len(grupo)) for x in L]); dev = 'cuda'; torch.backends.cudnn.benchmark = True
+    torch.set_num_threads(2); p, sal, mins = sys.argv[1], sys.argv[2], float(sys.argv[3]); ini = sys.argv[4] if len(sys.argv) > 4 else None; os.makedirs(sal, exist_ok=True); X, L = carga(p); ref = torch.from_numpy(np.stack([cv2.resize(x, (AH, HH), interpolation=cv2.INTER_AREA) for x in X])); part = np.array([x['parte'] for x in L]); grupo = {}; cl = np.array([grupo.setdefault(x['id'], len(grupo)) for x in L]); dev = 'cuda'; torch.backends.cudnn.benchmark = True
     ms = [m.to(dev) for m in redes()]
     if ini: [m.load_state_dict(torch.load(f'{ini}/{n}.pt', map_location=dev)) for m, n in zip(ms, ('marco', 'huella'))]
     em = [{k: v.detach().clone() for k, v in m.state_dict().items()} for m in ms]; os_ = [torch.optim.AdamW(m.parameters(), lr=1e-3, weight_decay=1e-3) for m in ms]; print([sum(q.numel() for q in m.parameters()) for m in ms], len(L), 'escaneos', {k: int((part == k).sum()) for k in set(part)}, flush=True)
