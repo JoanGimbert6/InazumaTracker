@@ -1,10 +1,10 @@
 if ('serviceWorker' in navigator) {
   let reloading = false;
   let expectReload = Boolean(navigator.serviceWorker.controller);
-  let banner;
+  let banner, nueva;
 
   const showUpdate = (worker) => {
-    if (!worker) return;
+    if (!worker) return; nueva = worker;
     if (!banner) {
       banner = document.createElement('div');
       banner.className = 'pwa-update';
@@ -24,7 +24,7 @@ if ('serviceWorker' in navigator) {
       reload.addEventListener('click', () => {
         reload.disabled = true;
         expectReload = true;
-        worker.postMessage({ type: 'SKIP_WAITING' });
+        nueva.postMessage({ type: 'SKIP_WAITING' });
       });
 
       const dismiss = document.createElement('button');

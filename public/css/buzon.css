@@ -100,7 +100,7 @@ label.btn { cursor: pointer; }
 .bz-cartas { display: grid; gap: var(--space-sm); }
 .bz-cartas > :empty { display: none; }
 .bz-mas .bz-campos { padding-top: var(--space-xs); }
-.bz-pie { position: sticky; bottom: var(--tabs-h); z-index: 1; display: grid; gap: var(--space-xs); margin-inline: calc(-1 * var(--gutter)); padding: var(--space-sm) var(--gutter) var(--space-md); background: var(--color-paper); border-top: 1px solid var(--color-rule); }
+.bz-pie { position: sticky; bottom: 0; z-index: 1; display: grid; gap: var(--space-xs); margin-inline: calc(-1 * var(--gutter)); padding: var(--space-sm) var(--gutter) calc(var(--tabs-h) + var(--space-md)); background: var(--color-paper); border-top: 1px solid var(--color-rule); }
 .bz-pie .err:empty { display: none; }
 .bz-pie .btn { flex: 1 1 0; }
 .bz-form[aria-busy="true"] { cursor: progress; }

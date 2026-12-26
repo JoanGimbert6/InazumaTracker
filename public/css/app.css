@@ -1046,7 +1046,6 @@ tbody th a { font-weight: 600; }
   [data-vista="lista"] .mia .step { grid-area: 5 / 2 / 6 / 4; }
   .seg button { padding-inline: 10px; }
   .own-form { grid-template-columns: minmax(0, 1fr); }
-  .tabs a { font-size: 0.59375rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

@@ -8,7 +8,7 @@ const KEEP_CACHES = new Set([SHELL_CACHE, DATA_CACHE, PAGE_CACHE, CARD_CACHE]);
 
 const SHELL_URLS = /*__SW_SHELL__*/[];
 const SHELL_SET = new Set(SHELL_URLS);
-const PRIVATE_PREFIXES = ['/cuenta', '/entrar', '/registro', '/salir', '/coleccion', '/u/', '/parcial/', '/buzon'];
+const PRIVATE_PREFIXES = ['/cuenta', '/perfil', '/entrar', '/registro', '/salir', '/coleccion', '/u/', '/parcial/', '/buzon'];
 
 function isPrivatePath(pathname) {
   return PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));

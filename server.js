@@ -56,7 +56,9 @@ V.setAssets((u) => { const e = files.get(u); return e ? `${u}?v=${loadStatic(e).
 
 let swCache = { key: '', raw: null, gz: null, etag: '' };
 function swShellUrls() {
-  return [...files.keys()].filter((u) => u !== '/sw.js' && !u.endsWith('.txt') && !/^\/img\/campo-/.test(u)).sort();
+  const juntas = new Set(Object.values(JUNTAS).flat().filter((f) => f !== 'app.css').map((f) => `/css/${f}`)); // ya van dentro de app.css
+  const sobra = (u) => juntas.has(u) || (V.SIN_BUZON && /\/buzon/.test(u)) || u === (V.SIN_CUENTAS ? '/js/cuenta.js' : '/js/perfil.js');
+  return [...files.keys()].filter((u) => u !== '/sw.js' && !sobra(u) && !u.endsWith('.txt') && !/^\/img\/campo-/.test(u)).sort();
 }
 function swVersion() {
   if (process.env.SW_VERSION) return process.env.SW_VERSION;
@@ -125,6 +127,8 @@ function limit(key, max, ms) {
   }
   if (++h.n > max) throw new Bad(429, 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.');
 }
+/** Como `limit`, pero con la base en la nube la cuenta es común: allí hay varias copias del servidor y cada una olvida la suya. */
+async function tope(key, max, ms) { limit(key, max, ms); if (db.enNube && await db.intentos(key, ms) > max) throw new Bad(429, 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.'); }
 export const resetLimits = () => hits.clear();
 export const hitsSize = () => hits.size;
 setInterval(() => { const n = Date.now(); for (const [k, h] of hits) if (h.until < n) hits.delete(k); }, 60000).unref();
@@ -159,9 +163,9 @@ function checkCsrf(req) {
     throw new Bad(403, 'Petición de otro sitio.');
   }
 }
-function loadMine(c) {
+async function loadMine(c) {
   if (c.items) return c;
-  c.items = c.user ? db.itemsOf(c.user.id) : [];
+  c.items = c.user ? await db.itemsOf(c.user.id) : [];
   c.mine = new Map(c.items.map((i) => [i.card, i.qty]));
   return c;
 }
@@ -224,35 +228,41 @@ const MAX_COLLECTION_BODY = 2 * 1024 * 1024;
 const verCol = (x) => ({ orden: x?.orden === 'set' ? 'set' : 'valor', q: str(x?.q).slice(0, 80), repes: String(x?.repes ?? '') === '1', desde: Math.max(0, Math.min(1e5, Math.trunc(Number(x?.desde)) || 0)), album: D.setByCode.has(x?.album) ? x.album : '', solo: ['valor', 'cartas'].includes(x?.solo) ? x.solo : '' });
 const parsePage = (v) => Math.max(1, Math.min(200, Math.trunc(Number(v)) || 1));
 const get = Object.assign(Object.create(null), {
-  '/': (c) => V.home(loadMine(c)),
-  '/cartas': (c) => {
-    loadMine(c);
+  '/': async (c) => V.home(await loadMine(c)),
+  '/cartas': async (c) => {
+    await loadMine(c);
     const r = D.search(c.q, c.mine); const page = parsePage(c.q.get('p'));
     return c.q.get('parcial') ? V.results(c, r, page) : V.catalog(c, r, page);
   },
-  '/sets': (c) => V.setsPage(loadMine(c)),
-  '/coleccion': (c) => { loadMine(c); const o = verCol(Object.fromEntries(c.q)); return c.user && c.q.get('parcial') ? V.collectionPart(c, D.summary(c.items), o) : V.collection(c, o); },
+  '/sets': async (c) => V.setsPage(await loadMine(c)),
+  '/coleccion': async (c) => { await loadMine(c); const o = verCol(Object.fromEntries(c.q)); return c.user && c.q.get('parcial') ? V.collectionPart(c, D.summary(c.items), o) : V.collection(c, o); },
   '/perfil': (c) => (V.SIN_CUENTAS ? V.perfil(c) : redirect(c, '/cuenta')),
-  '/escanear': (c) => scanner(loadMine(c)),
+  '/escanear': async (c) => scanner(await loadMine(c)),
   '/api/cartas.json': (c) => { c.res.setHeader('etag', D.etiqueta); if (c.req.headers['if-none-match'] === D.etiqueta) { c.res.writeHead(304, secHeaders()); return c.res.end(); } return send(c, 200, D.escaneables, 'application/json; charset=utf-8'); },
   '/metodo': (c) => V.method(c),
   '/entrar': (c) => (c.user ? redirect(c, '/coleccion') : V.login(c, {})),
   '/registro': (c) => (c.user ? redirect(c, '/coleccion') : V.register(c, {})),
-  '/cuenta': (c) => (c.user ? V.account(loadMine(c)) : redirect(c, '/entrar')),
+  '/cuenta': async (c) => (c.user ? V.account(await loadMine(c)) : redirect(c, '/entrar')),
   '/cuenta/foto': (c) => sirveRetrato(c, need(c).id),
-  '/coleccion.csv': (c) => {
+  '/coleccion.csv': async (c) => {
     if (!c.user) return redirect(c, '/entrar');
     c.res.setHeader('content-disposition', 'attachment; filename="inazumatracker.csv"');
-    return send(c, 200, V.csv(D.summary(db.itemsOf(c.user.id))), 'text/csv; charset=utf-8');
+    return send(c, 200, V.csv(D.summary(await db.itemsOf(c.user.id))), 'text/csv; charset=utf-8');
   },
-  '/api/coleccion': (c) => json(c, { items: db.itemsOf(need(c).id) }),
+  '/cuenta/copia.json': async (c) => {
+    const l = await db.itemsOf(need(c).id); c.res.setHeader('content-disposition', `attachment; filename="inazumatracker-${new Date().toISOString().slice(0, 10)}.json"`);
+    return json(c, { app: 'InazumaTracker', version: 1, coleccion: Object.fromEntries(l.map((i) => [i.card, { q: i.qty, ...(i.cond && { c: i.cond }), ...(i.paid != null && { p: i.paid }), ...(i.note && { n: i.note }) }])) });
+  },
+  '/api/coleccion': async (c) => json(c, { items: await db.itemsOf(need(c).id) }),
   '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /buzon\nDisallow: /*parcial=\n', 'text/plain; charset=utf-8'),
 });
+/** Lo que ha apuntado la gente de una carta. Si la base falla, la ficha se enseña igual. */
+const apuntados = async (k) => { if (V.SIN_CUENTAS) return []; try { return await db.reportsOf(k.id); } catch (e) { console.error(e); return []; } };
 const need = (c) => { if (!c.user) throw new Bad(401, 'Entra en tu cuenta para guardar esto.'); return c.user; };
 const MAX_RETRATO = 400_000;
 /** La foto de perfil. La dirección lleva su versión, así que se puede guardar; solo en el navegador de quien la ve. */
-function sirveRetrato(c, uid) {
-  const r = db.retrato(uid); if (!r) throw new Bad(404, 'No hay foto.');
+async function sirveRetrato(c, uid) {
+  const r = await db.retrato(uid); if (!r) throw new Bad(404, 'No hay foto.');
   c.res.writeHead(200, { ...secHeaders(), 'content-type': r.tipo, 'content-length': r.datos.length, 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'cache-control': c.q.get('v') === r.ver ? 'private, max-age=31536000, immutable' : 'private, no-cache' });
   c.res.end(c.req.method === 'HEAD' ? undefined : r.datos);
 }
@@ -262,51 +272,50 @@ const post = Object.assign(Object.create(null), {
   '/entrar': async (c) => {
     const b = await body(c.req, 5000); const name = str(b.nombre).trim(); const pass = str(b.clave).slice(0, 200);
     const key = db.nameKey(name);
-    limit(`l:ip:${c.ip}`, 20, 6e5); limit(`l:pair:${c.ip}:${key}`, 8, 6e5); limit(`l:user:${key}`, 40, 6e5);
+    await tope(`l:ip:${c.ip}`, 20, 6e5); await tope(`l:pair:${c.ip}:${key}`, 8, 6e5); await tope(`l:user:${key}`, 40, 6e5);
     const u = await db.checkLogin(name, pass);
     if (!u) return V.login(c, { name, error: 'El nombre, el correo o la contraseña no coinciden.' }, 401);
-    if (c.token) db.closeSession(c.token);
-    cookie(c, db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
+    if (c.token) await db.closeSession(c.token);
+    cookie(c, await db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
   },
   '/registro': async (c) => {
     const b = await body(c.req, 5000); const name = str(b.nombre).trim(); const pass = str(b.clave); const correo = str(b.correo).trim(), limpio = db.limpiaCorreo(correo);
-    limit(`r:${c.ip}`, 10, 36e5);
+    await tope(`r:${c.ip}`, 10, 36e5);
     const err = {};
     if (!NAME.test(name)) err.nombre = 'Usa de 3 a 20 letras, números, puntos o guiones.';
     if (pass.length < 10 || pass.length > 200) err.clave = 'Pon al menos 10 caracteres.';
-    if (correo && !limpio) err.correo = 'Ese correo no parece válido.'; else if (limpio && !db.correoLibre(limpio)) err.correo = 'Ese correo ya está en otra cuenta.';
+    if (correo && !limpio) err.correo = 'Ese correo no parece válido.'; else if (limpio && !await db.correoLibre(limpio)) err.correo = 'Ese correo ya está en otra cuenta.';
     if (Object.keys(err).length) return V.register(c, { name, correo, err }, 422);
-    const u = await db.createUser(name, pass);
-    if (!u) return V.register(c, { name, correo, err: { nombre: 'Ese nombre ya está cogido. Prueba con otro.' } }, 422);
-    if (limpio) db.ponCorreo(u.id, limpio);
-    if (c.token) db.closeSession(c.token);
-    cookie(c, db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
+    const u = await db.createUser(name, pass, limpio);
+    if (u.repe) return V.register(c, { name, correo, err: u.repe === 'correo' ? { correo: 'Ese correo ya está en otra cuenta.' } : { nombre: 'Ese nombre ya está cogido. Prueba con otro.' } }, 422);
+    if (c.token) await db.closeSession(c.token);
+    cookie(c, await db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
   },
-  '/salir': (c) => { db.closeSession(c.token); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
-  '/cuenta/salir-todas': (c) => { db.closeAllSessions(need(c).id); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
-  '/cuenta/publica': async (c) => { const b = await body(c.req, 1000); db.setPublic(need(c).id, str(b.publica) === '1'); return redirect(c, '/cuenta'); },
+  '/salir': async (c) => { await db.closeSession(c.token); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
+  '/cuenta/salir-todas': async (c) => { await db.closeAllSessions(need(c).id); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
+  '/cuenta/publica': async (c) => { const b = await body(c.req, 1000); await db.setPublic(need(c).id, str(b.publica) === '1'); return redirect(c, '/cuenta'); },
   '/cuenta/correo': async (c) => {
-    const u = need(c); const b = await body(c.req, 2000); limit(`co:${c.ip}:${u.id}`, 10, 6e5);
-    const escrito = str(b.correo).trim(), correo = db.limpiaCorreo(escrito); const mal = (correoError) => V.account(loadMine(c), { correoError, escrito }, 422);
+    const u = need(c); const b = await body(c.req, 2000); await tope(`co:${c.ip}:${u.id}`, 10, 6e5);
+    const escrito = str(b.correo).trim(), correo = db.limpiaCorreo(escrito); const mal = async (correoError) => V.account(await loadMine(c), { correoError, escrito }, 422);
     if (escrito && !correo) return mal('Ese correo no parece válido.');
     if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return mal('La contraseña no coincide.');
-    return db.ponCorreo(u.id, correo) ? redirect(c, '/cuenta?hecho=correo') : mal('Ese correo ya está en otra cuenta.');
+    return await db.ponCorreo(u.id, correo) ? redirect(c, '/cuenta?hecho=correo') : mal('Ese correo ya está en otra cuenta.');
   },
   '/cuenta/foto': async (c) => {
-    const u = need(c); limit(`f:${u.id}`, 30, 6e5); const partes = []; let n = 0;
+    const u = need(c); await tope(`f:${u.id}`, 30, 6e5); const partes = []; let n = 0;
     for await (const x of c.req) { n += x.length; if (n <= MAX_RETRATO) partes.push(x); else if (n > 20 * MAX_RETRATO) break; }
     if (n > MAX_RETRATO) throw new Bad(413, 'La foto pesa demasiado.');
     const b = Buffer.concat(partes), t = b.length > 40 && B.tipoImagen(b);
-    if (!t || t.w > 1024 || t.h > 1024) throw new Bad(422, 'Tiene que ser una foto JPG, PNG o WebP.');
-    db.ponRetrato(u.id, { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[t.ext], b); return json(c, { ok: true });
+    if (t?.ext !== 'jpg' || !t.w || !t.h || t.w > 1024 || t.h > 1024) throw new Bad(422, 'Tiene que ser una foto JPG de 1024 píxeles como mucho.');
+    await db.ponRetrato(u.id, 'image/jpeg', B.sinDatosDeFoto(b)); return json(c, { ok: true });
   },
-  '/cuenta/foto/quitar': (c) => { db.ponRetrato(need(c).id); return redirect(c, '/cuenta'); },
+  '/cuenta/foto/quitar': async (c) => { await db.ponRetrato(need(c).id); return redirect(c, '/cuenta'); },
   '/cuenta/borrar': async (c) => {
     const u = need(c); const b = await body(c.req, 2000);
-    limit(`d:${c.ip}:${u.id}`, 8, 6e5);
-    if (db.nameKey(str(b.confirmar).trim()) !== db.nameKey(u.name)) return V.account(loadMine(c), { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
-    if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return V.account(loadMine(c), { error: 'La contraseña no coincide.' }, 422);
-    B.borraTodo(u.id); db.deleteUser(u.id); B.publica(); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
+    await tope(`d:${c.ip}:${u.id}`, 8, 6e5);
+    if (db.nameKey(str(b.confirmar).trim()) !== db.nameKey(u.name)) return V.account(await loadMine(c), { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
+    if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return V.account(await loadMine(c), { error: 'La contraseña no coincide.' }, 422);
+    if (!V.SIN_BUZON) B.borraTodo(u.id); await db.deleteUser(u.id); if (!V.SIN_BUZON) B.publica(); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
   },
   '/parcial/cartas': async (c) => {
     limit(`p:${c.ip}`, 60, 6e4);
@@ -319,26 +328,26 @@ const post = Object.assign(Object.create(null), {
   '/api/coleccion': async (c) => {
     const u = need(c); const b = await body(c.req, 5000);
     if (typeof b.card !== 'string' || !D.cardById.has(b.card)) throw new Bad(400, 'Esa carta no existe.');
-    const cur = db.itemOf(u.id, b.card);
+    const cur = await db.itemOf(u.id, b.card);
     const i = cleanItem({ ...(cur ?? {}), ...b });
-    db.putItem(u.id, i.card, i);
+    await db.putItem(u.id, i.card, i);
     return json(c, { ok: true });
   },
   '/api/coleccion/varias': async (c) => {
     const u = need(c); const b = await body(c.req, 200000);
     if (!Array.isArray(b.cartas) || !b.cartas.length || b.cartas.length > 1000 || typeof b.tener !== 'boolean' || !b.cartas.every((x) => typeof x === 'string' && D.cardById.has(x))) throw new Bad(400, 'La lista de cartas no es válida.');
-    return json(c, { ok: true, cambiadas: db.marca(u.id, b.cartas, b.tener) });
+    return json(c, { ok: true, cambiadas: await db.marca(u.id, b.cartas, b.tener) });
   },
   '/api/coleccion/fusionar': async (c) => {
     const u = need(c); const b = await body(c.req, MAX_COLLECTION_BODY);
     const { valid, rejected } = cleanItems(b.items);
-    const merged = db.mergeItems(u.id, valid);
-    return json(c, { items: db.itemsOf(u.id), merged, rejected });
+    const merged = await db.mergeItems(u.id, valid);
+    return json(c, { items: await db.itemsOf(u.id), merged, rejected });
   },
   '/api/precio': async (c) => {
     const u = need(c); const b = await body(c.req, 5000); const card = D.cardById.get(str(b.card)); if (!card) throw new Bad(400, 'Esa carta no existe.');
     const precio = str(b.precio), tipo = str(b.tipo), sitio = str(b.sitio), fecha = str(b.fecha), enlace = str(b.enlace);
-    const back = (error) => V.card(loadMine(c), card, { error, form: { precio, tipo, sitio, fecha, enlace } }, 422);
+    const back = async (error) => V.card(await loadMine(c), card, { reports: await apuntados(card), error, form: { precio, tipo, sitio, fecha, enlace } }, 422);
     const cents = Math.round(Number(precio.replace(',', '.')) * 100);
     if (!Number.isFinite(cents) || cents < 1 || cents > 1e7) return back('Escribe el precio en euros, por ejemplo 12,50.');
     if (!['venta', 'oferta'].includes(tipo)) return back('Elige si se vendió o si seguía en venta.');
@@ -350,13 +359,13 @@ const post = Object.assign(Object.create(null), {
       try { const x = new URL(enlace); if (x.protocol === 'https:' && V.HOSTS.test(x.hostname)) url = x.href.slice(0, 500); } catch { /* se avisa abajo */ }
       if (!url) return back('El enlace tiene que ser de eBay, Vinted, Wallapop, Cardmarket, Todocolección o Mercari.');
     }
-    if (db.reportsToday(u.id) >= 30) return back('Has llegado al máximo de 30 precios al día.');
-    db.addReport(u.id, { card: card.id, cents, kind: tipo, source: sitio, url, seen: fecha });
+    if (await db.reportsToday(u.id) >= 30) return back('Has llegado al máximo de 30 precios al día.');
+    await db.addReport(u.id, { card: card.id, cents, kind: tipo, source: sitio, url, seen: fecha });
     return redirect(c, `/carta/${card.id}#precios`);
   },
   '/api/precio/borrar': async (c) => {
     const u = need(c); const b = await body(c.req, 1000);
-    if (!db.deleteReport(Number(str(b.id)) || 0, u.id)) throw new Bad(404, 'Ese precio no existe o no es tuyo.');
+    if (!(await db.deleteReport(Number(str(b.id)) || 0, u.id))) throw new Bad(404, 'Ese precio no existe o no es tuyo.');
     const k = D.cardById.get(str(b.card)); return redirect(c, k ? `/carta/${k.id}#precios` : '/');
   },
 });
@@ -371,10 +380,10 @@ function send(c, code, text, type = 'text/html; charset=utf-8') {
 const json = (c, o, code = 200) => send(c, code, JSON.stringify(o), 'application/json; charset=utf-8');
 const redirect = (c, to) => { c.res.writeHead(303, { ...secHeaders(), location: to, 'cache-control': 'no-store' }); c.res.end(); };
 const cookie = (c, { token, maxAge }) => c.res.setHeader('set-cookie', `s=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isProd() ? '; Secure' : ''}`);
-V.wire(send, db);
+V.wire(send);
 const kit = { Bad, body, json, redirect, limit, secHeaders };
 /** Con SIN_CUENTAS=1 (la versión publicada) la colección vive en cada navegador y el servidor no guarda nada de nadie. */
-const DE_CUENTAS = /^\/(?:entrar|registro|salir|cuenta|u|coleccion\.csv|buzon|api\/(?:buzon|coleccion|precio))(?:\/|$)/;
+const DE_CUENTAS = /^\/(?:entrar|registro|salir|cuenta|u|coleccion\.csv|api\/(?:coleccion|precio))(?:\/|$)/;
 const delBuzon = (p) => /^\/(?:api\/)?buzon(?:\/|$)/.test(p);
 
 function serveFile(c, entry) {
@@ -412,9 +421,9 @@ export const server = http.createServer(async (req, res) => {
     if (p === '/sw.js' && files.has(p)) return serveSw(c, files.get(p));
     if (files.has(p)) return serveFile(c, files.get(p));
     if (esRuta(p) && (req.method === 'GET' || req.method === 'HEAD')) { if (await sirve(c, p)) return; throw new Bad(404, 'Esta imagen no existe.'); }
-    if (V.SIN_CUENTAS && DE_CUENTAS.test(p)) throw new Bad(404, 'Esta página no existe.');
+    if ((V.SIN_CUENTAS && DE_CUENTAS.test(p)) || (V.SIN_BUZON && delBuzon(p))) throw new Bad(404, 'Esta página no existe.');
     c.token = /(?:^|;\s*)s=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
-    c.user = db.sessionUser(c.token);
+    c.user = await db.sessionUser(c.token);
     if (req.method === 'POST' && p === '/buzon/compartir') return await B.compartirSinApp(c, kit); // viene de fuera: no guarda nada
     if (req.method === 'POST') {
       checkCsrf(req);
@@ -426,10 +435,10 @@ export const server = http.createServer(async (req, res) => {
     if (get[p]) return await get[p](c);
     if (delBuzon(p)) return await B.atiende(c, p, kit);
     let m;
-    if ((m = /^\/carta\/([\w-]+)$/.exec(p)) && D.cardById.has(m[1])) return V.card(loadMine(c), D.cardById.get(m[1]), {});
-    if ((m = /^\/set\/([\w-]+)$/.exec(p)) && D.setByCode.has(m[1])) return V.set(loadMine(c), D.setByCode.get(m[1]));
-    if ((m = /^\/u\/([^/]+)$/.exec(p))) { const u = db.userByName(m[1]); if (u?.public) return V.profile(c, u, D.summary(db.itemsOf(u.id)), verCol(Object.fromEntries(c.q))); }
-    if ((m = /^\/u\/([^/]+)\/foto$/.exec(p))) { const u = db.userByName(m[1]); if (u?.public) return sirveRetrato(c, u.id); }
+    if ((m = /^\/carta\/([\w-]+)$/.exec(p)) && D.cardById.has(m[1])) return V.card(await loadMine(c), D.cardById.get(m[1]), { reports: await apuntados({ id: m[1] }) });
+    if ((m = /^\/set\/([\w-]+)$/.exec(p)) && D.setByCode.has(m[1])) return V.set(await loadMine(c), D.setByCode.get(m[1]));
+    if ((m = /^\/u\/([^/]+)$/.exec(p))) { const u = await db.userByName(m[1]); if (u?.public) return V.profile(c, u, D.summary(await db.itemsOf(u.id)), verCol(Object.fromEntries(c.q))); }
+    if ((m = /^\/u\/([^/]+)\/foto$/.exec(p))) { const u = await db.userByName(m[1]); if (u?.public) return sirveRetrato(c, u.id); }
     throw new Bad(404, 'Esta página no existe.');
   } catch (e) {
     if (res.headersSent) return res.end();

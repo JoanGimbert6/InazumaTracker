@@ -1,4 +1,5 @@
 // El perfil de la versión publicada: nombre y foto guardados en este navegador, y una copia para llevarse la colección a otro.
+import { alDia as estadio } from './estadio.js';
 const CLAVE = 'inazumatracker:perfil', CARTAS = 'inazumatracker:v1';
 const $ = (s, el = document) => el.querySelector(s);
 const lee = (k) => { try { const o = JSON.parse(localStorage.getItem(k)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
@@ -54,11 +55,11 @@ if (pag) {
     for (const [id, i] of Object.entries(o.coleccion)) {
       const q = Math.trunc(Number(i?.q)); if (!/^[\w-]{1,40}$/.test(id) || id === '__proto__' || !(q >= 1 && q <= 999)) continue;
       const tuya = mias[id] ?? {}, x = { ...tuya, q: Math.max(tuya.q ?? 0, q) }; // no se pierde nada: de cada carta, la cantidad mayor
-      if (!x.c && typeof i.c === 'string') x.c = i.c.slice(0, 20); if (x.p == null && Number.isInteger(i.p) && i.p >= 0) x.p = i.p; if (!x.n && typeof i.n === 'string') x.n = i.n.slice(0, 500);
+      if (!x.c && ['NM', 'EX', 'GD', 'PL'].includes(i.c)) x.c = i.c; if (x.p == null && Number.isInteger(i.p) && i.p >= 0 && i.p <= 1e8) x.p = i.p; if (!x.n && typeof i.n === 'string') x.n = i.n.slice(0, 200);
       mias[id] = x; n++;
     }
     const p = limpia(o.perfil), junto = { nombre: yo.nombre || p.nombre, foto: yo.foto || p.foto };
     if (!guarda(CARTAS, mias) || !guarda(CLAVE, junto)) { aviso('copia', 'Este navegador no deja guardar datos.'); return; }
-    yo = junto; $('#nombre').value = yo.nombre; pinta(); await suma(); aviso('copia', `Hecho: ${n.toLocaleString('es-ES')} ${n === 1 ? 'carta recuperada' : 'cartas recuperadas'}.`, false);
+    yo = junto; $('#nombre').value = yo.nombre; pinta(); estadio(Object.keys(mias), JSON.parse(document.body.dataset.exp || '{}')); await suma(); aviso('copia', `Hecho: ${n.toLocaleString('es-ES')} ${n === 1 ? 'carta recuperada' : 'cartas recuperadas'}.`, false);
   });
 }

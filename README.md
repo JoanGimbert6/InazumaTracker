@@ -1,6 +1,6 @@
 # InazumaTracker
 
-Colección y precios de cartas de Inazuma Eleven TCG: 4.006 cartas en 80 sets (Inazuma Eleven, GO y Eleven Playca).
+Colección y precios de cartas de Inazuma Eleven TCG: 4.563 cartas en 95 expansiones (Inazuma Eleven, GO, Eleven Playca, Eleven License y la edición europea).
 
 ## Arrancar
 
@@ -35,6 +35,10 @@ Con la variable `PRECIOS_AUTO`:
 - `PRECIOS_AUTO=0`: apaga también el recálculo en segundo plano.
 
 `data/raw_mercari.jsonl` guarda lo que se recogió y no está en git. Sin ese archivo el recálculo se rechaza, para no perder esos anuncios.
+
+### Repaso diario
+
+`node herramientas/diario.mjs` vuelve a leer las tiendas que lo permiten en su `robots.txt` (hoy, hatatoy.shop), eBay por su API oficial si están `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` en `.env.local`, y los precios que la gente ha apuntado en la web. Recalcula, pasa las pruebas, guarda los datos en git y publica. Con `--sin-publicar` se queda en los datos. En Windows lo lanza cada día la tarea programada «InazumaTracker precios», y deja lo que ha hecho en `data/privado/diario.log`.
 
 ### Evolución mensual
 
@@ -95,7 +99,7 @@ Casi tres de cada cuatro cartas usan escaneos de [inazumaelevencartas.com](https
 
 ## Versión pública
 
-En https://inazumatracker.vercel.app, sin cuentas ni buzón (`SIN_CUENTAS=1`): la colección se guarda en el navegador de cada uno. El perfil (`/perfil`, `public/js/perfil.js`) también vive ahí: nombre, foto y una copia para pasar la colección a otro aparato. No sale en buscadores. Sirve los mismos escaneos y tamaños que en local: los archivos de `data/escaneos` se agrupan por expansión en paquetes `.tar` en un almacén Vercel Blob privado (`cdg1`) y Vercel los descarga, comprueba y extrae al construir (sin subirlos con el CLI). Subir a GitHub no la cambia; para publicar lo nuevo (en un equipo sin `.env.local`, ejecuta antes `npx vercel env pull`):
+En https://inazumatracker.vercel.app, sin buzón (`SIN_CUENTAS=1`). Si el proyecto de Vercel tiene `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` hay cuentas, guardadas en Turso (SQLite en la nube, `lib/motor.js`); si no, la colección se queda en el navegador de cada uno. Quien no entra en ninguna cuenta también la tiene ahí. El perfil (`/perfil`, `public/js/perfil.js`) también vive ahí: nombre, foto y una copia para pasar la colección a otro aparato. No sale en buscadores. Sirve los mismos escaneos y tamaños que en local: los archivos de `data/escaneos` se agrupan por expansión en paquetes `.tar` en un almacén Vercel Blob privado (`cdg1`) y Vercel los descarga, comprueba y extrae al construir (sin subirlos con el CLI). Subir a GitHub no la cambia; para publicar lo nuevo (en un equipo sin `.env.local`, ejecuta antes `npx vercel env pull`):
 
     node herramientas/publica.mjs                # empaqueta, sube solo los .tar cambiados y monta .vercel/subida
     npx vercel deploy .vercel/subida --prod      # sin --prod crea una previsualización

@@ -15,3 +15,16 @@ if (campo) {
     } catch (e) { aviso.textContent = e.message; aviso.hidden = false; campo.value = ''; }
   });
 }
+
+// Una copia de la colección, hecha aquí, en la web o en el ordenador: se junta con la que haya.
+const copia = document.querySelector('[data-abre-copia]'), dice = document.querySelector('[data-copia-aviso]');
+if (copia) {
+  copia.closest('[data-con-js]').hidden = false; const di = (t, mal = true) => { dice.textContent = t; dice.className = mal ? 'err' : 'aviso-bien'; dice.hidden = false; };
+  copia.addEventListener('change', async () => {
+    const f = copia.files[0]; copia.value = ''; if (!f) return; let items;
+    try { const o = JSON.parse(f.size < 5e6 ? await f.text() : ''); if (o.app !== 'InazumaTracker') throw 0; items = Object.entries(o.coleccion).map(([card, i]) => ({ card, qty: i.q, cond: i.c ?? '', paid: i.p ?? null, note: i.n ?? '' })); } catch { di('Ese archivo no es una copia de InazumaTracker.'); return; }
+    const r = await fetch('/api/coleccion/fusionar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items }) }).catch(() => null);
+    if (!r?.ok) { di(r?.status === 401 ? 'Tu sesión ha caducado. Vuelve a entrar.' : 'No se ha podido guardar. Vuelve a intentarlo.'); return; }
+    const { merged } = await r.json(); di(`Hecho: ${merged.toLocaleString('es-ES')} ${merged === 1 ? 'carta recuperada' : 'cartas recuperadas'}. Recarga la página para verlas en tu carné.`, false);
+  });
+}
