@@ -237,7 +237,8 @@ const get = Object.assign(Object.create(null), {
   '/metodo': (c) => V.method(c),
   '/entrar': (c) => (c.user ? redirect(c, '/coleccion') : V.login(c, {})),
   '/registro': (c) => (c.user ? redirect(c, '/coleccion') : V.register(c, {})),
-  '/cuenta': (c) => (c.user ? V.account(c) : redirect(c, '/entrar')),
+  '/cuenta': (c) => (c.user ? V.account(loadMine(c)) : redirect(c, '/entrar')),
+  '/cuenta/foto': (c) => sirveRetrato(c, need(c).id),
   '/coleccion.csv': (c) => {
     if (!c.user) return redirect(c, '/entrar');
     c.res.setHeader('content-disposition', 'attachment; filename="inazumatracker.csv"');
@@ -247,6 +248,13 @@ const get = Object.assign(Object.create(null), {
   '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /buzon\nDisallow: /*parcial=\n', 'text/plain; charset=utf-8'),
 });
 const need = (c) => { if (!c.user) throw new Bad(401, 'Entra en tu cuenta para guardar esto.'); return c.user; };
+const MAX_RETRATO = 400_000;
+/** La foto de perfil. La dirección lleva su versión, así que se puede guardar; solo en el navegador de quien la ve. */
+function sirveRetrato(c, uid) {
+  const r = db.retrato(uid); if (!r) throw new Bad(404, 'No hay foto.');
+  c.res.writeHead(200, { ...secHeaders(), 'content-type': r.tipo, 'content-length': r.datos.length, 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'cache-control': c.q.get('v') === r.ver ? 'private, max-age=31536000, immutable' : 'private, no-cache' });
+  c.res.end(c.req.method === 'HEAD' ? undefined : r.datos);
+}
 const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
 
 const post = Object.assign(Object.create(null), {
@@ -255,30 +263,48 @@ const post = Object.assign(Object.create(null), {
     const key = db.nameKey(name);
     limit(`l:ip:${c.ip}`, 20, 6e5); limit(`l:pair:${c.ip}:${key}`, 8, 6e5); limit(`l:user:${key}`, 40, 6e5);
     const u = await db.checkLogin(name, pass);
-    if (!u) return V.login(c, { name, error: 'El nombre o la contraseña no coinciden.' }, 401);
+    if (!u) return V.login(c, { name, error: 'El nombre, el correo o la contraseña no coinciden.' }, 401);
     if (c.token) db.closeSession(c.token);
     cookie(c, db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
   },
   '/registro': async (c) => {
-    const b = await body(c.req, 5000); const name = str(b.nombre).trim(); const pass = str(b.clave);
+    const b = await body(c.req, 5000); const name = str(b.nombre).trim(); const pass = str(b.clave); const correo = str(b.correo).trim(), limpio = db.limpiaCorreo(correo);
     limit(`r:${c.ip}`, 10, 36e5);
     const err = {};
     if (!NAME.test(name)) err.nombre = 'Usa de 3 a 20 letras, números, puntos o guiones.';
     if (pass.length < 10 || pass.length > 200) err.clave = 'Pon al menos 10 caracteres.';
-    if (Object.keys(err).length) return V.register(c, { name, err }, 422);
+    if (correo && !limpio) err.correo = 'Ese correo no parece válido.'; else if (limpio && !db.correoLibre(limpio)) err.correo = 'Ese correo ya está en otra cuenta.';
+    if (Object.keys(err).length) return V.register(c, { name, correo, err }, 422);
     const u = await db.createUser(name, pass);
-    if (!u) return V.register(c, { name, err: { nombre: 'Ese nombre ya está cogido. Prueba con otro.' } }, 422);
+    if (!u) return V.register(c, { name, correo, err: { nombre: 'Ese nombre ya está cogido. Prueba con otro.' } }, 422);
+    if (limpio) db.ponCorreo(u.id, limpio);
     if (c.token) db.closeSession(c.token);
     cookie(c, db.openSession(u.id)); return redirect(c, '/coleccion?fusionar=1');
   },
   '/salir': (c) => { db.closeSession(c.token); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
   '/cuenta/salir-todas': (c) => { db.closeAllSessions(need(c).id); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
   '/cuenta/publica': async (c) => { const b = await body(c.req, 1000); db.setPublic(need(c).id, str(b.publica) === '1'); return redirect(c, '/cuenta'); },
+  '/cuenta/correo': async (c) => {
+    const u = need(c); const b = await body(c.req, 2000); limit(`co:${c.ip}:${u.id}`, 10, 6e5);
+    const escrito = str(b.correo).trim(), correo = db.limpiaCorreo(escrito); const mal = (correoError) => V.account(loadMine(c), { correoError, escrito }, 422);
+    if (escrito && !correo) return mal('Ese correo no parece válido.');
+    if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return mal('La contraseña no coincide.');
+    return db.ponCorreo(u.id, correo) ? redirect(c, '/cuenta?hecho=correo') : mal('Ese correo ya está en otra cuenta.');
+  },
+  '/cuenta/foto': async (c) => {
+    const u = need(c); limit(`f:${u.id}`, 30, 6e5); const partes = []; let n = 0;
+    for await (const x of c.req) { n += x.length; if (n <= MAX_RETRATO) partes.push(x); else if (n > 20 * MAX_RETRATO) break; }
+    if (n > MAX_RETRATO) throw new Bad(413, 'La foto pesa demasiado.');
+    const b = Buffer.concat(partes), t = b.length > 40 && B.tipoImagen(b);
+    if (!t || t.w > 1024 || t.h > 1024) throw new Bad(422, 'Tiene que ser una foto JPG, PNG o WebP.');
+    db.ponRetrato(u.id, { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[t.ext], b); return json(c, { ok: true });
+  },
+  '/cuenta/foto/quitar': (c) => { db.ponRetrato(need(c).id); return redirect(c, '/cuenta'); },
   '/cuenta/borrar': async (c) => {
     const u = need(c); const b = await body(c.req, 2000);
     limit(`d:${c.ip}:${u.id}`, 8, 6e5);
-    if (db.nameKey(str(b.confirmar).trim()) !== db.nameKey(u.name)) return V.account(c, { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
-    if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return V.account(c, { error: 'La contraseña no coincide.' }, 422);
+    if (db.nameKey(str(b.confirmar).trim()) !== db.nameKey(u.name)) return V.account(loadMine(c), { error: 'Escribe tu nombre de usuario tal cual para borrar la cuenta.' }, 422);
+    if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return V.account(loadMine(c), { error: 'La contraseña no coincide.' }, 422);
     B.borraTodo(u.id); db.deleteUser(u.id); B.publica(); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
   },
   '/parcial/cartas': async (c) => {
@@ -401,6 +427,7 @@ export const server = http.createServer(async (req, res) => {
     if ((m = /^\/carta\/([\w-]+)$/.exec(p)) && D.cardById.has(m[1])) return V.card(loadMine(c), D.cardById.get(m[1]), {});
     if ((m = /^\/set\/([\w-]+)$/.exec(p)) && D.setByCode.has(m[1])) return V.set(loadMine(c), D.setByCode.get(m[1]));
     if ((m = /^\/u\/([^/]+)$/.exec(p))) { const u = db.userByName(m[1]); if (u?.public) return V.profile(c, u, D.summary(db.itemsOf(u.id)), verCol(Object.fromEntries(c.q))); }
+    if ((m = /^\/u\/([^/]+)\/foto$/.exec(p))) { const u = db.userByName(m[1]); if (u?.public) return sirveRetrato(c, u.id); }
     throw new Bad(404, 'Esta página no existe.');
   } catch (e) {
     if (res.headersSent) return res.end();

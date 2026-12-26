@@ -1,5 +1,5 @@
 // Estado de la colección: en la cuenta si hay sesión, en localStorage si no.
-import { alDia as estadio } from './estadio.js';
+import { alDia as estadio, deAntes } from './estadio.js';
 const KEY = 'inazumatracker:v1';
 try { const old = localStorage.getItem('silenole:v1'); if (old) { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, old); localStorage.removeItem('silenole:v1'); } } catch { /* sin permiso para guardar */ }
 const $ = (s, el = document) => el.querySelector(s);
@@ -535,11 +535,14 @@ function progreso() {
   for (const f of filas) { const k = n.get(f.dataset.set) ?? 0, p = $('progress', f), al = $('[data-album]', f); $('[data-have]', f).textContent = k; p.value = k; f.classList.toggle('is-full', k >= p.max); const td = $('[data-todas]', f); if (td) td.hidden = k >= p.max; if (al) al.textContent = k < p.max ? `Abrir el álbum, faltan ${p.max - k}` : 'Abrir el álbum entero'; }
   exps?.repinta();
 }
+if (!sabe) deAntes();
 
 if (!user) {
   const dibuja = () => { paint(); progreso(); if (small) drawHome(); if (box) drawCollection(); };
   if (small && Object.keys(mine).length) small.classList.add('is-cargando');
   dibuja(); const relee = () => { mine = readLocal(); dibuja(); };
   addEventListener('storage', (e) => { if (e.key === KEY) relee(); }); addEventListener('pageshow', (e) => { if (e.persisted) relee(); });
-} else if (small) { mejor(); cercanas(); rueda($('[data-cifra]', small)); }
-else if ($('[data-merge]')) { history.replaceState(null, '', '/coleccion'); merge(); }
+} else {
+  if (sabe) progreso();
+  if (small) { mejor(); cercanas(); rueda($('[data-cifra]', small)); } else if ($('[data-merge]')) { history.replaceState(null, '', '/coleccion'); merge(); }
+}

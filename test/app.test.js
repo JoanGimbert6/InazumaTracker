@@ -745,3 +745,17 @@ test('las tres expansiones francesas están completas, con precio, y se encuentr
   assert.match(await (await get('/carta/ELR-04')).text(), /dibujo oficial/); assert.match(await (await get('/carta/GC-028-secreta')).text(), /versión normal/); assert.doesNotMatch(await (await get('/carta/GC-028')).text(), /nota-foto/);
   const t = await (await get('/set/UTC')).text(); assert.match(t, /Solo salió en francés/); assert.match(await (await get('/carta/FI-101')).text(), /lang="fr">Poing de la Justice/);
 });
+
+test('perfil: correo para entrar, foto propia y nada de eso a la vista de otros', async () => {
+  resetLimits(); const alta = await form('/registro', { nombre: 'Kabeyama', correo: ' Kabe@Ejemplo.com ', clave: 'contrasena-larga' }); assert.equal(alta.status, 303); const ck = alta.headers.get('set-cookie').split(';')[0];
+  assert.equal((await form('/entrar', { nombre: 'KABE@ejemplo.com', clave: 'contrasena-larga' })).status, 303); assert.equal((await form('/entrar', { nombre: 'kabe@ejemplo.com', clave: 'otra-distinta' })).status, 401);
+  assert.equal((await form('/registro', { nombre: 'Copion', correo: 'kabe@ejemplo.com', clave: 'contrasena-larga' })).status, 422); assert.equal((await form('/registro', { nombre: 'Copion', correo: 'nada', clave: 'contrasena-larga' })).status, 422);
+  const otro = await signup('Kurimatsu'); assert.equal((await form('/cuenta/correo', { correo: 'kabe@ejemplo.com', clave: 'contrasena-larga' }, { cookie: otro })).status, 422); assert.equal((await form('/cuenta/correo', { correo: 'kuri@ejemplo.com', clave: 'mal' }, { cookie: otro })).status, 422);
+  assert.equal((await form('/cuenta/correo', { correo: 'kuri@ejemplo.com', clave: 'contrasena-larga' }, { cookie: otro })).status, 303); assert.equal((await form('/cuenta/correo', { correo: '', clave: 'contrasena-larga' }, { cookie: otro })).status, 303); assert.equal((await form('/entrar', { nombre: 'kuri@ejemplo.com', clave: 'contrasena-larga' })).status, 401);
+  const sube = (b, cookie) => fetch(`${base}/cuenta/foto`, { method: 'POST', headers: { origin: base, 'content-type': 'image/jpeg', ...(cookie ? { cookie } : {}) }, body: b });
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, 1, 224, 1, 224, 3, ...Array(60).fill(0)]);
+  assert.equal((await sube(jpg)).status, 401); assert.equal((await sube(Buffer.from('<svg onload=alert(1)>'.padEnd(90)), ck)).status, 422); assert.equal((await sube(Buffer.concat([jpg, Buffer.alloc(500_000)]), ck)).status, 413);
+  assert.equal((await get('/cuenta/foto', ck)).status, 404); assert.equal((await sube(jpg, ck)).status, 200); const f = await get('/cuenta/foto', ck); assert.equal(f.status, 200); assert.equal(f.headers.get('content-type'), 'image/jpeg'); assert.match(f.headers.get('content-security-policy'), /sandbox/);
+  assert.equal((await get('/u/Kabeyama/foto')).status, 404); await form('/cuenta/publica', { publica: '1' }, { cookie: ck }); assert.equal((await get('/u/Kabeyama/foto')).status, 200); assert.doesNotMatch(await (await get('/u/Kabeyama')).text(), /kabe@ejemplo/i);
+  assert.match(await (await get('/cuenta', ck)).text(), /kabe@ejemplo\.com/); await form('/cuenta/foto/quitar', {}, { cookie: ck }); assert.equal((await get('/cuenta/foto', ck)).status, 404);
+});

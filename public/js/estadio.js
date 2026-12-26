@@ -1,18 +1,11 @@
 // El estadio de fondo sube con la colección. Aquí están el orden, los puntos y el panel para elegirlo.
-// Las imágenes grandes salen de la wiki, como las cartas. Si no llegan, y en los que no tienen, valen las de public/img/campo-N.webp.
+// Las imágenes son public/img/campo-N.webp (pipeline/prepara_estadios.py). Mientras llega la grande se ve la miniatura, desde el CSS.
 // Cada carta distinta vale 1 punto y cada expansión completa, 50 más.
-export const ESTADIOS = [
-  ['Instituto Raimon', 0, '0/00/%28IE_%28001%29%29_Raimon%27s_Main_Building.png', 20260628144235], ['La ribera del río', 10, 'a/ad/%28IE_%28003%29%29_Riverbank.png', 20260628115214],
-  ['Royal Academy', 50], ['Football Frontier', 150, 'e/ec/%28VR%29_Football_Frontier_Stadium.png', 20260709215237],
-  ['El Raimon de Ares', 350, '9/9c/Raimon_%28school%29_%28Ares%29.png', 20160728204300], ['Camino Imperial', 700, '9/90/%28CS%29_Holy_Road_Stadium.png', 20230720120828],
-  ['Moscú, final del mundial', 1300, '9/94/%28VR%29_Moscow_at_Night_Route_Bay_Main_Stadium.png', 20260708114435], ['Grand Celesta', 2500],
-].map(([nombre, desde, ruta, ver], n) => ({ n, nombre, desde, ruta, ver }));
+export const ESTADIOS = [['Instituto Raimon', 0], ['La ribera del río', 10], ['Royal Academy', 50], ['Football Frontier', 150], ['El Raimon de Ares', 350], ['Estadio Victory Road', 700], ['Moscú, final del mundial', 1300], ['Grand Celesta', 2500]]
+  .map(([nombre, desde], n) => ({ n, nombre, desde }));
 const local = (n, chica) => `/img/campo-${n}${chica ? '-s' : ''}.webp`;
-/** Pone un estadio en una imagen, a `w` píxeles de ancho, y si no llega usa la copia propia. */
-function pon(i, n, w) {
-  const { ruta, ver } = ESTADIOS[n]; i.referrerPolicy = 'no-referrer'; i.onerror = () => { i.onerror = null; i.src = local(n, w < 400); };
-  i.src = ruta ? `https://static.wikia.nocookie.net/inazuma-eleven/images/${ruta}/revision/latest/scale-to-width-down/${w}?cb=${ver}` : local(n, w < 400); return i;
-}
+/** Pone un estadio en una imagen, a `w` píxeles de ancho. */
+function pon(i, n, w) { i.src = local(n, w < 400); return i; }
 export const EXTRA = 50;
 /** `ids`: cartas que se tienen. `expansiones`: { código: cuántas cartas tiene, sin variantes }. */
 export function puntos(ids, expansiones = {}) {
@@ -27,13 +20,16 @@ const CLAVE = 'inazumatracker:estadio';
 const lee = () => { try { const o = JSON.parse(localStorage.getItem(CLAVE)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
 const guarda = (o) => { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch { /* sin permiso para guardar */ } };
 const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
-/** El fondo: aparece cuando ya está cargado, encima del color de cada estadio. */
+/** El fondo. No espera a nadie más de segundo y medio: con una imagen atascada en la página, `load` puede no llegar nunca. */
 function pinta(n) {
   document.documentElement.dataset.estadio = n; const c = document.querySelector('.campo'); if (!c || c.dataset.n === String(n)) return; c.dataset.n = n;
-  const i = new Image(); i.alt = ''; i.fetchPriority = 'low'; i.onload = () => { if (c.dataset.n === String(n)) c.replaceChildren(i); }; const w = Math.min(2200, Math.max(1280, innerWidth * Math.min(devicePixelRatio, 1.5))) | 0;
-  // las cartas primero: el fondo se pide cuando ya está lo demás
-  if (document.readyState === 'complete') pon(i, n, w); else addEventListener('load', () => pon(i, n, w), { once: true });
+  let ya = false; const sigue = () => c.dataset.n === String(n);
+  const pide = () => { if (ya || !sigue()) return; ya = true; const i = new Image(); i.alt = ''; i.fetchPriority = 'low'; i.onload = () => { if (sigue()) c.replaceChildren(i); }; i.src = local(n); };
+  // las cartas primero: el fondo grande se pide cuando ya está lo demás
+  if (document.readyState === 'complete') pide(); else { addEventListener('load', pide, { once: true }); setTimeout(pide, 1500); }
 }
+/** En las páginas que no saben qué cartas hay: el último que se puso. */
+export const deAntes = () => pinta(ESTADIOS[lee().puesto] ? lee().puesto : 0);
 const pts = (n) => `${n.toLocaleString('es-ES')} ${n === 1 ? 'punto' : 'puntos'}`;
 
 let ahora = { p: 0, n: 0 };
