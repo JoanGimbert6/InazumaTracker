@@ -707,6 +707,7 @@ test('las imágenes pequeñas y las apaisadas no piden de más', async () => {
 });
 
 test('la mejor carta de la portada es la de más valor, con cualquier escaneo, y lo orientativo no pasa por delante de un precio real', async () => {
+  { resetLimits(); const ids = D.cardsOf.get('FF').filter((c) => c.value != null && !c.sinFoto).slice(0, 9).map((c) => c.id), t = await (await api('/parcial/resumen', { items: ids.map((card) => ({ card, qty: 1 })) })).text(); assert.equal([...t.matchAll(/data-vit=/g)].length, 6, 'la vitrina lleva seis de las suyas'); }
   const mejor = async (ids) => { resetLimits(); const t = await (await api('/parcial/resumen', { items: ids.map((card) => ({ card, qty: 1 })) })).text(); return JSON.parse(/data-vit="([^"]+)"/.exec(t)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))).id; };
   const orden = (k) => D.cards.filter((c) => c.price && !c.sinFoto && (k === 'r') === (c.price.k === 'r')).sort((a, b) => b.value - a.value); const caras = orden('v'), r = orden('r')[0], barata = caras.at(-1); assert.ok(r.value > barata.value);
   assert.equal(await mejor([r.id, barata.id]), barata.id); assert.equal(await mejor([r.id]), r.id); assert.equal(await mejor(['1-1-001', caras[0].id, r.id]), caras[0].id);
@@ -742,7 +743,7 @@ test('las tres expansiones francesas están completas, con precio, y se encuentr
   for (const [s, v] of [['UTC', 0], ['FI', 0], ['GC', 33]]) { const l = D.cardsOf.get(s); assert.equal(l.filter((c) => !c.var).length, 102, s); assert.equal(l.filter((c) => c.var).length, v, s); assert.ok(l.every((c) => c.price), s); }
   assert.ok(D.search(new URLSearchParams({ q: 'poing de la justice' })).found.some((c) => c.id === 'FI-101')); assert.ok(D.search(new URLSearchParams({ q: 'GC 055/100' })).found.some((c) => c.id === 'GC-055'));
   for (const s of ['UTC', 'FI', 'GC', 'S2']) assert.ok(D.cardsOf.get(s).every((c) => c.var || c.set === 'GC' || !c.sinFoto), `${s}: todas con foto`); assert.equal(D.cardsOf.get('S2').length, 35); assert.ok([...D.cardsOf.get('ELR'), ...D.cardsOf.get('ELX')].every((c) => !c.sinFoto), 'licencias sin código: todas con imagen');
-  assert.match(await (await get('/carta/ELR-04')).text(), /dibujo oficial/); assert.match(await (await get('/carta/GC-028-secreta')).text(), /versión normal/); assert.doesNotMatch(await (await get('/carta/GC-028')).text(), /nota-foto/);
+  assert.match(await (await get('/carta/ELR-07')).text(), /dibujo oficial/); assert.match(await (await get('/carta/GC-028-secreta')).text(), /versión normal/); for (const id of ['GC-028', 'ELR-04']) assert.doesNotMatch(await (await get(`/carta/${id}`)).text(), /nota-foto/);
   const t = await (await get('/set/UTC')).text(); assert.match(t, /Solo salió en francés/); assert.match(await (await get('/carta/FI-101')).text(), /lang="fr">Poing de la Justice/);
 });
 

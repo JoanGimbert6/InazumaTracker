@@ -515,11 +515,12 @@ if (vit) {
 vit?.addEventListener('click', (e) => { const b = e.target.closest('[data-vit]'); if (b && b.getAttribute('aria-pressed') !== 'true') ponVitrina(b); });
 /** Quien ya tiene cartas ve las expansiones que tiene más cerca de completar. */
 function cercanas() { const t = $('[data-cerca]', vit); const casa = $('[data-casa]'); if (!t || !casa) return; casa.replaceChildren(...t.content.children); t.remove(); encola(casa); tonos(casa); $('[data-casa-t]').textContent = 'Las que tienes más cerca'; prepara(casa); }
-/** La mejor carta de quien ya tiene colección va la primera de la tira. */
+/** La vitrina de quien ya tiene colección: sus mejores cartas. Si aún son menos de seis, detrás siguen las de la portada. */
 function mejor() {
-  const t = $('[data-mejor]', vit); if (!t) return; const nueva = t.content.firstElementChild; const id = JSON.parse(nueva.dataset.vit).id; const tira = $('.vit-tira', vit); t.remove();
-  if (JSON.parse(tira.firstElementChild.dataset.vit).id === id) return;
-  $$('[data-vit]', tira).find((b) => JSON.parse(b.dataset.vit).id === id)?.remove(); $('[data-mia]', tira)?.remove(); if (tira.children.length > 5) tira.lastElementChild.remove(); nueva.dataset.mia = ''; tira.prepend(nueva); encola(tira); ponVitrina(nueva, { seco: true });
+  const t = $('[data-mejor]', vit); if (!t) return; const suyas = [...t.content.children], tira = $('.vit-tira', vit), id = (b) => JSON.parse(b.dataset.vit).id, son = new Set(suyas.map(id)); t.remove();
+  const resto = [...tira.children].filter((b) => !son.has(id(b)) && !('mia' in b.dataset)), igual = id(tira.firstElementChild) === id(suyas[0]);
+  for (const b of suyas) b.dataset.mia = ''; if (igual) suyas[0].setAttribute('aria-pressed', 'true');
+  tira.replaceChildren(...[...suyas, ...resto].slice(0, 6)); encola(tira); if (!igual) ponVitrina(suyas[0], { seco: true });
 }
 const small = $('[data-mini]'); const inicial = small?.innerHTML;
 async function drawHome() {

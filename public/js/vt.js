@@ -1,5 +1,4 @@
 // La carta viaja de la lista a la ficha y vuelve. Va en un archivo aparte y sin type="module" porque `pagereveal` salta antes de que carguen los módulos.
-try { document.documentElement.dataset.estadio = JSON.parse(localStorage.getItem('inazumatracker:estadio'))?.puesto ?? 0; } catch { /* sin guardar: el primero */ } // antes de pintar, para que el fondo no cambie a la vista
 document.documentElement.classList.add('js'); // con JavaScript, las imágenes aparecen al llegar; sin él se ven directamente
 (() => {
   if (!('onpagereveal' in window)) return;

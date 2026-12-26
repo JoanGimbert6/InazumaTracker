@@ -81,7 +81,7 @@ def main():
         if pend:
             subprocess.run([str(exe), "-i", str(ent), "-o", str(sal), "-n", "realesrgan-x4plus-anime", "-f", "png"], check=True, stderr=subprocess.DEVNULL, cwd=exe.parent)
         conj = lambda k: ficha[k.rsplit("-", 1)[0]]["set"]
-        list(ex.map(termina, [(ent, sal, sale, k, conj(k).startswith("IG"), conj(k) != "ELR" or k.startswith("ELR-05")) for k in pend], chunksize=8))
+        list(ex.map(termina, [(ent, sal, sale, k, conj(k).startswith("IG"), k[:6] != "ELR-07") for k in pend], chunksize=8))
         ex.shutdown(); lista |= pend
     lista = {k: v for k, v in lista.items() if k in vivas}
     lista_f.write_text(json.dumps(lista, separators=(",", ":")), encoding="utf8")
