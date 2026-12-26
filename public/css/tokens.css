@@ -1,6 +1,7 @@
 /* Colores, letra y medidas de InazumaTracker */
 @font-face { font-family: "Archivo"; src: url("/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Archivo"; src: url("/fonts/archivo-ext.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: "Exo"; src: url("/fonts/exo.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: "Dela"; src: url("/fonts/dela.woff2") format("woff2"); font-display: swap; }
 :root {
   --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
@@ -22,7 +23,7 @@
   --color-navy: #0a1238; --color-navy-2: #1b2f8c; --color-navy-rule: #5a68a8; --color-blue: var(--color-accent);
   --color-on-navy: #fff; --color-on-navy-2: #cfd9f7;
   --font-body: "Archivo", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
-  --font-titulo: "Dela", "Archivo", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; --corte: skewX(-7deg);
+  --font-logo: "Dela", "Archivo", sans-serif; --font-titulo: "Exo", "Archivo", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; --corte: skewX(-7deg);
   --radius-control: 4px; --radius-card: 6px; --radius-cell: 3px; --radius-carta: 4.6% / 3.3%;
   /* la carta en 3D */
   --color-canto: oklch(90% 0.008 90); --color-luz: oklch(100% 0 0 / 0.75); --color-sombra: oklch(20% 0.02 30 / 0.5); --color-sombra-2: oklch(20% 0.02 30 / 0.18); --color-sombra-3: oklch(20% 0.02 30 / 0.14);
