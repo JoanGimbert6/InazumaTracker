@@ -79,6 +79,9 @@ LOT_RATIO_MIN = 0.10
 LOT_RATIO_MAX = 2.50
 DIVERGENCE_RATIO = 2.5
 MIN_POOL = 8
+# Eleven License: hay pocas lecturas sueltas, asi que el orientativo va por estrellas. Sale de anuncios y tiendas vistos en diciembre de 2026
+# y de lo que dice un coleccionista: las normales 1 o 2 euros, las especiales hasta 15 o 20, y las del ramo (ELR) unos 30.
+EL_REFS = {"normal": {"k": "r", "v": 2.0, "lo": 1.0, "hi": 4.0}, "★5": {"k": "r", "v": 8.0, "lo": 4.0, "hi": 13.0}, "★6": {"k": "r", "v": 15.0, "lo": 8.0, "hi": 20.0}, "ELR": {"k": "r", "v": 30.0, "lo": 15.0, "hi": 35.0}}
 DEFAULT_FX = {"JPY": 173.21, "USD": 1.0695, "GBP": 0.83}
 
 
@@ -777,9 +780,8 @@ def build_prices(
         if ser == "el":
             if c["var"]:
                 return None
-            g = group(c)
-            ref = refs.get(("el", g)) if g else None
-            return dict(ref) if ref else None
+            g = "ELR" if c["set"] == "ELR" else c["rar"] if c["rar"] in ("★5", "★6") else "normal" if c["rar"] else None
+            return dict(EL_REFS[g]) if g else None
         r = eff_rar[c["id"]]
         if c["set"] == "S1" or (c["set"] in EU_SETS and r == "C"):
             return dict(EU_COMMON)

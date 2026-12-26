@@ -72,8 +72,8 @@ En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del us
 ## Color, logo y movimiento
 
 - Colores en `public/css/tokens.css`: azul de noche de partido, amarillo de rayo y rojo, con una tinta casi negra para los contornos. Sobre rojo y amarillo el texto va en tinta, porque el blanco no llega a contraste AA. Los errores llevan una señal, y subir o bajar se dice con flecha, signo y palabra.
-- La cara de la app está en `public/css/estadio.css`: el estadio de fondo, la hoja cortada en zigzag como el marco de las cartas, y los títulos en Dela Gothic One con contorno, como el nombre impreso en ellas. Cada expansión lleva el color del atributo de su carta principal.
-- El estadio sube con la colección (`public/js/estadio.js`): 1 punto por carta distinta y 50 por expansión completa. Los fondos son imágenes de Level-5; los prepara `pipeline/prepara_estadios.py` desde `data/privado/estadios`.
+- La cara de la app está en `public/css/estadio.css`: el estadio de fondo, el menú de franjas inclinadas de la portada, el panel con marco, y los títulos en Dela Gothic One con contorno, como el nombre impreso en ellas. Cada expansión lleva el color del atributo de su carta principal.
+- El estadio sube con la colección (`public/js/estadio.js`): 1 punto por carta distinta y 50 por expansión completa. Los fondos son imágenes de Level-5 y se cargan de la wiki, como muchas cartas; los que no tienen buena versión allí, y el respaldo por si falla, los prepara `pipeline/prepara_estadios.py` desde `data/privado/estadios`.
 - El logo aplicado es `docs/logo/campo-partido.svg`: una carta en dos mitades y un rayo que se parte con ellas. `campo-dos-rayos.svg` y `campo-sin-rayo.svg` son las versiones guardadas. `lamina-roja.png` compara las dos con rayo; `lamina.png` tiene las tres propuestas de antes.
 - Lo que se mueve usa `transform` y `opacity`, y se queda quieto con `prefers-reduced-motion`. Entre la lista y la ficha la carta viaja con View Transitions (`public/js/vt.js`); donde no existen, la página cambia sin más.
 

@@ -60,6 +60,8 @@ COROCORO_META = {
 # En Ares, Xavier Foster se llama Tatsuya; la wiki lo guarda en otra pagina
 TATSUYA = {"name": "Xavier Foster", "romaji": "Kiyama Tatsuya", "jp": "基山 タツヤ", "eu": ""}
 
+RAREZAS = json.loads((ROOT / "data" / "licencias.json").read_text(encoding="utf8"))["rarezas"]
+
 IMG_RE = re.compile(r"images/([0-9a-f]/[0-9a-f]{2}/.+?)/revision/latest\?cb=(\d+)")
 FILE_RE = re.compile(r"^(EL(?:0[1-6]|[DGP]))-(\d{2})(?: \(([^)]+)\))?\.(?:png|jpg)$")
 
@@ -269,7 +271,7 @@ def build_el_data(existing_cards, wiki_path=WIKI_PATH, names_path=ROOT / "data" 
 
         meta = COROCORO_META.get(cid, {})
         pos = meta.get("pos", "")
-        rar = meta.get("rar", "")
+        rar = RAREZAS.get(cid) or meta.get("rar", "")
         if meta.get("type"):
             card_type = meta["type"]
 
