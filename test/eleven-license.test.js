@@ -19,13 +19,13 @@ after(() => { server.close(); server.closeAllConnections(); db.close(); fs.rmSyn
 const get = (u, cookie) => fetch(base + u, { redirect: 'manual', headers: cookie ? { cookie } : {} });
 const form = (u, data, { cookie, origin = base } = {}) => fetch(base + u, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', ...(origin && { origin }), ...(cookie && { cookie }) }, body: new URLSearchParams(data) });
 
-test('Eleven License: 9 expansiones, 167 cartas, sin canceladas y ELP marcada como incompleta', () => {
+test('Eleven License: 11 expansiones, 183 cartas, sin canceladas y ELP marcada como incompleta', () => {
   assert.equal(D.SERIES.el, 'Eleven License');
   const elSets = D.sets.filter((s) => s.serie === 'el');
-  assert.deepEqual(elSets.map((s) => s.code), ['EL01', 'EL02', 'EL03', 'EL04', 'EL05', 'EL06', 'ELD', 'ELG', 'ELP']);
+  assert.deepEqual(elSets.map((s) => s.code), ['EL01', 'EL02', 'EL03', 'EL04', 'EL05', 'EL06', 'ELD', 'ELG', 'ELP', 'ELR', 'ELX']);
   const elCards = D.cards.filter((c) => D.setByCode.get(c.set).serie === 'el');
-  assert.equal(elCards.length, 167);
-  assert.equal(elCards.filter((c) => !c.var).length, 165);
+  assert.equal(elCards.length, 183);
+  assert.equal(elCards.filter((c) => !c.var).length, 181);
   assert.equal(elCards.filter((c) => c.var === 'Kakugen').length, 2);
   assert.ok(elCards.every((c) => !/cancel/i.test(c.id + c.var)));
   assert.equal(D.setByCode.get('ELP').incompleta, true);
@@ -44,7 +44,7 @@ test('Eleven License: enlazadas a personajes existentes y buscables por nombre o
   for (const [q, id] of [['EL01-01', 'EL01-01'], ['EL01 1', 'EL01-01'], ['el06 21', 'EL06-21'], ['ELD-12', 'ELD-12'], ['ELG 4', 'ELG-04'], ['ELP-12', 'ELP-12']]) {
     assert.equal(ids({ q })[0], id, q);
   }
-  assert.equal(ids({ serie: 'el' }).length, 167);
+  assert.equal(ids({ serie: 'el' }).length, 183);
 });
 
 test('Eleven License: proporción apaisada, dorso propio, lista incompleta, escáner y buzón', async () => {

@@ -142,7 +142,7 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
 .set-real { font-size: var(--text-sm); }
 .card-info .placa { margin-top: var(--space-lg); }
 .card-info .alias { margin-top: 0; }
-.alias .cod { color: var(--color-rayo); }
+.card-info .alias .cod { color: var(--color-rayo); }
 .card-info .placa .value { margin-top: var(--space-md); }
 .card-info .placa .cifra { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 3.75rem); }
 .own .step[data-qty="0"], .own .step[data-qty="0"] button:hover { box-shadow: inset 0 0 0 2.5px var(--color-ink); }

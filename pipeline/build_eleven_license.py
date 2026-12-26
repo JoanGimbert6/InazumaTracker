@@ -23,6 +23,15 @@ SETS = {
     "ELD": ("Eleven License: Geki Dash Selection", "sobre", "イレブンライセンス 激ダッシュセレクション", "2018-10-27", False),
     "ELG": ("Eleven License: Choujigen Geki 6 Set", "pack", "イレブンライセンス 超次元激6セット", "2019-04-27", False),
     "ELP": ("Eleven License, promos", "promo", "イレブンライセンス プロモ", None, True),
+    "ELR": ("Eleven License con ramos de flores, 10 aniversario", "promo", "イナズマイレブン展 入場特典", "2019-05-17", False),
+    "ELX": ("Eleven License, prototipos", "promo", "イナズマイレブン大復活祭 スペシャル・プロトタイプ", "2018-01-21", False),
+}
+
+# Regalos de entrada a eventos, sin chip ni código impreso: ELR, ELX y su número son nuestros. No están en la wiki y faltan sus imágenes.
+# ELR: una de doce al azar en la exposición «Inazuma Eleven Ten» de Tokio y Osaka, mayo y junio de 2019. ELX: una de cuatro en el «Dai Fukkatsusai».
+SIN_CODIGO = {
+    "ELR": ["Inamori Asuto", "Haizaki Ryouhei", "Nosaka Yuuma", "Endou Mamoru", "Kazemaru Ichirouta", "Gouenji Shuuya", "Fubuki Shirou", "Fudou Akio", "Kidou Yuuto", "Kira Hiroto", "Kiyama Tatsuya", "Ichihoshi Hikaru"],
+    "ELX": ["Endou Mamoru", "Inamori Asuto", "Haizaki Ryouhei", "Nosaka Yuuma"],
 }
 
 # Rarezas y posiciones confirmadas directamente en articulos oficiales de CoroCoro Online
@@ -47,6 +56,9 @@ COROCORO_META = {
     "EL06-20": {"rar": "★5", "pos": "FW"},
     "EL06-21": {"rar": "★6"},
 }
+
+# En Ares, Xavier Foster se llama Tatsuya; la wiki lo guarda en otra pagina
+TATSUYA = {"name": "Xavier Foster", "romaji": "Kiyama Tatsuya", "jp": "基山 タツヤ", "eu": ""}
 
 IMG_RE = re.compile(r"images/([0-9a-f]/[0-9a-f]{2}/.+?)/revision/latest\?cb=(\d+)")
 FILE_RE = re.compile(r"^(EL(?:0[1-6]|[DGP]))-(\d{2})(?: \(([^)]+)\))?\.(?:png|jpg)$")
@@ -269,6 +281,12 @@ def build_el_data(existing_cards, wiki_path=WIKI_PATH, names_path=ROOT / "data" 
         }
         cards.append(c)
         by_set[set_code].append(c)
+
+    for code, gente in SIN_CODIGO.items():
+        for i, quien in enumerate(gente, 1):
+            c = {"id": f"{code}-{i:02}", "set": code, "num": f"{i:02}", **(TATSUYA if quien == "Kiyama Tatsuya" else resolve_person(quien)), "type": "Jugador", "pos": "", "attr": "", "team": "", "rar": "", "var": "", "img": []}
+            cards.append(c)
+            by_set[code].append(c)
 
     cards.sort(key=lambda c: (list(SETS).index(c["set"]), int(c["num"]), c["var"]))
     el_sets = []
