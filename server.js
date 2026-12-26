@@ -25,7 +25,7 @@ const MIME = Object.assign(Object.create(null), {
 const COMPRESSIBLE = /css|javascript|svg|json|manifest|text|html/;
 const files = new Map();
 /** El CSS de todas las páginas va en una sola respuesta: el móvil abre seis conexiones a la vez y las hojas pequeñas dejaban a las cartas en la cola. */
-const JUNTAS = { '/css/app.css': ['tokens.css', 'app.css', 'pwa.css'] };
+const JUNTAS = { '/css/app.css': ['tokens.css', 'app.css', 'estadio.css', 'pwa.css'] };
 function loadStatic(entry) {
   if (!entry.raw || !isProd()) {
     const partes = entry.partes ?? [entry.path], sts = partes.map((p) => fs.statSync(p));
@@ -56,7 +56,7 @@ V.setAssets((u) => { const e = files.get(u); return e ? `${u}?v=${loadStatic(e).
 
 let swCache = { key: '', raw: null, gz: null, etag: '' };
 function swShellUrls() {
-  return [...files.keys()].filter((u) => u !== '/sw.js' && !u.endsWith('.txt')).sort();
+  return [...files.keys()].filter((u) => u !== '/sw.js' && !u.endsWith('.txt') && !/^\/img\/campo-/.test(u)).sort();
 }
 function swVersion() {
   if (process.env.SW_VERSION) return process.env.SW_VERSION;

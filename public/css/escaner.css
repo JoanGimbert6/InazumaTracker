@@ -1,6 +1,5 @@
 /* Escáner. Colores y medidas salen de tokens.css. data-estado: inicio, foto, abriendo, buscando, leyendo, ajusta, hallada, duda, mano */
 .escaner { --esc-pie: var(--tabs-h, 0px); --esc-alto: clamp(440px, calc(100dvh - 210px), 760px); display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: var(--space-lg) var(--space-xl); align-items: start; }
-.escaner > h1 { grid-column: 1 / -1; }
 .esc-escena { position: relative; overflow: hidden; height: var(--esc-alto); border-radius: var(--radius-card); background: var(--color-navy); color: var(--color-on-navy); }
 .esc-escena :focus-visible { outline-color: var(--color-on-navy); }
 .esc-escena > video, .esc-foto { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
@@ -104,8 +103,7 @@
 .esc-sesion > a { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; font-weight: 650; }
 
 @media (max-width: 860px) {
-  main > .escaner.wrap:first-child { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding-top: var(--space-sm); padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom)); }
-  .escaner > h1 { font-size: var(--text-2xl); }
+  .hoja > .escaner.wrap:first-child { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding-top: var(--space-sm); padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom)); }
   .escaner { --esc-alto: max(380px, calc(100dvh - 268px - var(--esc-pie))); }
   .esc-guia { inset-block: 56px 64px; width: min(86%, calc((var(--esc-alto) - 120px) * .715)); }
   .escaner:is([data-estado="inicio"], [data-estado="foto"]) .esc-guia { inset-block: 20px; width: min(86%, calc((var(--esc-alto) - 40px) * .715)); }

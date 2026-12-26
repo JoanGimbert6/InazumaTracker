@@ -1,0 +1,168 @@
+/* La cara de la app: el campo la noche del partido.
+ * De fondo, el estadio en el que se juega, que sube con la colección (public/js/estadio.js, pipeline/prepara_estadios.py). Encima, la hoja con el contenido, que se corta en zigzag como el marco de las cartas de personaje.
+ * Los títulos van como el nombre impreso en la carta: anchos, blancos y con contorno. */
+body { background: var(--color-noche); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; height: 100lvh; background: var(--color-noche) var(--campo, url("/img/campo-0.webp")) center / cover no-repeat; }
+[data-estadio="1"] { --campo: url("/img/campo-1.webp"); }
+[data-estadio="2"] { --campo: url("/img/campo-2.webp"); }
+[data-estadio="3"] { --campo: url("/img/campo-3.webp"); }
+[data-estadio="4"] { --campo: url("/img/campo-4.webp"); }
+[data-estadio="5"] { --campo: url("/img/campo-5.webp"); }
+[data-estadio="6"] { --campo: url("/img/campo-6.webp"); }
+[data-estadio="7"] { --campo: url("/img/campo-7.webp"); }
+
+/* ---------- letra ---------- */
+h1, .titulo { font-family: var(--font-titulo); font-weight: 400; font-stretch: 100%; letter-spacing: 0; }
+:is(.cab, .vit-txt, .set-txt, .card-info) > h1, .cab .head h1, .cab .wrap > h1 { width: fit-content; max-width: 100%; color: #fff; font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem); line-height: 1.12; letter-spacing: 0; -webkit-text-stroke: 0.17em var(--color-ink); paint-order: stroke fill; text-shadow: 0.06em 0.07em 0 var(--color-ink); transform: var(--corte); transform-origin: 0 100%; }
+.hoja h2, .placa h2, dialog h2 { font-family: var(--font-titulo); font-weight: 400; font-stretch: 100%; letter-spacing: 0; line-height: 1.25; }
+.exp h3, .pagina h3, .familia-t, .gente b { font-family: var(--font-titulo); font-weight: 400; font-stretch: 100%; letter-spacing: 0; line-height: 1.2; }
+.cifra, .exp-n b, .cima-p, b.venta-p, .board-count b, .price:is(.price-v, .price-o) b { font-family: var(--font-titulo); font-weight: 400; letter-spacing: 0; }
+.value:is(.value-l, .value-r) .cifra { font-family: var(--font-body); font-weight: 360; }
+.price:is(.price-v, .price-o) b { font-size: 1.0625rem; }
+
+/* rótulo de sección: una banda que acaba en rayo */
+.hoja :is(.head, .familia) > h2, .hoja .block:not(.card-more .block) > h2 { width: fit-content; max-width: 100%; padding: 0.34em 2.1em 0.42em 1.1em; background: var(--color-azul); color: #fff; font-size: clamp(1.125rem, 1rem + 0.9vw, 1.625rem); clip-path: polygon(12px 0, 100% 0, calc(100% - 25px) 46%, calc(100% - 11px) 46%, calc(100% - 40px) 100%, 0 100%); }
+.hoja .set-head > h2 { margin: 0; }
+.hoja .head { align-items: center; }
+
+/* ---------- armazón ---------- */
+.cab { padding-block: clamp(28px, 5vw, 60px) clamp(48px, 6vw, 84px); }
+.cab .head { margin: 0; }
+.cab .head-links a { padding-inline: 12px; background: var(--color-ink); color: #fff; font-weight: 640; border-radius: 3px; }
+.hoja { position: relative; isolation: isolate; width: 100%; max-width: calc(var(--container) + 2 * var(--gutter)); margin-inline: auto; padding-top: var(--space-xs); background: var(--color-paper); }
+.hoja::before, .hoja::after { content: ""; position: absolute; inset: auto 0 calc(100% - 1px); height: 40px; background: var(--color-paper); clip-path: polygon(0 58%, 53% 14%, 49.5% 60%, 100% 0, 100% 100%, 0 100%); }
+.hoja::after { z-index: -1; bottom: calc(100% + 5px); background: var(--color-ink); }
+main > .hoja:first-child { margin-top: 84px; }
+.hoja > .wrap:first-child { padding-top: var(--space-lg); }
+.hoja > :last-child, .hoja > .card-cols + .block { padding-bottom: var(--space-3xl); }
+.hoja > .block:first-child { margin-top: var(--space-lg); }
+@media (min-width: 1290px) { .hoja { box-shadow: -5px 0 0 var(--color-ink), 5px 0 0 var(--color-ink); } }
+/* placa: texto sobre el estadio */
+.placa { padding: var(--space-lg); border: 3px solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: 6px 6px 0 var(--color-ink); }
+
+.top { background: var(--color-noche); color: #fff; border-top: 0; border-bottom: 4px solid var(--color-rayo); }
+.top :focus-visible, .tabs :focus-visible, .foot :focus-visible { outline-color: var(--color-rayo); }
+.mark { font-family: var(--font-titulo); font-size: 1.1875rem; font-stretch: 100%; letter-spacing: 0; }
+.mark span { transform: var(--corte); }
+.mark b { font-weight: 400; color: var(--color-rayo); }
+.simbolo .rayo { stroke: var(--color-ink); }
+:is(.top-nav a, .who) { color: #fff; font-weight: 640; }
+.top :is(.top-nav a, .who, .ico):hover { background: var(--color-azul); color: #fff; }
+.top .find { color: var(--color-ink); }
+.top-nav a { transform: var(--corte); }
+.top .top-nav [aria-current="page"] { background: var(--color-rayo); color: var(--color-ink); font-weight: 760; }
+.top .who[aria-current="page"] { color: var(--color-rayo); }
+.tabs { background: var(--color-noche); border-top: 3px solid var(--color-rayo); color: #dfe7ff; }
+.tabs [aria-current="page"], .tabs [aria-current="page"]:not(.tab-esc) svg { color: var(--color-rayo); }
+.tabs .tab-esc { color: #fff; }
+.tabs .tab-esc svg { width: 58px; height: 40px; margin: -22px 0 2px; border: 3px solid var(--color-ink); box-shadow: 0 0 0 3px var(--color-rayo); color: var(--color-ink); transform: var(--corte); }
+.foot { background: var(--color-ink); border-top: 4px solid var(--color-rayo); color: #cfd9f7; position: relative; }
+
+/* ---------- botones ---------- */
+.btn { border-width: 2.5px; font-weight: 740; box-shadow: 3px 3px 0 var(--color-ink); transform: var(--corte); background: var(--color-azul); transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); }
+.btn:hover { background: var(--color-azul-2); border-color: var(--color-ink); }
+.btn:active { transform: var(--corte) translate(3px, 3px); box-shadow: 0 0 0 var(--color-ink); }
+.btn-bolt { background: var(--color-accent); } .btn-bolt:hover { background: var(--color-accent-2); }
+.btn-rayo { background: var(--color-rayo); } .btn-rayo:hover { background: var(--color-rayo-2); }
+.btn-quiet, .btn-claro { background: var(--color-surface); } .btn-quiet:hover, .btn-claro:hover { background: var(--color-paper-2); }
+.btn-danger { background: var(--color-surface); border-color: var(--color-error); box-shadow: 3px 3px 0 var(--color-error); } .btn-danger:hover { background: var(--color-error); }
+.find { box-shadow: inset 0 0 0 2.5px var(--color-ink); }
+.cod { border: 0; padding: 0.14em 0.5em 0.12em; border-radius: 2px; background: var(--color-ink); color: var(--color-rayo); transform: var(--corte); }
+:is(h1, h2, h3) .cod { font-family: var(--font-body); -webkit-text-stroke: 0; text-shadow: none; }
+h1 .cod { transform: none; background: var(--color-rayo); color: var(--color-ink); box-shadow: 0 0 0 0.12em var(--color-ink); }
+.familias :is(a, button), .puestos a { transform: var(--corte); }
+.familias :is([aria-current="true"], [aria-pressed="true"]) { background: var(--color-rayo); color: var(--color-ink); box-shadow: inset 0 0 0 2.5px var(--color-ink); font-weight: 760; }
+.seg { background: var(--color-paper-2); box-shadow: inset 0 0 0 1.5px var(--color-control); }
+:is(.seg [aria-pressed="true"], .orden-seg :checked + span) { background: var(--color-azul); color: #fff; box-shadow: none; }
+.seg [aria-pressed="true"]:hover, .orden-seg label:hover :checked + span { color: #fff; }
+.cell[aria-pressed="true"] { background: var(--color-azul); } .cell[aria-pressed="true"]:hover { background: var(--color-azul-2); }
+progress { height: 10px; border: 2px solid var(--color-ink); border-radius: 2px; background: var(--color-surface); }
+progress::-webkit-progress-bar { background: var(--color-surface); }
+.exp progress { height: 14px; border-width: 3px; border-top: 0; border-radius: 0 0 4px 4px; } .exp.is-full progress { height: 14px; outline: 0; }
+.sello { border-width: 2.5px; transform: var(--corte); }
+
+/* ---------- expansiones: las cartas salen de un fogonazo del color de su atributo ---------- */
+.exp .escena { --el: var(--color-azul); border: 3px solid var(--color-ink); border-radius: 4px 4px 0 0; background: repeating-conic-gradient(from 3deg at 50% 104%, oklch(100% 0 0 / 0.2) 0 3deg, transparent 3deg 10deg), radial-gradient(75% 90% at 50% 100%, oklch(100% 0 0 / 0.45), transparent) , var(--el); }
+/* los colores del marco de las cartas: fuerza, velocidad, equipo, táctica y rayo */
+.exp [data-el="F"] { --el: var(--color-fuerza); } .exp [data-el="V"] { --el: var(--color-velocidad); } .exp [data-el="E"] { --el: var(--color-equipo); } .exp [data-el="T"] { --el: var(--color-tactica); } .exp [data-el="R"] { --el: var(--color-rayo-2); }
+.exp h3 { font-size: 1.25rem; } .exps-3 .exp h3 { font-size: 1.0625rem; } .exp-primera h3, .exps-casa .exp-grande h3 { font-size: clamp(1.375rem, 1rem + 1.6vw, 2.125rem); line-height: 1.15; }
+.exp a:hover h3 { text-decoration: none; color: var(--color-azul); }
+
+/* ---------- portada ---------- */
+.vitrina { padding-bottom: 56px; }
+.vit-txt h1 + p:not(.value) { width: fit-content; padding: 8px 14px; border-radius: 3px; background: var(--color-ink); color: #fff; }
+.vit-txt > h1 { font-size: clamp(1.875rem, 0.9rem + 3.4vw, 3.75rem); }
+.vit-txt.placa { align-self: end; }
+.vit-txt.placa > h1 { color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); font-weight: 640; -webkit-text-stroke: 0; text-shadow: none; transform: none; }
+.vit-txt.placa .value { margin-block: 2px var(--space-sm); }
+.vit-txt.placa .cifra { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem); }
+.vit-act > p:not(.vit-btns) { width: fit-content; padding: 4px 12px; border-radius: 3px; background: var(--color-ink); color: #fff; font-size: var(--text-sm); }
+.vit-act > .vit-btns { margin-top: var(--space-md); }
+.vit-pie { padding: var(--space-xs) var(--space-md); border: 3px solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-surface); align-items: center; margin-top: var(--space-md); }
+.vit-nom { margin: 0; } .vit-nom a { min-height: 32px; }
+.vit-op .scan { box-shadow: 0 0 0 2px var(--color-ink); }
+.vit-op[aria-pressed="false"]:hover .scan { box-shadow: 0 0 0 2px var(--color-ink), 0 0 0 4px #fff; }
+.vit-op[aria-pressed="true"] .scan { box-shadow: 0 0 0 2px var(--color-ink), 0 0 0 5px var(--color-rayo); }
+:is(.vitrina, .card-top) .mando { background: var(--color-ink); color: #fff; }
+:is(.vitrina, .card-top) .mando:hover, :is(.vitrina, .card-top) .mando:hover svg { background: var(--color-rayo); color: var(--color-ink); }
+:is(.vitrina, .card-top, .cab, .set-hero) :focus-visible { outline-color: var(--color-rayo); }
+.c3d-suelo { background: radial-gradient(closest-side, oklch(20% 0.08 260 / 0.75), transparent); }
+
+/* ---------- estadios ---------- */
+.campo-barra { display: grid; grid-template-columns: 148px minmax(0, 1fr) auto; gap: var(--space-xs) var(--space-lg); align-items: center; margin-block: var(--space-xs) var(--space-lg); }
+.campo-barra img { width: 148px; border: 3px solid var(--color-ink); border-radius: 4px; }
+.campo-barra p:not(.why) { font-size: var(--text-lg); } .campo-barra b { font-family: var(--font-titulo); font-weight: 400; }
+.campo-barra progress { max-width: 520px; margin-block: 6px 4px; }
+.campo-barra progress::-webkit-progress-value { background: var(--color-rayo); } .campo-barra progress::-moz-progress-bar { background: var(--color-rayo); }
+.estadios { width: min(100% - 2 * var(--space-md), 880px); max-height: calc(100dvh - 2 * var(--space-md)); overflow-y: auto; border-width: 3px; }
+.estadios ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); margin-block: var(--space-md); }
+.estadio { display: grid; gap: 2px; width: 100%; padding: 6px; border: 3px solid transparent; border-radius: var(--radius-card); background: none; text-align: left; font-size: var(--text-sm); }
+.estadio img { width: 100%; margin-bottom: 4px; border: 2.5px solid var(--color-ink); border-radius: 3px; }
+.estadio span { color: var(--color-ink-2); }
+.estadio:not(:disabled):hover { background: var(--color-paper-2); } .estadio[aria-pressed="true"] { border-color: var(--color-ink); background: var(--color-rayo); } .estadio[aria-pressed="true"] span { color: var(--color-ink); }
+.estadio:disabled { cursor: default; } .estadio:disabled img { filter: grayscale(1) brightness(0.45); }
+.estreno { width: min(100% - 2 * var(--space-md), 760px); padding: 0; border: 4px solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-noche); color: #fff; overflow: hidden; }
+.estreno::backdrop { background: oklch(16% 0.08 268 / 0.8); }
+.estreno > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.estreno-t { position: relative; display: grid; justify-items: center; gap: var(--space-xs); padding: 0 var(--space-lg) var(--space-lg); text-align: center; }
+.estreno .sello { display: inline-flex; margin-top: -20px; padding: 6px 18px; color: var(--color-ink); font-size: var(--text-lg); }
+.estreno h2 { font-size: clamp(1.5rem, 1rem + 3vw, 2.5rem); }
+
+/* ---------- expansión y ficha ---------- */
+.set-hero, .card-top { padding-bottom: 52px; }
+.set-in::after { content: none; }
+.set-in { padding-bottom: 0; }
+.set-txt { padding-bottom: 0; align-self: center; }
+.set-txt .placa { width: fit-content; max-width: 100%; margin-top: var(--space-lg); }
+.set-txt .placa > p { max-width: 46ch; color: var(--color-ink-2); }
+.set-txt .placa .set-jp { font-size: var(--text-sm); }
+.set-figs { margin-block: var(--space-md) var(--space-xs); }
+.set-figs dd { font-family: var(--font-titulo); font-weight: 400; font-size: 1.375rem; letter-spacing: 0; }
+.set-figs small { font-family: var(--font-body); }
+.set-real { font-size: var(--text-sm); }
+.card-info .placa { margin-top: var(--space-lg); }
+.card-info .alias { margin-top: 0; }
+.alias .cod { color: var(--color-rayo); }
+.card-info .placa .value { margin-top: var(--space-md); }
+.card-info .placa .cifra { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 3.75rem); }
+.own .step[data-qty="0"], .own .step[data-qty="0"] button:hover { box-shadow: inset 0 0 0 2.5px var(--color-ink); }
+.valor { border-left: 3px solid var(--color-ink); }
+.valor .cifra, .valor .cifra.is-larga { font-size: clamp(1.625rem, 1.2rem + 0.9vw, 2.25rem); }
+.own .step { box-shadow: 3px 3px 0 var(--color-ink); }
+
+@media (max-width: 960px) {
+  .top-in { min-height: 56px; }
+  .hoja::before, .hoja::after { height: 26px; }
+  .hoja::after { bottom: calc(100% + 4px); }
+  .cab { padding-block: 26px 50px; }
+  .cab .head-col h1 { font-size: 1.875rem; }
+  .vitrina { padding-bottom: 40px; }
+  .vit-in { padding-top: var(--space-lg); }
+  .placa { padding: var(--space-md); box-shadow: 4px 4px 0 var(--color-ink); }
+  .set-hero, .card-top { padding-bottom: 34px; }
+  .set-txt .placa { width: auto; }
+  .exp-primera h3 { font-size: 1.375rem; }
+  .campo-barra { grid-template-columns: 96px minmax(0, 1fr); } .campo-barra img { width: 96px; } .campo-barra .btn { grid-column: 1 / -1; }
+  .campo-barra p:not(.why) { font-size: var(--text-md); }
+  .estadios ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+}

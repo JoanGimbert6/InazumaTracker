@@ -1,4 +1,5 @@
 // Estado de la colección: en la cuenta si hay sesión, en localStorage si no.
+import { alDia as estadio } from './estadio.js';
 const KEY = 'inazumatracker:v1';
 try { const old = localStorage.getItem('silenole:v1'); if (old) { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, old); localStorage.removeItem('silenole:v1'); } } catch { /* sin permiso para guardar */ }
 const $ = (s, el = document) => el.querySelector(s);
@@ -526,7 +527,10 @@ async function drawHome() {
   small.innerHTML = t || inicial; small.classList.remove('is-cargando'); mejor(); cercanas(); rueda($('[data-cifra]', small));
 }
 /** Cuántas se tienen de cada expansión, sin variantes, en todas las barras de la página. */
+/** Con cuenta, solo las páginas que traen la colección saben cuántas cartas hay. */
+const sabe = !user || 'mine' in document.body.dataset; const expansiones = JSON.parse(document.body.dataset.exp || '{}');
 function progreso() {
+  if (sabe) estadio(Object.keys(mine).filter((id) => qty(id)), expansiones);
   const filas = $$('[data-set]'); if (!filas.length) return; const n = new Map(); for (const id of Object.keys(mine)) { const m = /^(.+)-\d+$/.exec(id); if (m) n.set(m[1], (n.get(m[1]) ?? 0) + 1); }
   for (const f of filas) { const k = n.get(f.dataset.set) ?? 0, p = $('progress', f), al = $('[data-album]', f); $('[data-have]', f).textContent = k; p.value = k; f.classList.toggle('is-full', k >= p.max); const td = $('[data-todas]', f); if (td) td.hidden = k >= p.max; if (al) al.textContent = k < p.max ? `Abrir el álbum, faltan ${p.max - k}` : 'Abrir el álbum entero'; }
   exps?.repinta();

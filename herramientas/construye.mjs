@@ -226,7 +226,7 @@ export default (req, res) => new Promise((ok) => { res.on('close', ok); server.e
 
   /* Estáticos servidos por Vercel; sw.js y HTML los escribe la función */
   fs.cpSync(path.join(FUN, 'public'), FIJO, { recursive: true, filter: (f) => !/(?:sw\.js|\.html)$/.test(f) });
-  pon(path.join(FIJO, 'css/app.css'), ['tokens.css', 'app.css', 'pwa.css'].map((f) => lee(path.join(raiz, 'public/css', f))).join('\n'));
+  pon(path.join(FIJO, 'css/app.css'), ['tokens.css', 'app.css', 'estadio.css', 'pwa.css'].map((f) => lee(path.join(raiz, 'public/css', f))).join('\n'));
 
   /* Escaneos y dorsos desde los paquetes .tar */
   const imgDir = path.join(FIJO, 'img/carta');
