@@ -339,3 +339,39 @@ GC-085-secreta	R	Shadow Cimmerian	Reserva
 GC-089-secreta	R	Triangle de la Mort 2	Supertécnica	
 GC-099-secreta	R	Bryce Whitingale	Reserva	
 GC-101-secreta	SR	Phénix Noir	Supertécnica	
+# S2, mazo inicial: leido del album
+S2-01	SR	Mark Evans	Portero	GK
+S2-02	C	Todd Ironside	Titular	DF
+S2-03	C	Bobby Shearer	Titular	DF
+S2-04	C	Jack Wallside	Titular	DF
+S2-05	C	Scott Banyan	Titular	DF
+S2-06	C	Nathan Swift	Titular	MF/DF
+S2-07	C	Erik Eagle	Titular	MF
+S2-08	C	Jude Sharp	Titular	MF
+S2-09	C	Victoria Vanguard	Titular	MF
+S2-10	C	Shawn Froste	Titular	FW/DF
+S2-11	C	Kevin Dragonfly	Titular	FW
+S2-12	C	Mark Evans	Reserva	GK
+S2-13	C	Shawn Froste	Reserva	DF
+S2-14	C	Shawn Froste	Reserva	FW
+S2-15	SR	Shawn Froste	Reserva	FW
+S2-16	C	Nathan Swift	Reserva	MF/DF
+S2-17	C	Erik Eagle	Reserva	MF
+S2-18	C	Jude Sharp	Reserva	MF
+S2-19	C	Victoria Vanguard	Reserva	MF
+S2-20	C	Kevin Dragonfly	Reserva	FW
+S2-21	C	Rob Cardson	Reserva	DF
+S2-22	C	Colin Binder	Reserva	MF
+S2-23	C	Larry Pogue	Reserva	FW
+S2-24	C	Nelly & Silvia & Celia	Reserva	
+S2-25	C	Aquilina Schiller	Reserva	
+S2-26	C	Main Magique	Supertécnica	
+S2-27	C	Main Céleste	Supertécnica	
+S2-28	C	Blizzard Éternel	Supertécnica	
+S2-29	C	Phénix	Supertécnica	
+S2-30	C	Tir Puissance Deux	Supertécnica	
+S2-31	C	Choc de la Vouivre	Supertécnica	
+S2-32	C	Ballon Illusoire	Supertécnica	
+S2-33	C	Le Mur	Supertécnica	
+S2-34	C	La Tour	Supertécnica	
+S2-35	C	Patinoire	Supertécnica	

@@ -30,7 +30,9 @@ const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className
 /** El fondo: aparece cuando ya está cargado, encima del color de cada estadio. */
 function pinta(n) {
   document.documentElement.dataset.estadio = n; const c = document.querySelector('.campo'); if (!c || c.dataset.n === String(n)) return; c.dataset.n = n;
-  const i = new Image(); i.alt = ''; i.onload = () => { if (c.dataset.n === String(n)) c.replaceChildren(i); }; pon(i, n, Math.min(2200, Math.max(1280, innerWidth * Math.min(devicePixelRatio, 1.5))) | 0);
+  const i = new Image(); i.alt = ''; i.fetchPriority = 'low'; i.onload = () => { if (c.dataset.n === String(n)) c.replaceChildren(i); }; const w = Math.min(2200, Math.max(1280, innerWidth * Math.min(devicePixelRatio, 1.5))) | 0;
+  // las cartas primero: el fondo se pide cuando ya está lo demás
+  if (document.readyState === 'complete') pon(i, n, w); else addEventListener('load', () => pon(i, n, w), { once: true });
 }
 const pts = (n) => `${n.toLocaleString('es-ES')} ${n === 1 ? 'punto' : 'puntos'}`;
 

@@ -536,8 +536,8 @@ test('la portada enseña europeas especiales delante y cada expansión su carta 
   for (const id of ids) { const c = D.cardById.get(id); const eu = D.setByCode.get(c.set).eu; assert.ok(D.esJugador(c) && D.especial(c) >= (eu ? 2 : 3) && D.fiable(c) > 0, id); }
   const casa = [...t.slice(t.indexOf('data-casa>')).matchAll(/data-set="([^"]+)"/g)].map((m) => m[1]); assert.deepEqual(casa.slice(0, 2), ['FF', 'S1']);
   for (const s of D.sets) { const l = D.elenco.get(s.code); assert.ok(l.length >= 1 && l.length <= 5, s.code); 
-    const forma = (c) => Math.max(c.img[0][2], c.img[0][3]) / Math.min(c.img[0][2], c.img[0][3]); const posibles = D.cardsOf.get(s.code).filter((c) => !c.var && forma(c) > 1.25 && forma(c) < 1.55); assert.ok(l.slice(1).every((c) => !posibles.includes(c) || c.img[0][3] > c.img[0][2]), `${s.code}: detrás, solo de pie`); if (!posibles.length) continue; const tope = Math.max(...posibles.map(D.especial)); assert.equal(D.especial(l[0]), tope, `${s.code} ${l[0].id}`);
-    assert.equal(D.fiable(l[0]), Math.max(...posibles.filter((c) => D.especial(c) === tope).map(D.fiable)), `${s.code}: de esa rareza, la de más valor`); assert.equal(new Set(l.map((c) => c.who)).size, l.length); }
+    const forma = (c) => Math.max(c.img[0][2], c.img[0][3]) / Math.min(c.img[0][2], c.img[0][3]); const posibles = D.cardsOf.get(s.code).filter((c) => !c.var && !c.sinFoto && forma(c) > 1.25 && forma(c) < 1.55); assert.ok(l.slice(1).every((c) => !posibles.includes(c) || c.img[0][3] > c.img[0][2]), `${s.code}: detrás, solo de pie`); if (!posibles.length) continue; const tope = Math.max(...posibles.map(D.especial)); assert.equal(D.especial(l[0]), tope, `${s.code} ${l[0].id}`);
+    if (posibles.length) assert.equal(D.fiable(l[0]), Math.max(...posibles.filter((c) => D.especial(c) === tope).map(D.fiable)), `${s.code}: de esa rareza, la de más valor`); assert.equal(new Set(l.map((c) => c.who)).size, l.length); }
   assert.equal(D.elenco.get('IG-08')[0].id, 'IG-08-005'); // un escaneo de 200 px no la quita de delante
   for (const id of ['3-1-01', '3-4-01', '3-6-02', 'EP-05-045', 'EPD-02-017', 'EP-P-025']) assert.equal(D.elenco.get(D.cardById.get(id).set)[0].id, id, 'una apaisada también puede ser la principal'); assert.equal(D.elenco.get('2-2')[0].id, '2-2-60', 'a igual precio, la del escaneo nítido');
   assert.doesNotMatch(t.slice(t.indexOf('<nav class="top-nav"'), t.indexOf('</nav>')), /metodo/, 'los precios ya no tienen apartado'); assert.match(t, /<a href="\/metodo" data-precios>/); assert.match(t, /data-panel/);
@@ -569,7 +569,7 @@ test('una colección pública no enseña botones para añadir ni quitar', async 
 
 test('una colección de 4.000 cartas con notas cabe en la portada y en los filtros', async () => {
   resetLimits(); const items = D.cards.slice(0, 4000).map((c) => ({ card: c.id, qty: 1, cond: 'NM', paid: 350, note: 'x'.repeat(60) })); assert.ok(JSON.stringify({ items }).length > 400_000);
-  const r = await api('/parcial/resumen', { items }); assert.equal(r.status, 200); assert.match(await r.text(), /4\.000 cartas distintas/);
+  const r = await api('/parcial/resumen', { items }); assert.equal(r.status, 200); assert.match(await r.text(), /4\.000 cartas, 4\.000 copias/);
   const c = await api('/parcial/cartas?tengo=sile', { items }); assert.equal(c.status, 200); assert.match(await c.text(), />4\.000 cartas</);
 });
 
@@ -708,7 +708,7 @@ test('las imágenes pequeñas y las apaisadas no piden de más', async () => {
 
 test('la mejor carta de la portada es la de más valor, con cualquier escaneo, y lo orientativo no pasa por delante de un precio real', async () => {
   const mejor = async (ids) => { resetLimits(); const t = await (await api('/parcial/resumen', { items: ids.map((card) => ({ card, qty: 1 })) })).text(); return JSON.parse(/data-vit="([^"]+)"/.exec(t)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))).id; };
-  const orden = (k) => D.cards.filter((c) => c.price && (k === 'r') === (c.price.k === 'r')).sort((a, b) => b.value - a.value); const caras = orden('v'), r = orden('r')[0], barata = caras.at(-1); assert.ok(r.value > barata.value);
+  const orden = (k) => D.cards.filter((c) => c.price && !c.sinFoto && (k === 'r') === (c.price.k === 'r')).sort((a, b) => b.value - a.value); const caras = orden('v'), r = orden('r')[0], barata = caras.at(-1); assert.ok(r.value > barata.value);
   assert.equal(await mejor([r.id, barata.id]), barata.id); assert.equal(await mejor([r.id]), r.id); assert.equal(await mejor(['1-1-001', caras[0].id, r.id]), caras[0].id);
   const [ancha, menos] = [caras.find((c) => c.img[0][2] > c.img[0][3]), barata]; assert.equal(await mejor([menos.id, ancha.id]), ancha.id, 'apaisada');
 });
@@ -741,5 +741,6 @@ test('marcar todas: añade las que faltan sin pisar las que ya estaban, y deshac
 test('las tres expansiones francesas están completas, con precio, y se encuentran por su nombre impreso', async () => {
   for (const [s, v] of [['UTC', 0], ['FI', 0], ['GC', 33]]) { const l = D.cardsOf.get(s); assert.equal(l.filter((c) => !c.var).length, 102, s); assert.equal(l.filter((c) => c.var).length, v, s); assert.ok(l.every((c) => c.price), s); }
   assert.ok(D.search(new URLSearchParams({ q: 'poing de la justice' })).found.some((c) => c.id === 'FI-101')); assert.ok(D.search(new URLSearchParams({ q: 'GC 055/100' })).found.some((c) => c.id === 'GC-055'));
-  const t = await (await get('/set/UTC')).text(); assert.match(t, /is-sin/); assert.match(t, /Solo salió en francés/); assert.match(await (await get('/carta/FI-101')).text(), /lang="fr">Poing de la Justice/);
+  for (const s of ['UTC', 'FI', 'GC', 'S2']) assert.ok(D.cardsOf.get(s).every((c) => c.var || c.set === 'GC' || !c.sinFoto), `${s}: todas con foto`); assert.equal(D.cardsOf.get('S2').length, 35); assert.match(await (await get('/set/ELR')).text(), /is-sin/);
+  const t = await (await get('/set/UTC')).text(); assert.match(t, /Solo salió en francés/); assert.match(await (await get('/carta/FI-101')).text(), /lang="fr">Poing de la Justice/);
 });

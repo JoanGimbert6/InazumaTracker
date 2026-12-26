@@ -9,7 +9,9 @@ ROOT = pathlib.Path(__file__).parent.parent
 LISTA = ROOT / "data" / "francesas.tsv"
 # codigo: (nombre, salida). Las fechas, solo si las da una fuente
 SETS = {"UTC": ("Le Défi de l'Équipe Ultime, edición francesa", None), "FI": ("Football Ardent, edición francesa", "febrero de 2013"),
-        "GC": ("Champions Galactiques, edición francesa", "agosto de 2013")}
+        "GC": ("Champions Galactiques, edición francesa", "agosto de 2013"),
+        "S2": ("Mazo inicial, edición francesa", None)}
+MAZOS = {"S2": 35}  # cartas que lleva
 # nombre impreso -> nombre en el catalogo
 PERSONAJE = {"Ethan Withering": "Ethan Whitering", "Janus": "Jordan Greenway", "R. Countdown": "Rhona Countdown", "H. Mirror": "Holly Mirror",
              "Tytan": "Mike Tytan", "Kayson": "Kayson Wattever", "Krypto": "Karen Ripton", "Kenville": "Craven Kenville", "Metron": "Ronny Metcalf",
@@ -25,7 +27,7 @@ TECNICA = {"Phénix": "Fénix", "Tir Puissance Deux": "Remate Combinado", "Frapp
            "Tir de Barrage": "Cross Fire", "Mur Temporel": "Muro Dimensional", "Double Fusée": "Puños Voladores", "Water Veil": "Bomba Géiser", "Phénix Noir": "Dark Phoenix",
            "Tir Tsunami": "Tsunami Boost", "Frappe de Gaïa": "Gaia Break", "Météore Géant": "Cañón de Meteoritos", "Danse Ardente": "Baile de Llamas", "Main Céleste": "Mano Celestial",
            "Souffle de Feu": "Lanzallamas", "Morsure Sauvage": "Colmillo de Pantera", "Gungnir": "Gungnir", "Tornade Noire": "Dark Tornado", "Trou Noir": "Agujero Negro",
-           "Rayon Ganymède": "Rayo de Ganímedes", "Poing de la Justice": "Super Puño Invencible"}
+           "Rayon Ganymède": "Rayo de Ganímedes", "Ballon Illusoire": "Illusion Ball", "Le Mur": "El Muro", "Poing de la Justice": "Super Puño Invencible"}
 
 
 def build(cards, lista=LISTA):
@@ -41,5 +43,5 @@ def build(cards, lista=LISTA):
         out.append({"id": cid, "set": s, "num": num, "name": name, "romaji": r.most_common(1)[0][0] if r else "", "jp": "", "eu": impreso if impreso != name else "",
                     "type": tipo, "pos": pos, "attr": "", "team": "", "rar": rar, "var": var[0] if var else "", "img": []})
     # n: el total impreso en la carta. Hay ademas una 000 y una 101
-    sets = [{"code": c, "serie": "ie", "name": n, "kind": "sobre", "prod": c, "jp": "", "date": None, **({"salida": d} if d else {}), "n": 100, "eu": True, "idioma": "fr"} for c, (n, d) in SETS.items()]
+    sets = [{"code": c, "serie": "ie", "name": n, "kind": "mazo" if c in MAZOS else "sobre", "prod": c, "jp": "", "date": None, **({"salida": d} if d else {}), "n": MAZOS.get(c, 100), "eu": True, "idioma": "fr"} for c, (n, d) in SETS.items()]
     return sets, out

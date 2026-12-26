@@ -107,4 +107,5 @@ En https://inazumatracker.vercel.app, sin cuentas ni buzón (`SIN_CUENTAS=1`): l
 - Suruga-ya, magi y Yahoo! tampoco permiten la recogida automática: la app enlaza a su búsqueda y deja apuntar ventas a mano.
 - Las cartas y sus ilustraciones son de sus dueños (Level-5, Takara Tomy).
 
-- Las tres expansiones que solo salieron en francés (UTC, FI y GC) están en `data/francesas.tsv` y las añade `pipeline/build_francesas.py`. Sus imágenes son recortes de fotos: `data/fotos_manual.json` dice de cuál sale cada carta, `pipeline/recorta_fotos.py` las endereza y después se ejecuta `prepara_escaneos.py`. Las que no tienen foto enseñan `public/img/sin-carta.svg`. El escáner todavía no lee sus códigos.
+- Lo que solo salió en francés (UTC, FI, GC y el mazo S2) está en `data/francesas.tsv` y lo añade `pipeline/build_francesas.py`. Las imágenes salen de fotos: las del álbum propio (`data/album_frances.json`, encajadas con `pipeline/afina_album.py`) y, donde no llega, las de anuncios (`data/fotos_manual.json`). `pipeline/recorta_fotos.py` las endereza y después se ejecuta `prepara_escaneos.py`. El escáner todavía no lee sus códigos.
+- `data/lecturas/buscador.json`: precios vistos en resultados del buscador, sin abrir el anuncio. Nunca llevan seguridad alta.

@@ -12,11 +12,11 @@ const PREFIJO = 'escaneos/', TOPE_SUBIDA = 100e6;
 const lee = (f) => fs.readFileSync(f, 'utf8');
 const pon = (f, t) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
 
-/** Reparto estable por expansión: añadir cartas francesas (UTC/FI/GC) solo toca el paquete «fr». */
+/** Reparto estable por expansión: añadir cartas francesas (UTC/FI/GC/S2) solo toca el paquete «fr». */
 export function grupoDe(nombre, setDe) {
   if (nombre.startsWith('dorso-')) return 'eu';
   const id = nombre.replace(/-\d+-\d+\.webp$/, ''), s = setDe.get(id) ?? '';
-  if (s === 'UTC' || s === 'FI' || s === 'GC') return 'fr';
+  if (s === 'UTC' || s === 'FI' || s === 'GC' || s === 'S2') return 'fr';
   if (s === 'FF' || s === 'S1') return 'eu';
   if (/^(?:1-|2-[12]$)/.test(s)) return 'ie-12';
   if (/^(?:2-[34]|3-[12])$/.test(s)) return 'ie-23';

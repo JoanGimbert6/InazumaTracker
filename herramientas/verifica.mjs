@@ -40,7 +40,7 @@ async function abre(pantalla, red) {
 }
 const lee = (f) => JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'app', f), 'utf8')), cartas = lee('cards.json'), indice = lee('escaneos.json');
 const conEscaneo = cartas.filter((c) => indice[c.id]?.[0]), reparte = (l, n) => Array.from({ length: Math.min(n, l.length) }, (_, i) => l[Math.floor((i + .5) * l.length / n)]);
-const muestra = conEscaneo[Math.floor(conEscaneo.length / 2)] ?? cartas[0], PAGINAS = ['/', '/cartas', '/set/GC', '/set/UTC', '/carta/GC-055', `/set/${muestra.set}`, `/carta/${muestra.id}`, '/escanear'];
+const muestra = conEscaneo[Math.floor(conEscaneo.length / 2)] ?? cartas[0], PAGINAS = ['/', '/cartas', '/set/GC', '/set/UTC', '/set/S2', '/set/ELR', '/coleccion', '/carta/GC-055', `/set/${muestra.set}`, `/carta/${muestra.id}`, '/escanear'];
 /** Imágenes de carta que caen dentro de la pantalla */
 const VISTAS = `[...document.images].filter((i)=>{const r=i.getBoundingClientRect();return r.width>8&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth&&(i.dataset.src||/\\/img\\/carta\\/|wikia/.test(i.currentSrc||i.src))})`;
 const quietas = async (t, max = 20000) => { const fin = Date.now() + max; while (Date.now() < fin) { if (await t.ev(`${VISTAS}.every((i)=>!i.dataset.src&&i.complete)`)) return true; await espera(100); } return false; };
@@ -68,7 +68,7 @@ try {
     }
   }
   if (!SOLO || SOLO === 'escaner') {
-    console.log(`\nEscáner, subiendo ${N} fotos simuladas a /escanear`); const l = reparte(conEscaneo, N);
+    console.log(`\nEscáner, subiendo ${N} fotos simuladas a /escanear`); const l = reparte(conEscaneo.filter((c) => !['UTC', 'FI', 'GC', 'S2'].includes(c.set)), N); // las francesas no las lee todavía
     if (!l.length || !fs.existsSync(escaneos())) mal('no hay escaneos con los que probar (data/escaneos)');
     else {
       const t = await abre('movil'), cuenta = { segura: 0, pregunta: 0, equivocada: 0, nada: 0 }; await t.ve('/escanear');

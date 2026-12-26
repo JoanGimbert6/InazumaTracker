@@ -521,10 +521,10 @@ class ElevenLicenseIsolation(unittest.TestCase):
             out2, _, refs2, _ = bp.build_prices(data_dir=t2, offline=True, fx_date="2026-12-24", today=dt.date(2026, 12, 25), use_db=False)
             for c in tcg:
                 self.assertEqual(out1.get(c["id"]), out2.get(c["id"]), c["id"])
-            # Con solo 3 datos, EL01-10 no recibe orientativo inventado
-            self.assertNotIn("EL01-10", out2)
-            # Tienda sin referencia queda en obs con motivo solo_tienda (sin contaminacion de r previa)
-            self.assertEqual(out2["EL01-04"]["motivo"], "solo_tienda")
+            # El orientativo va por estrellas y no se deja llevar por tres ventas a 40
+            self.assertEqual((out2["EL01-10"]["k"], out2["EL01-10"]["v"]), ("r", bp.EL_REFS["normal"]["v"]))
+            # El precio de una sola tienda vale si cuadra con el de su rareza
+            self.assertEqual(out2["EL01-04"]["k"], "o")
             # Pack ELG reparte por igual
             self.assertEqual(out2["ELG-01"]["k"], "l")
             self.assertAlmostEqual(out2["ELG-01"]["v"], 1.84, places=2)

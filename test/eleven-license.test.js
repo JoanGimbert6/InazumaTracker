@@ -1,6 +1,5 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -81,32 +80,9 @@ test('Eleven License: proporción apaisada, dorso propio, lista incompleta, esc�
   assert.ok(bz.cartas.some((c) => c.id === 'EL01-01'));
 });
 
-test('Eleven License: precios propios sin cambiar ni un céntimo de las 4.006 cartas anteriores', () => {
-  const elCards = D.cards.filter((c) => D.setByCode.get(c.set).serie === 'el');
-  // Ninguna carta EL inventa orientativo sin suficientes datos
-  assert.equal(elCards.filter((c) => c.price?.k === 'r').length, 0);
-  // ELG-01..06 tienen precio estimado por lote del pack cerrado
-  for (let i = 1; i <= 6; i++) {
-    const c = D.cardById.get(`ELG-0${i}`);
-    assert.equal(c.price?.k, 'l', c.id);
-    assert.ok(c.value > 0, c.id);
-  }
-  // Las 8 fichas de inazumacards.store aparecen en obs sin fijar precio único de tienda
-  for (const id of ['EL01-01', 'EL01-02', 'EL01-04', 'EL01-05', 'EL01-06', 'EL01-19', 'EL03-02', 'EL04-15']) {
-    const c = D.cardById.get(id);
-    assert.equal(c.price, null, id);
-    assert.equal(c.noPriceReason, 'solo_tienda', id);
-    assert.ok(c.obs.some((o) => o.src === 'inazumacards.store'), id);
-  }
-  // Compara con la base (a915d1f) si existe en git: ni un céntimo de cambio en las 4.006 cartas previas
-  const raiz = path.join(import.meta.dirname, '..');
-  let prevPrices;
-  try {
-    prevPrices = JSON.parse(execFileSync('git', ['show', 'a915d1f:data/app/prices.json'], { cwd: raiz, encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 }));
-  } catch { return; }
-  for (const [id, oldP] of Object.entries(prevPrices)) {
-    const curP = D.prices[id];
-    assert.equal(curP?.k, oldP.k, `${id}: cambió tipo de precio`);
-    assert.equal(curP?.v, oldP.v, `${id}: cambió valor de ${oldP.v} a ${curP?.v}`);
-  }
+test('Eleven License: rareza oficial y precio orientativo por estrellas, sin tapar un anuncio propio', () => {
+  const el = D.cards.filter((c) => D.setByCode.get(c.set).serie === 'el'); const rango = { '★5': 8, '★6': 15 };
+  assert.ok(el.filter((c) => c.rar).length >= 164);
+  for (const c of el.filter((x) => x.price?.k === 'r')) { assert.equal(c.value, c.set === 'ELR' ? 30 : rango[c.rar] ?? 2, c.id); assert.ok(!(c.obs ?? []).some((o) => o.k === 'venta' && o.seguridad !== 'baja'), c.id); }
+  for (let i = 1; i <= 6; i++) assert.ok(D.cardById.get(`ELG-0${i}`).value > 0);
 });

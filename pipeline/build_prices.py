@@ -67,7 +67,7 @@ SITE = {
     "todocolección": ("Todocolección", ""),
 }
 
-FR_SETS = {"UTC", "FI", "GC"}  # solo salieron en frances
+FR_SETS = {"UTC", "FI", "GC", "S2"}  # solo salieron en frances
 EU_SETS = {"FF", "S1"} | FR_SETS
 EU_LANGS = {"espanola", "francesa", "italiana", "inglesa"}
 LADDERS = {
@@ -425,6 +425,8 @@ def build_prices(
     # 1. Mercari raw
     raw = {}
     raw_path = D / "raw_mercari.jsonl"
+    if not raw_path.exists() and D == pathlib.Path(__file__).resolve().parent.parent / "data":
+        raise SystemExit("Falta data/raw_mercari.jsonl (no esta en git): sin ella se perderian casi todas las ventas. Ejecutalo en la carpeta principal.")
     if raw_path.exists():
         lines = [json.loads(x) for x in raw_path.read_text(encoding="utf8").splitlines() if x.strip()]
         # Un anuncio caduca si la ultima recogida, y no el calendario, ya no lo vio en 45 dias: sin recogida no se pierde nada
