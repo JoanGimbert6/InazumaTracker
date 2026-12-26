@@ -345,6 +345,8 @@ const redirect = (c, to) => { c.res.writeHead(303, { ...secHeaders(), location: 
 const cookie = (c, { token, maxAge }) => c.res.setHeader('set-cookie', `s=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isProd() ? '; Secure' : ''}`);
 V.wire(send, db);
 const kit = { Bad, body, json, redirect, limit, secHeaders };
+/** Con SIN_CUENTAS=1 (la versión publicada) la colección vive en cada navegador y el servidor no guarda nada de nadie. */
+const DE_CUENTAS = /^\/(?:entrar|registro|salir|cuenta|u|coleccion\.csv|buzon|api\/(?:buzon|coleccion|precio))(?:\/|$)/;
 const delBuzon = (p) => /^\/(?:api\/)?buzon(?:\/|$)/.test(p);
 
 function serveFile(c, entry) {
@@ -382,6 +384,7 @@ export const server = http.createServer(async (req, res) => {
     if (p === '/sw.js' && files.has(p)) return serveSw(c, files.get(p));
     if (files.has(p)) return serveFile(c, files.get(p));
     if (esRuta(p) && (req.method === 'GET' || req.method === 'HEAD')) { if (await sirve(c, p)) return; throw new Bad(404, 'Esta imagen no existe.'); }
+    if (V.SIN_CUENTAS && DE_CUENTAS.test(p)) throw new Bad(404, 'Esta página no existe.');
     c.token = /(?:^|;\s*)s=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
     c.user = db.sessionUser(c.token);
     if (req.method === 'POST' && p === '/buzon/compartir') return await B.compartirSinApp(c, kit); // viene de fuera: no guarda nada

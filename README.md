@@ -91,6 +91,15 @@ Casi tres de cada cuatro cartas usan escaneos de [inazumaelevencartas.com](https
 
 `--raiz` prepara los de otra copia del proyecto. El servidor los nota en un minuto, sin reiniciar. Los arreglos a mano van en `data/escaneos_manual.json`: `fuera` (se queda la wiki), `cambia` (otro archivo para esa carta) y `arregla` (girar o recortar). Cobertura y dudas, en `docs/escaneos.md`. Qué imagen toca lo decide `lib/imagenes.js`, y las direcciones se escriben solo en `public/js/imagen.js`.
 
+## Versión pública
+
+En https://inazumatracker.vercel.app, sin cuentas ni buzón (`SIN_CUENTAS=1`): la colección se guarda en el navegador de cada uno. No sale en buscadores. Subir a GitHub no la cambia; para publicar lo nuevo:
+
+    python -X utf8 pipeline/prepara_web.py       # imágenes ligeras en data/web
+    node herramientas/publica.mjs                # monta .vercel/output y comprueba que no pasa de 100 MB
+    npx vercel deploy --prebuilt --prod
+    node herramientas/verifica.mjs --url https://inazumatracker.vercel.app
+
 ## Datos
 
 - Catálogo: Inazuma Eleven Wiki (Fandom), texto CC BY-SA. Los escaneos se cargan desde su servidor, no están copiados aquí.

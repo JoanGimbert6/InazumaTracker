@@ -14,3 +14,6 @@ data/actualiza_estado.json
 *.npz
 data/privado/
 data/escaneos/
+data/web/
+.vercel/
+.env*

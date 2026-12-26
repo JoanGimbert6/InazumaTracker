@@ -9,8 +9,10 @@ const EN_WIKI = [100, ...ANCHOS];
 export const SIN = ['/img/sin-carta.svg', '1', 756, 1056];
 const esSin = (im) => im[0] === SIN[0];
 export const propia = (im) => im[0].startsWith('/img/carta/');
+/** Los de los escaneos propios. En la versión publicada son menos: esta línea la cambia herramientas/publica.mjs. */
+const PROPIOS = ANCHOS;
 /** Los que existen de un escaneo propio de `w` píxeles: los que son bastante menores que él, y él mismo. */
-export const anchosDe = (w) => [...ANCHOS.filter((a) => a < w * 0.9), w];
+export const anchosDe = (w) => [...PROPIOS.filter((a) => a < w * 0.9), w];
 /** La imagen a `w` píxeles de ancho, o al siguiente tamaño que haya. Sin `w`, o si no llega, el original. */
 export function foto(im, w) {
   const [ruta, ver, ancho] = im; if (esSin(im)) return ruta;

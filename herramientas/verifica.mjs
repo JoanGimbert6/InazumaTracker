@@ -74,7 +74,7 @@ try {
       const t = await abre('movil'), cuenta = { segura: 0, pregunta: 0, equivocada: 0, nada: 0 }; await t.ve('/escanear');
       for (const [k, c] of l.entries()) {
         const [w] = indice[c.id][0], jpg = await t.ev(`(async()=>{
-          const i=new Image();i.src='/img/carta/${c.id}-0-${w}.webp';await i.decode();let s=${k + 1}*7919;const z=()=>(s=(s*16807)%2147483647)/2147483647;
+          const i=new Image();i.src='data:image/webp;base64,${fs.readFileSync(path.join(escaneos(), `${c.id}-0-${w}.webp`), 'base64')}';await i.decode();let s=${k + 1}*7919;const z=()=>(s=(s*16807)%2147483647)/2147483647;
           const L=document.createElement('canvas');L.width=1500;L.height=2000;const g=L.getContext('2d'),f=g.createLinearGradient(0,0,1500,2000),b=60+z()*120;f.addColorStop(0,\`rgb(\${b+30},\${b+15},\${b})\`);f.addColorStop(1,\`rgb(\${b-20},\${b-30},\${b-35})\`);g.fillStyle=f;g.fillRect(0,0,1500,2000);
           for(let n=0;n<4000;n++){g.fillStyle=\`rgba(\${z()>.5?255:0},\${z()*200},\${z()*150},.07)\`;g.fillRect(z()*1500,z()*2000,4+z()*30,2+z()*4)}
           const h=i.naturalHeight/i.naturalWidth,W=h<1?1200:1000,a=(z()-.5)*.24;g.save();g.translate(750+(z()-.5)*120,1000+(z()-.5)*160);g.transform(1,(z()-.5)*.06,(z()-.5)*.06,1,0,0);g.rotate(a);g.filter='blur('+(.4+z()*.8)+'px) brightness('+(.8+z()*.35)+')';g.shadowColor='#0008';g.shadowBlur=30;g.imageSmoothingQuality='high';g.drawImage(i,-W/2,-W*h/2,W,W*h);g.restore();
