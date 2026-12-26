@@ -49,7 +49,7 @@ function pinta(n) {
   // la wiki rechaza alguna petición suelta: se prueba cuatro veces, con y sin reducir, antes de tirar de la copia
   const w = Math.max(1280, innerWidth * devicePixelRatio, innerHeight * devicePixelRatio * 1.5) | 0;
   const prueba = (k = 0) => trae(wiki(n, k % 2 ? 1920 : w), (i) => { puesta = true; c.replaceChildren(i); }, () => (k < 3 ? setTimeout(() => sigue() && prueba(k + 1), 300 * 2 ** k) : repuesto()));
-  const pide = () => { if (ya || !sigue()) return; ya = true; prueba(); setTimeout(repuesto, 7000); };
+  const pide = () => { if (ya || !sigue()) return; ya = true; prueba(); setTimeout(repuesto, 3500); };
   // las cartas primero: el fondo se pide cuando ya está lo demás
   if (document.readyState === 'complete') pide(); else { addEventListener('load', pide, { once: true }); setTimeout(pide, 1500); }
 }

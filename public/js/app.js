@@ -1,5 +1,6 @@
 // Estado de la colección: en la cuenta si hay sesión, en localStorage si no.
 import { alDia as estadio, deAntes } from './estadio.js';
+import { deWiki, deNuevo } from './imagen.js';
 const KEY = 'inazumatracker:v1';
 try { const old = localStorage.getItem('silenole:v1'); if (old) { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, old); localStorage.removeItem('silenole:v1'); } } catch { /* sin permiso para guardar */ }
 const $ = (s, el = document) => el.querySelector(s);
@@ -451,17 +452,29 @@ function tira() {
   while (bajando < TOPE && cola.length) {
     const medio = innerHeight / 2, lejos = (i) => { const r = i.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - medio) + (i.closest('.escena') && i.parentElement !== i.closest('.escena').firstElementChild ? innerHeight * 0.6 : 0); };
     cola.sort((a, b) => lejos(a) - lejos(b)); const i = cola.shift(); if (!i.isConnected || !i.dataset.src) continue;
-    bajando++; const fin = () => { bajando--; tira(); }; i.addEventListener('load', fin, { once: true }); i.addEventListener('error', fin, { once: true }); const { src, srcset } = i.dataset; delete i.dataset.src; delete i.dataset.srcset; if (srcset) i.srcset = srcset; i.src = src;
+    bajando++; let ya = false; const fin = () => { if (!ya) { ya = true; bajando--; tira(); } }; setTimeout(fin, 4000); // una atascada no frena a las demás
+    i.addEventListener('load', fin, { once: true }); i.addEventListener('error', fin, { once: true }); const { src, srcset } = i.dataset; delete i.dataset.src; delete i.dataset.srcset; if (srcset) i.srcset = srcset; i.src = src;
   }
 }
 let aviso; const pideYa = (l) => { for (const i of l) if (i.dataset.src && !cola.includes(i)) cola.push(i); clearTimeout(aviso); aviso = setTimeout(tira, 0); };
 const cercaImg = new IntersectionObserver((l) => { const v = l.filter((x) => x.isIntersecting).map((x) => { cercaImg.unobserve(x.target); return x.target; }); if (v.length) pideYa(v); }, { rootMargin: '350px 150px' });
-const encola = (raiz) => { for (const i of $$('img[data-src]', raiz)) cercaImg.observe(i); };
+/* La wiki rechaza o deja colgada alguna imagen. Se vuelve a pedir dos veces, la segunda en su tamaño original, antes de darla por perdida */
+const atasco = (i) => setTimeout(() => { if (i.isConnected && !i.complete) otraVez(i); }, 5000);
+function otraVez(i) {
+  const n = Number(i.dataset.intento ?? 0); if (n > 1 || !deWiki(i.src)) return false; i.dataset.intento = n + 1;
+  setTimeout(() => {
+    if (!i.isConnected || (i.complete && i.naturalWidth)) return; const src = i.currentSrc || i.src; i.loading = 'eager'; i.removeAttribute('srcset');
+    i.src = deNuevo(src, n); atasco(i);
+  }, 400 + n * 1600);
+  return true;
+}
+const aLaVista = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { aLaVista.unobserve(x.target); if (!x.target.complete || !x.target.src) atasco(x.target); } });
+const encola = (raiz) => { for (const i of $$('img[data-src]', raiz)) cercaImg.observe(i); for (const i of $$('.scan img', raiz)) aLaVista.observe(i); };
 encola(document);
 /* Al señalar una expansión se adelantan sus cartas, las de la siguiente y su página */
 const adelantadas = new Set();
 document.addEventListener('pointerover', (e) => { const li = e.target.closest?.('.exp'); if (!li || adelantadas.has(li)) return; adelantadas.add(li); pideYa($$('img[data-src]', li)); if (li.nextElementSibling) pideYa($$('img[data-src]', li.nextElementSibling)); if (navigator.connection?.saveData) return; const p = document.createElement('link'); p.rel = 'prefetch'; p.href = $('a', li).href; document.head.append(p); });
-const broken = (img) => { const { respaldo } = img.dataset; if (respaldo) { if (!img.src.endsWith(respaldo)) { img.src = respaldo; } return; } img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
+const broken = (img) => { if (otraVez(img)) return; const { respaldo } = img.dataset; if (respaldo) { if (!img.src.endsWith(respaldo)) { img.src = respaldo; } return; } img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
 for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
 

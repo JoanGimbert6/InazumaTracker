@@ -47,10 +47,21 @@ main > .hoja:first-child { margin-top: var(--space-2xl); }
 .top-nav a { transform: var(--corte); }
 .top .top-nav [aria-current="page"] { background: var(--color-rayo); color: var(--color-ink); font-weight: 760; }
 .top .who[aria-current="page"] { color: var(--color-rayo); }
-.tabs { background: var(--color-noche); border-top: 3px solid var(--color-ink); color: #dfe7ff; }
-.tabs [aria-current="page"], .tabs [aria-current="page"]:not(.tab-esc) svg { color: var(--color-rayo); }
-.tabs .tab-esc { color: #fff; }
-.tabs .tab-esc svg { width: 58px; height: 40px; margin: -22px 0 2px; border: 3px solid var(--color-ink); box-shadow: 0 0 0 3px var(--color-rayo); color: var(--color-ink); transform: var(--corte); }
+/* barra del móvil: una sola pieza suelta sobre el estadio, partida en cuatro, como las franjas del menú */
+@media (max-width: 960px) {
+  body { --tabs-h: calc(74px + env(safe-area-inset-bottom)); }
+  body.is-home { --tabs-h: max(0px, env(safe-area-inset-bottom)); }
+  .tabs { inset: auto 18px calc(10px + env(safe-area-inset-bottom)); grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; border: 2px solid #fff; border-radius: 2px; background: var(--color-ink); box-shadow: 0 0 0 3px var(--color-ink), 3px 6px 0 3px oklch(20% 0.08 268 / 0.55); transform: var(--corte); }
+}
+.tabs a { height: 54px; gap: 2px; border-radius: 0; background: var(--pieza); color: #fff; font: 900 0.6875rem/1.1 var(--font-titulo); font-stretch: 100%; letter-spacing: 0; text-transform: uppercase; text-shadow: 1px 1px 0 oklch(20% 0.08 20 / 0.75); }
+.tabs a + a { border-left: 3px solid var(--color-ink); }
+.tabs a > * { transform: skewX(7deg); }
+.tabs [aria-current="page"] { background: var(--pieza-on); color: #fff; font-weight: 900; }
+.tabs [aria-current="page"]:not(.tab-esc) svg { color: #fff; }
+.tabs .tab-esc { background: var(--color-rayo); color: var(--color-ink); font-weight: 900; text-shadow: none; }
+.tabs .tab-esc svg { width: 26px; height: 26px; margin: 0; padding: 0; border: 0; background: none; }
+.tabs a:active { filter: brightness(0.88); }
+@media (max-width: 359px) { .tabs { inset-inline: 12px; } .tabs a { font-size: 0.5625rem; } }
 .foot { background: var(--color-ink); border-top: 0; color: #cfd9f7; position: relative; }
 
 /* ---------- botones ---------- */
