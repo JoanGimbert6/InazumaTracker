@@ -95,7 +95,9 @@ test('paquetes .tar deterministas: añadir cartas francesas solo cambia el paque
 
   // Al sincronizar contra Blob solo se sube el nuevo fr y se borra el fr antiguo
   const llamadas = [];
+  assert.throws(() => sincronizaBlob(m2, paq, { ejecuta: (a) => { assert.equal(a[1], 'list', 'sin permiso no se toca nada'); return JSON.stringify({ blobs: m1.paquetes.map((p) => ({ pathname: p.pathname, size: p.bytes })) }); } }), /--borrar-viejos/);
   const res = sincronizaBlob(m2, paq, {
+    borrar: true,
     ejecuta: (args) => {
       llamadas.push(args);
       if (args[1] === 'list') return JSON.stringify({ blobs: m1.paquetes.map((p) => ({ pathname: p.pathname, size: p.bytes })) });
@@ -105,7 +107,7 @@ test('paquetes .tar deterministas: añadir cartas francesas solo cambia el paque
   assert.deepEqual(res, { subidos: 1, sinCambios: 2, borrados: 1, operacionesAvanzadas: 2 });
   assert.equal(llamadas.filter((a) => a[1] === 'put').length, 1);
   assert.equal(llamadas.find((a) => a[1] === 'put')[4], por(m2, 'fr').pathname);
-  assert.deepEqual(llamadas.find((a) => a[1] === 'delete'), ['blob', 'delete', por(m1, 'fr').pathname]);
+  assert.deepEqual(llamadas.find((a) => a[1] === 'delete'), ['blob', 'delete', por(m1, 'fr').pathname, '--confirm-name', por(m1, 'fr').pathname]);
 });
 
 test('lista blanca y filtro de privacidad: nunca entran .db*, privado, lecturas, buzon ni .env*', async () => {

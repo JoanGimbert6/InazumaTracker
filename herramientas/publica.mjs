@@ -91,7 +91,7 @@ function vercel(args, { cwd = RAIZ } = {}) {
 
 /** Sube al almacén privado solo los paquetes que han cambiado. Cada uno sustituye al anterior de su grupo antes de pasar al siguiente,
  * empezando por los que menos crecen: todos los nuevos y los viejos a la vez no caben en el 1 GB gratuito. Al final borra lo que sobre. */
-export function sincronizaBlob(manifiesto, dirPaquetes, { ejecuta = vercel, token } = {}) {
+export function sincronizaBlob(manifiesto, dirPaquetes, { ejecuta = vercel, token, borrar = false } = {}) {
   const rw = ejecuta === vercel ? ['--rw-token', token ?? leeToken()] : [];
   const salida = ejecuta(['blob', 'list', '--prefix', PREFIJO, '--limit', '1000', '--json', ...rw]);
   const j0 = salida.indexOf('{'), j1 = salida.lastIndexOf('}');
@@ -99,24 +99,23 @@ export function sincronizaBlob(manifiesto, dirPaquetes, { ejecuta = vercel, toke
   const actuales = new Map((JSON.parse(salida.slice(j0, j1 + 1)).blobs ?? []).map((b) => [b.pathname, b]));
 
   let subidos = 0, sinCambios = 0, borrados = 0;
+  // Vercel exige que alguien apruebe cada borrado: sin --borrar-viejos se para antes de tocar nada y dice cuáles son
+  const nuevos = new Set(manifiesto.paquetes.map((p) => p.pathname)), viejosTodos = [...actuales.values()].filter((b) => !nuevos.has(b.pathname));
+  if (viejosTodos.length && !borrar) throw new Error(`Hay que borrar ${viejosTodos.length} paquetes viejos (${(viejosTodos.reduce((n, b) => n + b.size, 0) / 1e6).toFixed(0)} MB) y no se puede deshacer:\n${viejosTodos.map((b) => `  ${b.pathname}`).join('\n')}\nSi está aprobado, repite con --borrar-viejos.`);
+  const quita = (l) => { for (const v of l) { ejecuta(['blob', 'delete', v, '--confirm-name', v, ...rw]); actuales.delete(v); borrados++; } };
   const deseados = new Set();
   const viejosDe = (p) => [...actuales.values()].filter((b) => b.pathname !== p.pathname && b.pathname.startsWith(`${PREFIJO}${p.grupo}-`) && /^[0-9a-f]{16}\.tar$/.test(b.pathname.slice(PREFIJO.length + p.grupo.length + 1)));
   const crece = (p) => p.bytes - viejosDe(p).reduce((n, b) => n + b.size, 0);
   for (const p of [...manifiesto.paquetes].sort((x, y) => crece(x) - crece(y))) {
     deseados.add(p.pathname);
     const ya = actuales.get(p.pathname);
-    if (ya && ya.size === p.bytes) { sinCambios++; continue; }
+    if (ya && ya.size === p.bytes) { sinCambios++; quita(viejosDe(p).map((b) => b.pathname)); continue; }
     const local = path.relative(RAIZ, path.join(dirPaquetes, path.basename(p.pathname)));
     ejecuta(['blob', 'put', local, '--pathname', p.pathname, '--access', 'private', '--no-multipart', '--content-type', 'application/x-tar', '--force', ...rw]);
     subidos++;
-    const viejos = viejosDe(p).map((b) => b.pathname);
-    if (viejos.length) { ejecuta(['blob', 'delete', ...viejos, ...rw]); borrados += viejos.length; for (const v of viejos) actuales.delete(v); }
+    quita(viejosDe(p).map((b) => b.pathname));
   }
-  const sobran = [...actuales.keys()].filter((k) => !deseados.has(k));
-  if (sobran.length) {
-    ejecuta(['blob', 'delete', ...sobran, ...rw]);
-    borrados += sobran.length;
-  }
+  quita([...actuales.keys()].filter((k) => !deseados.has(k)));
   return { subidos, sinCambios, borrados, operacionesAvanzadas: 1 + subidos };
 }
 
@@ -162,7 +161,7 @@ if (import.meta.main) {
   for (const p of manifiesto.paquetes) console.log(`  ${p.pathname}  ${(p.bytes / 1e6).toFixed(1)} MB  (${p.archivos} archivos)`);
 
   if (!sinSubir) {
-    const r = sincronizaBlob(manifiesto, dirPaquetes);
+    const r = sincronizaBlob(manifiesto, dirPaquetes, { borrar: process.argv.includes('--borrar-viejos') });
     console.log(`Blob sincronizado: ${r.subidos} subidos, ${r.sinCambios} sin cambios, ${r.borrados} borrados (~${r.operacionesAvanzadas} operaciones avanzadas)`);
   }
   const s = preparaSubida({ raiz: RAIZ, manifiesto });
