@@ -234,3 +234,18 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
   .menu b { font-size: 1.1875rem; } .menu a { grid-template-columns: 30px minmax(0, 1fr); gap: var(--space-sm); padding-inline: 12px 104px; } .menu svg { width: 26px; height: 26px; } .menu-arte { width: 98px; } .menu small { font-size: 0.8125rem; line-height: 1.3; }
   .cab .head-col { flex-wrap: wrap; gap: var(--space-xs); } .cab .head-col h1 { font-size: 2.125rem; } .cab .head-links a { min-height: 36px; }
 }
+
+/* ---------- ficha de tu colección y rótulo de la carta en la portada: azul noche con filo rojo ---------- */
+.vit-txt.placa, .vit-pie {
+  --color-ink: #fff; --color-ink-2: #c9d6ff; --color-control: #8fa3e6; --color-paper-2: #1c2f86; --color-bar: #62a0ff;
+  color: #fff; border: 2px solid #fff; border-left: 9px solid #d42a3c; border-radius: 3px; box-shadow: 0 0 0 3px #0a1238, 4px 7px 0 3px oklch(20% 0.08 268 / 0.55);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92'%3E%3Cg fill='%23fff' opacity='.05'%3E%3Cpath d='M22 8 8 30h9l-5 18 18-24h-9l7-16z'/%3E%3Cpath d='M68 54 54 76h9l-5 18 18-24h-9l7-16z'/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(180deg, #142a80, #0b1a56);
+}
+.vit-txt.placa > h1 { color: #fff; font: 900 1.25rem/1.2 var(--font-titulo); text-transform: uppercase; }
+.vit-txt.placa .cifra { color: var(--color-rayo); text-shadow: 3px 3px 0 #0a1238; }
+.vit-txt.placa .menuda { text-decoration-color: currentColor; }
+.vit-txt.placa .split { height: 18px; border: 2px solid #fff; }
+.vit-txt.placa .split-v { fill: var(--color-rayo); } .vit-txt.placa .legend .legend-v::before { background: var(--color-rayo); }
+.vit-txt.placa .legend .legend-o::before { background: var(--color-bar); }
+.vit-pie .price b { color: var(--color-rayo); } .vit-pie .pk { background: transparent; } .vit-pie .pk-v { background: #fff; color: #0a1238; }
+@media (max-width: 960px) { .top .mark { font-size: clamp(0.9375rem, 4.5vw, 1.5rem); gap: 7px; } .top .simbolo { width: 34px; height: 34px; } .top-in { gap: 9px; } }
