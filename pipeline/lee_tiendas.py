@@ -2,7 +2,7 @@
 
     python -X utf8 pipeline/lee_tiendas.py [--tope 5]
 
-Hoy solo hatatoy.shop. Abre las fichas que ya conocemos, una cada dos segundos y diciendo quién es, y apunta el precio y si se ha agotado.
+Hoy hatatoy.shop y Card Shop Avalon. Abre las fichas que ya conocemos, una cada dos segundos y diciendo quién es, y apunta el precio y si se ha agotado.
 Antes de empezar mira robots.txt: si deja de permitirlo, no lee nada. Si una ficha falla se queda como estaba; con tres fallos seguidos para.
 Vinted, Wallapop, eBay y Mercari no están aquí a propósito: sus normas no dejan leerlas con programas. eBay va por su API (ebay_browse.py).
 Solo usa la librería estándar.
@@ -11,7 +11,7 @@ import argparse, datetime as dt, json, os, pathlib, re, sys, time, urllib.reques
 
 DATA = pathlib.Path(__file__).resolve().parent.parent / "data"
 AGENTE = "InazumaTracker/1.0 (lector de precios personal)"
-TIENDAS = {"tienda_hatatoy.json": "https://hatatoy.shop"}
+TIENDAS = [("tienda_hatatoy.json", "https://hatatoy.shop"), ("tiendas_japon.json", "https://dp00013984.shop-pro.jp")]  # la segunda es Card Shop Avalon
 AGOTADA = re.compile(r"SOLD\s*OUT|売り切れ|売切れ|品切れ|在庫切れ", re.I)
 
 
@@ -51,14 +51,13 @@ def repasa(lista, leer, hoy, espera=2.0, tope=None):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--tope", type=int); o = a.parse_args()
-    for archivo, sitio in TIENDAS.items():
+    for archivo, sitio in TIENDAS:
         r = urllib.robotparser.RobotFileParser(f"{sitio}/robots.txt"); r.parse(pide(f"{sitio}/robots.txt").splitlines())
-        ruta = DATA / "lecturas" / archivo; lista = json.loads(ruta.read_text(encoding="utf8"))
+        ruta = DATA / "lecturas" / archivo; todo = json.loads(ruta.read_text(encoding="utf8")); lista = [l for l in todo if (l.get("url") or "").startswith(sitio + "/?pid=")]
         if not all(r.can_fetch(AGENTE, l["url"]) for l in lista): print(f"{sitio}: su robots.txt ya no lo permite. No se lee."); continue
         leidas, cambian = repasa(lista, pide, dt.date.today().isoformat(), tope=o.tope)
         if leidas:
-            tmp = ruta.with_suffix(".tmp"); tmp.write_text(json.dumps(lista, ensure_ascii=False, indent=1) + "
-", encoding="utf8"); os.replace(tmp, ruta)
+            tmp = ruta.with_suffix(".tmp"); tmp.write_text(json.dumps(todo, ensure_ascii=False, indent=1) + "\n", encoding="utf8"); os.replace(tmp, ruta)
         print(f"{sitio}: {leidas} de {len(lista)} leídas, {cambian} con cambios")
 
 

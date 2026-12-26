@@ -38,7 +38,7 @@ Con la variable `PRECIOS_AUTO`:
 
 ### Repaso diario
 
-`node herramientas/diario.mjs` vuelve a leer las tiendas que lo permiten en su `robots.txt` (hoy, hatatoy.shop), eBay por su API oficial si están `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` en `.env.local`, y los precios que la gente ha apuntado en la web. Recalcula, pasa las pruebas, guarda los datos en git y publica. Con `--sin-publicar` se queda en los datos. En Windows lo lanza cada día la tarea programada «InazumaTracker precios», y deja lo que ha hecho en `data/privado/diario.log`.
+`node herramientas/diario.mjs` vuelve a leer las tiendas que lo permiten en su `robots.txt` (hoy, hatatoy.shop y Card Shop Avalon), eBay por su API oficial si están `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` en `.env.local`, y los precios que la gente ha apuntado en la web. Recalcula, pasa las pruebas, guarda los datos en git y publica. Con `--sin-publicar` se queda en los datos. En Windows lo lanza cada día la tarea programada «InazumaTracker precios», y deja lo que ha hecho en `data/privado/diario.log`.
 
 ### Evolución mensual
 
