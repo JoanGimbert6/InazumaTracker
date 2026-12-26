@@ -174,3 +174,38 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
   .estadios ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
 }
 .estadio img, .campo-barra img { aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 30%; background: var(--color-paper-2); }
+
+/* ---------- cabecera: sin barra, piezas sueltas sobre el estadio ---------- */
+.top { background: none; border: 0; }
+.top-in { gap: 14px; padding-block: 14px 0; min-height: 0; }
+.top .mark { margin-right: auto; font-size: clamp(1.375rem, 1rem + 1.6vw, 2rem); gap: 12px; }
+.top .mark span { color: #fff; -webkit-text-stroke: 0.2em var(--color-ink); paint-order: stroke fill; text-shadow: 0.05em 0.08em 0 var(--color-ink); }
+.top .mark b { color: var(--color-rayo); }
+.top .simbolo { width: 50px; height: 50px; margin-block: -4px; stroke: var(--color-ink); stroke-width: 3; paint-order: stroke; overflow: visible; transform: rotate(-6deg); }
+.top-nav { margin-right: 0; gap: 12px; }
+:is(.top-nav a, .top .who, .top .ico, .top-in > .find) { border: 3px solid #fff; border-radius: 2px; box-shadow: 0 0 0 3px var(--color-ink), 3px 6px 0 3px oklch(20% 0.08 268 / 0.55); background: var(--color-noche); color: #fff; }
+.top-nav a { min-height: 46px; padding-inline: 18px; background: var(--color-franja); font: 400 1rem/1 var(--font-titulo); -webkit-text-stroke: 0.18em var(--color-ink); paint-order: stroke fill; }
+.top .top-nav [aria-current="page"] { background: var(--color-velocidad); color: #fff; font-weight: 400; }
+.top .who, .top .ico { transform: var(--corte); width: 48px; height: 46px; min-height: 0; margin: 0; padding: 0; justify-content: center; }
+.top .who svg { display: block; } .top .who span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.top .who[aria-current="page"] { background: var(--color-velocidad); color: #fff; }
+.top-in > .find { flex: 0 1 250px; background: #fff; color: var(--color-ink); transform: var(--corte); }
+.top-in > .find :is(input, button) { height: 40px; }
+.top .find button:hover { background: var(--color-paper-2); }
+.top .top-esc { min-height: 46px; border: 3px solid #fff; border-radius: 2px; box-shadow: 0 0 0 3px var(--color-ink), 3px 6px 0 3px oklch(20% 0.08 268 / 0.55); }
+.top .top-esc:active { box-shadow: 0 0 0 3px var(--color-ink); }
+.is-home .top-esc { display: none; }
+@media (min-width: 961px) { .top .ico.lupa { display: none; } }
+@media (max-width: 1180px) { .top-nav a { padding-inline: 12px; font-size: 0.875rem; } .top-in { gap: 10px; } .top-in > .find { flex-basis: 150px; } }
+@media (max-width: 960px) {
+  .top-in { padding-block: 12px 2px; gap: 12px; }
+  .top .simbolo { width: 42px; height: 42px; }
+  .top .who, .top .ico { width: 44px; height: 42px; }
+  .top.is-buscando .find { flex: 1 0 100%; margin: 4px 0 var(--space-xs); }
+}
+/* escanear, con el icono solo: el nombre ya está en el menú y así cabe el buscador */
+.top .top-esc { width: 58px; padding: 0; font-size: 0; gap: 0; } .top .top-esc svg { width: 24px; height: 24px; }
+.top-in > .find { min-width: 190px; } .top-in > .find input { padding-inline: 12px 0; } .top-in > .find button { width: 40px; }
+.top .mark { font-size: clamp(1.25rem, 0.9rem + 1.3vw, 1.75rem); }
+@media (max-width: 1180px) { .top .mark { font-size: 1.1875rem; gap: 8px; } .top .simbolo { width: 40px; height: 40px; } .top-in > .find { min-width: 150px; } }
+@media (max-width: 960px) { .top-in > .find { min-width: 0; } .top .mark { font-size: clamp(1.0625rem, 4.9vw, 1.5rem); margin-right: auto; } .top .simbolo { width: 38px; height: 38px; } .top-in { gap: 10px; } }
