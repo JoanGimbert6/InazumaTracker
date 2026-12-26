@@ -1,5 +1,5 @@
 {
- "_": "Eleven License sin código. Mismo formato que fotos_manual.json; las fotos están en data/privado/licencias. ELX: foto del prototipo (livedoor.blog, keepon88) e imagen oficial (4Gamer, agosto de 2018). ELR-05: foto de un visitante (ameblo, koshiro3194). Otras ocho, de una captura de Google Imágenes hecha por Joan. ELR-02 y ELR-08, imágenes oficiales encontradas por Joan. ELR-07 es el dibujo oficial de la exposición (Nijimen), no la carta entera.",
+ "_": "Eleven License sin código. Mismo formato que fotos_manual.json; las fotos están en data/privado/licencias. ELX: foto del prototipo (livedoor.blog, keepon88) e imagen oficial (4Gamer, agosto de 2018). ELR-05: foto de un visitante (ameblo, koshiro3194). Otras ocho, de una captura de Google Imágenes hecha por Joan. ELR-02 y ELR-08, imágenes oficiales encontradas por Joan. ELR-07, de la imagen oficial con las doce en abanico, enderezada; la esquina de abajo a la izquierda, tapada por otra carta, está reconstruida.",
  "ELX-01": [["LIC_oficial-sp", [[604, 287], [964, 287], [964, 513], [604, 513]]]],
  "ELX-02": [["LIC_prototipo-asuto", [[63, 57], [1222, 53], [1224, 780], [66, 787]]]],
  "ELX-03": [["LIC_oficial-sp", [[994, 43], [1354, 43], [1354, 269], [994, 269]]]],
@@ -10,7 +10,7 @@
  "ELR-04": [["LIC_ramo-captura", [[21, 300], [317, 300], [317, 488], [21, 488]]]],
  "ELR-05": [["LIC_ramo-kazemaru", [[379, 307], [831, 308], [805, 564], [391, 557]]]],
  "ELR-06": [["LIC_ramo-captura", [[949, 313], [1243, 313], [1243, 498], [949, 498]]]],
- "ELR-07": [["LIC_ramo-dibujos", [[1040, 110], [1280, 110], [1280, 261], [1040, 261]]]],
+ "ELR-07": [["LIC_ramo-fubuki", [[0, 0], [981, 0], [981, 616], [0, 616]]]],
  "ELR-08": [["LIC_ramo-fudo", [[0, 0], [1017, 0], [1017, 639], [0, 639]]]],
  "ELR-09": [["LIC_ramo-captura", [[1564, 570], [1860, 570], [1860, 758], [1564, 758]]]],
  "ELR-10": [["LIC_ramo-captura", [[947, 579], [1243, 579], [1243, 767], [947, 767]]]],

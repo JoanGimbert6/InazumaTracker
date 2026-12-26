@@ -19,12 +19,10 @@ from prepara_escaneos import AQUI, abre, deshaz_ampliacion, mapa_de, version
 LIMITE, META, VECES = 350, 560, 3  # lado corto: por debajo de LIMITE se amplía, hasta META y como mucho VECES
 
 
-def mezcla(o, m, serie_go, con_letra=True):
+def mezcla(o, m, serie_go):
     """`o`: original (RGB). `m`: la del modelo. Devuelve la mezcla al tamaño que toca."""
     h, w = o.shape[:2]; f = min(META / min(w, h), VECES); W, H = round(w * f), round(h * f)
     m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32)
-    if not con_letra:
-        return m.round().astype("uint8")
     lz = cv2.resize(o, (W, H), interpolation=cv2.INTER_LANCZOS4).astype(np.float32)
     lz = np.clip(lz + 0.7 * (lz - cv2.GaussianBlur(lz, (0, 0), f * 0.55)), 0, 255)
     gris = cv2.cvtColor(o, cv2.COLOR_RGB2GRAY).astype(np.float32)
@@ -49,9 +47,9 @@ def mira(t):
 
 
 def termina(t):
-    ent, sal, sale, k, go, letra = t
+    ent, sal, sale, k, go = t
     lee = lambda d: np.asarray(Image.open(d / f"{k}.png").convert("RGB"))
-    Image.fromarray(mezcla(lee(ent), lee(sal), go, letra)).save(sale / f"{k}.png")
+    Image.fromarray(mezcla(lee(ent), lee(sal), go)).save(sale / f"{k}.png")
 
 
 def main():
@@ -81,7 +79,7 @@ def main():
         if pend:
             subprocess.run([str(exe), "-i", str(ent), "-o", str(sal), "-n", "realesrgan-x4plus-anime", "-f", "png"], check=True, stderr=subprocess.DEVNULL, cwd=exe.parent)
         conj = lambda k: ficha[k.rsplit("-", 1)[0]]["set"]
-        list(ex.map(termina, [(ent, sal, sale, k, conj(k).startswith("IG"), k[:6] != "ELR-07") for k in pend], chunksize=8))
+        list(ex.map(termina, [(ent, sal, sale, k, conj(k).startswith("IG")) for k in pend], chunksize=8))
         ex.shutdown(); lista |= pend
     lista = {k: v for k, v in lista.items() if k in vivas}
     lista_f.write_text(json.dumps(lista, separators=(",", ":")), encoding="utf8")
