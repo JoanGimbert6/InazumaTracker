@@ -1,41 +1,167 @@
-// Prepara la versión pública en .vercel/output: node herramientas/publica.mjs
-// Antes hay que tener data/web (pipeline/prepara_web.py). Después se sube con: npx vercel deploy --prebuilt --prod
-// No lleva cuentas ni buzón, y nunca entran la base de datos, data/privado ni las lecturas.
-import fs from 'node:fs'; import path from 'node:path';
-const RAIZ = path.join(import.meta.dirname, '..'), WEB = path.join(RAIZ, 'data', 'web'), SALE = path.join(RAIZ, '.vercel', 'output');
-const FUN = path.join(SALE, 'functions', 'app.func'), FIJO = path.join(SALE, 'static'), TOPE = 100e6;
-if (!fs.existsSync(path.join(WEB, 'lista.json'))) { console.error('Falta data/web. Ejecuta antes pipeline/prepara_web.py.'); process.exit(1); }
-const lee = (f) => fs.readFileSync(f, 'utf8'), pon = (f, t) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
-fs.rmSync(SALE, { recursive: true, force: true });
+// Empaqueta los escaneos en .tar estables, sube solo los que cambian al almacén Vercel Blob privado
+// y monta la carpeta lista blanca .vercel/subida para desplegar con construcción remota en Vercel:
+//   node herramientas/publica.mjs
+//   npx vercel deploy .vercel/subida --prod
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { compruebaLimpio, empaquetaTar, esperados } from './construye.mjs';
 
-/* La función: el servidor de siempre, con lo justo para funcionar */
-for (const d of ['lib', 'public', 'data/historial']) fs.cpSync(path.join(RAIZ, d), path.join(FUN, d), { recursive: true });
-for (const f of ['server.js', 'package.json', 'data/arte_manual.json', ...['arte', 'cards', 'espana', 'reparto', 'sets', 'stats'].map((x) => `data/app/${x}.json`)]) pon(path.join(FUN, f), fs.readFileSync(path.join(RAIZ, f)));
-const precios = JSON.parse(lee(path.join(RAIZ, 'data/app/prices.json'))); for (const p of Object.values(precios)) for (const o of p.obs ?? []) delete o.t; // los títulos de los anuncios no se enseñan
-pon(path.join(FUN, 'data/app/prices.json'), JSON.stringify(precios));
-for (const f of ['escaneos', 'dorsos']) pon(path.join(FUN, `data/app/${f}.json`), lee(path.join(WEB, `${f}.json`)));
-for (const d of ['', 'dorsos']) pon(path.join(FUN, 'data/escaneos', d, 'lista.json'), lee(path.join(WEB, 'lista.json')));
-const cambia = (f, a, b) => { const t = lee(path.join(FUN, f)); if (!t.includes(a)) throw new Error(`${f} ha cambiado: no encuentro «${a}»`); pon(path.join(FUN, f), t.replace(a, b)); };
-cambia('public/js/imagen.js', 'const PROPIOS = ANCHOS;', 'const PROPIOS = [240];');
-const man = JSON.parse(lee(path.join(FUN, 'public/manifest.webmanifest'))); delete man.share_target; pon(path.join(FUN, 'public/manifest.webmanifest'), JSON.stringify(man));
-pon(path.join(FUN, 'index.mjs'), `Object.assign(process.env, { NODE_ENV: 'production', TRUST_PROXY: '1', SIN_CUENTAS: '1', PRECIOS_AUTO: '0', DB_PATH: ':memory:' });
-const { server } = await import('./server.js');
-export default (req, res) => new Promise((ok) => { res.on('close', ok); server.emit('request', req, res); });
-`);
-pon(path.join(FUN, '.vc-config.json'), JSON.stringify({ runtime: 'nodejs24.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, supportsResponseStreaming: true, regions: ['cdg1'], maxDuration: 30 }));
+const RAIZ = path.join(import.meta.dirname, '..');
+const PREFIJO = 'escaneos/', TOPE_SUBIDA = 100e6;
+const lee = (f) => fs.readFileSync(f, 'utf8');
+const pon = (f, t) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
 
-/* Lo que no cambia sale de la red de Vercel sin pasar por la función. sw.js y el HTML no: los escribe el servidor */
-fs.cpSync(path.join(FUN, 'public'), FIJO, { recursive: true, filter: (f) => !/(?:sw\.js|\.html)$/.test(f) });
-pon(path.join(FIJO, 'css/app.css'), ['tokens.css', 'app.css', 'pwa.css'].map((f) => lee(path.join(RAIZ, 'public/css', f))).join('\n')); // como JUNTAS en server.js
-fs.mkdirSync(path.join(FIJO, 'img/carta'), { recursive: true });
-for (const f of JSON.parse(lee(path.join(WEB, 'lista.json')))) fs.copyFileSync(path.join(WEB, 'carta', f), path.join(FIJO, 'img/carta', f));
-const fijo = { 'cache-control': 'public, max-age=31536000, immutable' };
-pon(path.join(SALE, 'config.json'), JSON.stringify({ version: 3, routes: [
-  { src: '/.*', headers: { 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' }, continue: true },
-  { src: '/(?:css|js|fonts|datos|icons|img)/.*|/icon\\.svg', has: [{ type: 'query', key: 'v' }], headers: fijo, continue: true },
-  { handle: 'filesystem' },
-  { src: '/.*', dest: '/app' },
-] }));
+/** Reparto estable por expansión: añadir cartas francesas (UTC/FI/GC) solo toca el paquete «fr». */
+export function grupoDe(nombre, setDe) {
+  if (nombre.startsWith('dorso-')) return 'eu';
+  const id = nombre.replace(/-\d+-\d+\.webp$/, ''), s = setDe.get(id) ?? '';
+  if (s === 'UTC' || s === 'FI' || s === 'GC') return 'fr';
+  if (s === 'FF' || s === 'S1') return 'eu';
+  if (/^(?:1-|2-[12]$)/.test(s)) return 'ie-12';
+  if (/^(?:2-[34]|3-[12])$/.test(s)) return 'ie-23';
+  if (/^3-/.test(s)) return 'ie-3';
+  if (s === 'R2') return 'ie-r2';
+  if (s === 'R1' || /^[YP]/.test(s)) return 'ie-r1';
+  if (s === 'IG-11') return 'go-b';
+  if (s.startsWith('IG-')) return 'go-a';
+  return 'otros';
+}
 
-let n = 0, b = 0; for (const e of fs.readdirSync(SALE, { recursive: true, withFileTypes: true })) if (e.isFile()) { const f = path.join(e.parentPath, e.name); if (/\.db|privado|lecturas/.test(path.relative(SALE, f))) throw new Error(`Esto no se publica: ${f}`); n++; b += fs.statSync(f).size; }
-console.log(`${n} archivos, ${(b / 1e6).toFixed(1)} MB en .vercel/output`); if (b > TOPE) { console.error('Pasa de los 100 MB del plan gratuito: baja TOPE o CALIDAD en pipeline/prepara_web.py.'); process.exit(1); }
+/** Construye los paquetes .tar deterministas con nombre por contenido en `dirPaquetes`. */
+export function preparaPaquetes({
+  raiz = RAIZ,
+  carpetaEscaneos = process.env.ESCANEOS || path.join(raiz, 'data', 'escaneos'),
+  dirPaquetes = path.join(raiz, '.vercel', 'paquetes'),
+} = {}) {
+  const cards = JSON.parse(lee(path.join(raiz, 'data/app/cards.json')));
+  const setDe = new Map(cards.map((c) => [c.id, c.set]));
+  const lista = esperados(raiz);
+  if (!lista.length) throw new Error('No hay escaneos en data/app/escaneos.json');
+
+  const grupos = new Map();
+  for (const nombre of lista) {
+    const ruta = path.join(carpetaEscaneos, nombre.startsWith('dorso-') ? 'dorsos' : '', nombre);
+    if (!fs.existsSync(ruta)) throw new Error(`Falta el archivo de escaneo: ${ruta}`);
+    const g = grupoDe(nombre, setDe);
+    if (!grupos.has(g)) grupos.set(g, []);
+    grupos.get(g).push({ nombre, ruta });
+  }
+
+  fs.mkdirSync(dirPaquetes, { recursive: true });
+  const paquetes = [], activos = new Set();
+  for (const grupo of [...grupos.keys()].sort()) {
+    const tmp = path.join(dirPaquetes, `.${grupo}.tmp.tar`);
+    const { sha256, bytes, archivos } = empaquetaTar(grupos.get(grupo), tmp);
+    const archivo = `${grupo}-${sha256.slice(0, 16)}.tar`;
+    const destino = path.join(dirPaquetes, archivo);
+    if (fs.existsSync(destino)) fs.rmSync(tmp, { force: true });
+    else fs.renameSync(tmp, destino);
+    activos.add(archivo);
+    paquetes.push({ grupo, pathname: `${PREFIJO}${archivo}`, bytes, archivos, sha256 });
+  }
+  for (const f of fs.readdirSync(dirPaquetes)) if (f.endsWith('.tar') && !activos.has(f)) fs.rmSync(path.join(dirPaquetes, f), { force: true });
+
+  return { version: 1, totalArchivos: lista.length, paquetes };
+}
+
+/** Lee BLOB_READ_WRITE_TOKEN del entorno o de .env.local (sin imprimirlo nunca). */
+function leeToken(raiz = RAIZ) {
+  if (process.env.BLOB_READ_WRITE_TOKEN) return process.env.BLOB_READ_WRITE_TOKEN;
+  const f = path.join(raiz, '.env.local');
+  if (fs.existsSync(f)) {
+    const m = /^BLOB_READ_WRITE_TOKEN=(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\r\n]+))/m.exec(lee(f));
+    if (m) return m[1] ?? m[2] ?? m[3];
+  }
+  throw new Error('Falta BLOB_READ_WRITE_TOKEN. Ejecuta `npx vercel env pull` para crear .env.local.');
+}
+
+/** Ejecuta el CLI de Vercel con los argumentos indicados, ocultando cualquier token en errores. */
+function vercel(args, { cwd = RAIZ } = {}) {
+  const win = process.platform === 'win32';
+  const r = spawnSync(win ? 'cmd.exe' : 'npx', win ? ['/d', '/c', 'npx', '--yes', 'vercel@latest', ...args] : ['--yes', 'vercel@latest', ...args], {
+    cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  if (r.status !== 0) {
+    const detalle = [r.stderr, r.stdout].filter(Boolean).join('\n').trim().replace(/vercel_blob_rw_\S+/g, '[TOKEN]');
+    throw new Error(`vercel ${args.slice(0, 2).join(' ')} falló (${r.status})${detalle ? `:\n${detalle}` : ''}`);
+  }
+  return r.stdout ?? '';
+}
+
+/** Sube al almacén privado solo los paquetes que han cambiado y borra los obsoletos. */
+export function sincronizaBlob(manifiesto, dirPaquetes, { ejecuta = vercel, token } = {}) {
+  const rw = ejecuta === vercel ? ['--rw-token', token ?? leeToken()] : [];
+  const salida = ejecuta(['blob', 'list', '--prefix', PREFIJO, '--limit', '1000', '--json', ...rw]);
+  const j0 = salida.indexOf('{'), j1 = salida.lastIndexOf('}');
+  if (j0 < 0 || j1 < j0) throw new Error('No pude leer la lista de Vercel Blob');
+  const actuales = new Map((JSON.parse(salida.slice(j0, j1 + 1)).blobs ?? []).map((b) => [b.pathname, b]));
+
+  let subidos = 0, sinCambios = 0, borrados = 0;
+  const deseados = new Set();
+  for (const p of manifiesto.paquetes) {
+    deseados.add(p.pathname);
+    const ya = actuales.get(p.pathname);
+    if (ya && ya.size === p.bytes) { sinCambios++; continue; }
+    const local = path.relative(RAIZ, path.join(dirPaquetes, path.basename(p.pathname)));
+    ejecuta(['blob', 'put', local, '--pathname', p.pathname, '--access', 'private', '--no-multipart', '--content-type', 'application/x-tar', '--force', ...rw]);
+    subidos++;
+  }
+  const sobran = [...actuales.keys()].filter((k) => !deseados.has(k));
+  if (sobran.length) {
+    ejecuta(['blob', 'delete', ...sobran, ...rw]);
+    borrados = sobran.length;
+  }
+  return { subidos, sinCambios, borrados, operacionesAvanzadas: 1 + subidos };
+}
+
+/** Prepara una carpeta limpia solo con los archivos en lista blanca que se suben a Vercel. */
+export function preparaSubida({
+  raiz = RAIZ,
+  destino = path.join(raiz, '.vercel', 'subida'),
+  manifiesto,
+} = {}) {
+  fs.rmSync(destino, { recursive: true, force: true });
+  for (const d of ['lib', 'public', 'data/historial']) fs.cpSync(path.join(raiz, d), path.join(destino, d), { recursive: true });
+  for (const f of [
+    'server.js', 'package.json', 'data/arte_manual.json', 'herramientas/construye.mjs',
+    ...['arte', 'cards', 'dorsos', 'escaneos', 'espana', 'reparto', 'sets', 'stats'].map((x) => `data/app/${x}.json`),
+  ]) pon(path.join(destino, f), fs.readFileSync(path.join(raiz, f)));
+
+  // Los títulos de los anuncios tampoco salen en la subida
+  const precios = JSON.parse(lee(path.join(raiz, 'data/app/prices.json')));
+  for (const p of Object.values(precios)) for (const o of p.obs ?? []) delete o.t;
+  pon(path.join(destino, 'data/app/prices.json'), JSON.stringify(precios));
+
+  pon(path.join(destino, 'paquetes.json'), JSON.stringify(manifiesto, null, 2));
+  pon(path.join(destino, 'vercel.json'), JSON.stringify({
+    framework: null,
+    installCommand: 'true',
+    buildCommand: 'node herramientas/construye.mjs',
+  }, null, 2));
+
+  const proy = path.join(raiz, '.vercel', 'project.json');
+  if (fs.existsSync(proy)) pon(path.join(destino, '.vercel', 'project.json'), fs.readFileSync(proy));
+
+  const { archivos, bytes } = compruebaLimpio(destino, { saltarVercel: true });
+  if (bytes > TOPE_SUBIDA) throw new Error(`La carpeta de subida pesa ${(bytes / 1e6).toFixed(1)} MB y pasa de los 100 MB de Hobby`);
+  return { archivos, bytes };
+}
+
+if (import.meta.main) {
+  const sinSubir = process.argv.includes('--sin-subir');
+  const dirPaquetes = path.join(RAIZ, '.vercel', 'paquetes');
+  const manifiesto = preparaPaquetes({ raiz: RAIZ, dirPaquetes });
+  const totalBytes = manifiesto.paquetes.reduce((s, p) => s + p.bytes, 0);
+  console.log(`${manifiesto.paquetes.length} paquetes, ${manifiesto.totalArchivos} imágenes, ${(totalBytes / 1e6).toFixed(1)} MB`);
+  for (const p of manifiesto.paquetes) console.log(`  ${p.pathname}  ${(p.bytes / 1e6).toFixed(1)} MB  (${p.archivos} archivos)`);
+
+  if (!sinSubir) {
+    const r = sincronizaBlob(manifiesto, dirPaquetes);
+    console.log(`Blob sincronizado: ${r.subidos} subidos, ${r.sinCambios} sin cambios, ${r.borrados} borrados (~${r.operacionesAvanzadas} operaciones avanzadas)`);
+  }
+  const s = preparaSubida({ raiz: RAIZ, manifiesto });
+  console.log(`Carpeta lista en .vercel/subida: ${s.archivos} archivos, ${(s.bytes / 1e6).toFixed(2)} MB`);
+  console.log('Previsualización: npx vercel deploy .vercel/subida');
+  console.log('Producción:       npx vercel deploy .vercel/subida --prod');
+}

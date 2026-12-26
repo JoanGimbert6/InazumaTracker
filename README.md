@@ -93,11 +93,10 @@ Casi tres de cada cuatro cartas usan escaneos de [inazumaelevencartas.com](https
 
 ## Versión pública
 
-En https://inazumatracker.vercel.app, sin cuentas ni buzón (`SIN_CUENTAS=1`): la colección se guarda en el navegador de cada uno. No sale en buscadores. Subir a GitHub no la cambia; para publicar lo nuevo:
+En https://inazumatracker.vercel.app, sin cuentas ni buzón (`SIN_CUENTAS=1`): la colección se guarda en el navegador de cada uno. No sale en buscadores. Sirve los mismos escaneos y tamaños que en local: los archivos de `data/escaneos` se agrupan por expansión en paquetes `.tar` en un almacén Vercel Blob privado (`cdg1`) y Vercel los descarga, comprueba y extrae al construir (sin subirlos con el CLI). Subir a GitHub no la cambia; para publicar lo nuevo (en un equipo sin `.env.local`, ejecuta antes `npx vercel env pull`):
 
-    python -X utf8 pipeline/prepara_web.py       # imágenes ligeras en data/web
-    node herramientas/publica.mjs                # monta .vercel/output y comprueba que no pasa de 100 MB
-    npx vercel deploy --prebuilt --prod
+    node herramientas/publica.mjs                # empaqueta, sube solo los .tar cambiados y monta .vercel/subida
+    npx vercel deploy .vercel/subida --prod      # sin --prod crea una previsualización
     node herramientas/verifica.mjs --url https://inazumatracker.vercel.app
 
 ## Datos
