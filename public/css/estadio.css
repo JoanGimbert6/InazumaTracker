@@ -33,7 +33,7 @@ h1, .titulo { font-family: var(--font-titulo); font-weight: 400; font-stretch: 1
 main > .hoja:first-child { margin-top: var(--space-2xl); }
 @media (min-width: 1290px) { .hoja { border: 4px solid var(--color-ink); border-radius: 8px; margin-bottom: var(--space-2xl); } }
 .hoja > .wrap:first-child { padding-top: var(--space-lg); }
-.hoja > :last-child, .hoja > .card-cols + .block { padding-bottom: var(--space-3xl); }
+.hoja > :last-child, .hoja > .card-cols + .block { padding-bottom: var(--space-xl); margin-bottom: 0; }
 .hoja > .block:first-child { margin-top: var(--space-lg); }
 /* placa: texto sobre el estadio */
 .placa { padding: var(--space-lg); border: 3px solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-surface); }
@@ -91,10 +91,6 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
 .vitrina { padding-bottom: var(--space-xl); }
 .vit-txt h1 + p:not(.value) { width: fit-content; padding: 8px 14px; border-radius: 3px; background: var(--color-ink); color: #fff; }
 .vit-txt > h1 { font-size: clamp(1.875rem, 0.9rem + 3.4vw, 3.75rem); }
-.vit-txt.placa { align-self: end; }
-.vit-txt.placa > h1 { color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); font-weight: 640; -webkit-text-stroke: 0; text-shadow: none; transform: none; }
-.vit-txt.placa .value { margin-block: 2px var(--space-sm); }
-.vit-txt.placa .cifra { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.25rem); }
 .menu { display: grid; gap: 10px; padding-inline: 14px 10px; }
 .menu a { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: var(--space-md); min-height: 66px; padding: 6px 150px 6px 18px; overflow: hidden; border: 3px solid var(--color-ink); border-left: 8px solid #fff; outline: 3px solid var(--color-ink); outline-offset: 0; background: var(--color-franja); color: #fff; text-decoration: none; transform: var(--corte); transition: translate var(--dur-short) var(--ease-out), background-color var(--dur-micro); }
 .menu a { border-width: 0 0 0 8px; }
@@ -211,11 +207,10 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
 @media (max-width: 960px) { .top-in > .find { min-width: 0; } .top .mark { font-size: clamp(1.0625rem, 4.9vw, 1.5rem); margin-right: auto; } .top .simbolo { width: 38px; height: 38px; } .top-in { gap: 10px; } }
 
 /* ---------- letra y piezas de juego: rótulos en mayúscula, rojo con brillo arriba y un filo blanco fino ---------- */
-:root { --pieza: linear-gradient(180deg, #d42a3c 0 48%, #a81a2b 48% 100%); --pieza-on: linear-gradient(180deg, #35ad52 0 48%, #238a3e 48% 100%); }
+:root { --pieza: linear-gradient(180deg, #d42a3c 0 48%, #a81a2b 48% 100%); --pieza-on: linear-gradient(180deg, #2f66ea 0 48%, #1645cf 48% 100%); }
 :is(.cab, .vit-txt, .set-txt, .card-info) > h1, .cab .head h1, .cab .wrap > h1, .hoja h2:not(.count), .top-nav a, .menu b, .btn, dialog h2 { text-transform: uppercase; }
 :is(.cab, .vit-txt, .set-txt, .card-info) > h1, .cab .head h1, .cab .wrap > h1 { font-size: clamp(2.125rem, 1.2rem + 3.6vw, 4rem); line-height: 1.02; letter-spacing: -0.01em; -webkit-text-stroke-width: 0.15em; }
 .vit-txt > h1 { font-size: clamp(2.125rem, 1rem + 4.2vw, 4.5rem); }
-.vit-txt.placa > h1 { text-transform: none; font-size: var(--text-md); line-height: 1.4; }
 .top-nav a, .top .top-nav [aria-current="page"], .menu b { font-weight: 900; letter-spacing: 0.01em; }
 .top-nav a { font-size: 1.125rem; -webkit-text-stroke: 0; text-shadow: 2px 2px 0 oklch(20% 0.08 20 / 0.75); }
 :is(.top-nav a, .top .who, .top .ico, .top-in > .find, .top .top-esc) { border-width: 2px; }
@@ -235,17 +230,29 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
   .cab .head-col { flex-wrap: wrap; gap: var(--space-xs); } .cab .head-col h1 { font-size: 2.125rem; } .cab .head-links a { min-height: 36px; }
 }
 
-/* ---------- ficha de tu colección y rótulo de la carta en la portada: azul noche con filo rojo ---------- */
-.vit-txt.placa, .vit-pie {
-  --color-ink: #fff; --color-ink-2: #c9d6ff; --color-control: #8fa3e6; --color-paper-2: #1c2f86; --color-bar: #62a0ff;
-  color: #fff; border: 2px solid #fff; border-left: 9px solid #d42a3c; border-radius: 3px; box-shadow: 0 0 0 3px #0a1238, 4px 7px 0 3px oklch(20% 0.08 268 / 0.55);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92'%3E%3Cg fill='%23fff' opacity='.05'%3E%3Cpath d='M22 8 8 30h9l-5 18 18-24h-9l7-16z'/%3E%3Cpath d='M68 54 54 76h9l-5 18 18-24h-9l7-16z'/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(180deg, #142a80, #0b1a56);
+/* ---------- tu colección: el título y la cifra sueltos sobre el estadio, con el contorno del logo ---------- */
+.vit-suma > h1 { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem); }
+.vit-suma .value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-block: 6px var(--space-xs); }
+.vit-suma .cifra { color: var(--color-rayo); font-family: var(--font-titulo); font-weight: 900; font-size: clamp(3.25rem, 1.8rem + 5vw, 5.75rem); line-height: 1; -webkit-text-stroke: 0.13em var(--color-ink); paint-order: stroke fill; text-shadow: 0.04em 0.06em 0 var(--color-ink); }
+.vit-suma .cifra.is-larga { font-size: clamp(2.75rem, 1.6rem + 4vw, 4.75rem); }
+.vit-suma .menuda { padding: 5px 12px; border-radius: 2px; background: var(--color-ink); color: #fff; font-weight: 640; text-decoration: none; transform: var(--corte); } .vit-suma .menuda:hover { background: var(--color-azul); }
+/* rótulo de la carta de la portada */
+.vit-pie {
+  --color-ink: #fff; --color-ink-2: #c9d6ff; --color-control: #8fa3e6; --color-paper-2: #1c2f86;
+  color: #fff; border: 2px solid #fff; border-radius: 3px; box-shadow: 0 0 0 3px #0a1238, 4px 7px 0 3px oklch(20% 0.08 268 / 0.55); background: #0d1b5e;
 }
-.vit-txt.placa > h1 { color: #fff; font: 900 1.25rem/1.2 var(--font-titulo); text-transform: uppercase; }
-.vit-txt.placa .cifra { color: var(--color-rayo); text-shadow: 3px 3px 0 #0a1238; }
-.vit-txt.placa .menuda { text-decoration-color: currentColor; }
-.vit-txt.placa .split { height: 18px; border: 2px solid #fff; }
-.vit-txt.placa .split-v { fill: var(--color-rayo); } .vit-txt.placa .legend .legend-v::before { background: var(--color-rayo); }
-.vit-txt.placa .legend .legend-o::before { background: var(--color-bar); }
 .vit-pie .price b { color: var(--color-rayo); } .vit-pie .pk { background: transparent; } .vit-pie .pk-v { background: #fff; color: #0a1238; }
+
+/* ---------- pie: sin franja, las mismas piezas de la cabecera sobre el estadio ---------- */
+.foot { padding-block: var(--space-lg) var(--space-xl); background: none; border: 0; color: #fff; }
+.foot .wrap { display: block; }
+.foot-l { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0 6px; list-style: none; }
+.foot-l a { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 12px; height: 100%; min-height: 68px; padding: 8px 14px; border: 2px solid #fff; border-radius: 2px; box-shadow: 0 0 0 3px #0a1238, 3px 6px 0 3px oklch(20% 0.08 268 / 0.55); background: var(--pieza); color: #fff; text-decoration: none; transform: var(--corte); transition: translate var(--dur-short) var(--ease-out); }
+.foot-l li:first-child a { background: var(--pieza-on); }
+.foot-l a:is(:hover, :focus-visible) { translate: 0 -4px; }
+.foot-l b { display: block; font: 900 1.25rem/1.15 var(--font-titulo); text-transform: uppercase; text-shadow: 2px 2px 0 oklch(20% 0.08 20 / 0.75); }
+.foot-l small { display: block; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }
+.foot p { width: fit-content; max-width: 100%; margin: var(--space-lg) auto 0; text-align: center; font-size: var(--text-sm); font-weight: 640; line-height: 1.5; -webkit-text-stroke: 4px #0a1238; paint-order: stroke fill; }
+.nota-foto { margin-top: var(--space-sm); }
+@media (max-width: 960px) { .foot-l { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; } .foot-l a { grid-template-columns: minmax(0, 1fr); padding: 8px 10px; } .foot-l svg { display: none; } .foot-l b { font-size: 1.0625rem; } .foot-l small { font-size: 0.75rem; letter-spacing: -0.015em; } }
 @media (max-width: 960px) { .top .mark { font-size: clamp(0.9375rem, 4.5vw, 1.5rem); gap: 7px; } .top .simbolo { width: 34px; height: 34px; } .top-in { gap: 9px; } }

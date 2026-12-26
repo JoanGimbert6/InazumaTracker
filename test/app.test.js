@@ -741,6 +741,7 @@ test('marcar todas: añade las que faltan sin pisar las que ya estaban, y deshac
 test('las tres expansiones francesas están completas, con precio, y se encuentran por su nombre impreso', async () => {
   for (const [s, v] of [['UTC', 0], ['FI', 0], ['GC', 33]]) { const l = D.cardsOf.get(s); assert.equal(l.filter((c) => !c.var).length, 102, s); assert.equal(l.filter((c) => c.var).length, v, s); assert.ok(l.every((c) => c.price), s); }
   assert.ok(D.search(new URLSearchParams({ q: 'poing de la justice' })).found.some((c) => c.id === 'FI-101')); assert.ok(D.search(new URLSearchParams({ q: 'GC 055/100' })).found.some((c) => c.id === 'GC-055'));
-  for (const s of ['UTC', 'FI', 'GC', 'S2']) assert.ok(D.cardsOf.get(s).every((c) => c.var || c.set === 'GC' || !c.sinFoto), `${s}: todas con foto`); assert.equal(D.cardsOf.get('S2').length, 35); assert.match(await (await get('/set/ELR')).text(), /is-sin/);
+  for (const s of ['UTC', 'FI', 'GC', 'S2']) assert.ok(D.cardsOf.get(s).every((c) => c.var || c.set === 'GC' || !c.sinFoto), `${s}: todas con foto`); assert.equal(D.cardsOf.get('S2').length, 35); assert.ok([...D.cardsOf.get('ELR'), ...D.cardsOf.get('ELX')].every((c) => !c.sinFoto), 'licencias sin código: todas con imagen');
+  assert.match(await (await get('/carta/ELR-04')).text(), /dibujo oficial/); assert.match(await (await get('/carta/GC-028-secreta')).text(), /versión normal/); assert.doesNotMatch(await (await get('/carta/GC-028')).text(), /nota-foto/);
   const t = await (await get('/set/UTC')).text(); assert.match(t, /Solo salió en francés/); assert.match(await (await get('/carta/FI-101')).text(), /lang="fr">Poing de la Justice/);
 });

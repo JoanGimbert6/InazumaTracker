@@ -28,6 +28,6 @@ Arranca su propio servidor con una base de datos temporal: no toca la colección
 - Las fotos son escaneos girados, con sombra y algo de desenfoque. Sirven para ver si algo empeora, no para prometer cómo irá con una cámara. Para eso está `entrena/banco.py` y las cartas reales.
 - Sin `data/escaneos` (no está en git, por ejemplo en la nube) no se puede probar el escáner y las imágenes salen de la wiki. `ESCANEOS` apunta a otra carpeta y `CHROME` a otro navegador.
 
-## Medida de referencia (25 de diciembre de 2026)
+## Medida de referencia (26 de diciembre de 2026)
 
-Escáner con 60 fotos: 19 a la primera, 41 pregunta y la correcta está, 0 sin encontrar, 0 equivocadas. Imágenes: pasan de 500 ms una miniatura de la portada (unos 610) y una o dos de la expansión (503 a 518).
+Escáner con 60 fotos: 17 a la primera, 41 pregunta y la correcta está, 2 sin encontrar (2-2-43 y 3-1-38, de escaneos de 136 px ampliados), 0 equivocadas. Imágenes: la portada entera por debajo de 500 ms; una de /cartas y dos de cada expansión francesa pasan por poco (hasta 543).

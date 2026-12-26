@@ -6,6 +6,7 @@ Entrada:  data/privado/escaneos/<carpeta>/<archivo> (pipeline/baja_escaneos.py) 
 Salida:   data/escaneos/<id>-<cara>-<ancho>.webp (fuera de git) y data/app/escaneos.json (en git):
           {id: [[ancho, alto, tono, version], ...una por cara; null si esa cara no esta]}
   tono:    color medio (#rrggbb), para el hueco mientras carga
+  Las ampliadas (pipeline/amplia.py) llevan un quinto dato: el lado corto que tenia el escaneo antes de ampliarlo
   version: hash del original y de como se ha preparado; cambia la direccion de la imagen si cambia el archivo
 Con --raiz escribe en otra copia del proyecto. Lo que ya esta hecho no se repite. Necesita Pillow y numpy.
 """
@@ -18,7 +19,7 @@ from PIL import Image, ImageOps
 AQUI = pathlib.Path(__file__).parent.parent
 ANCHOS = [160, 240, 320, 480, 640, 960]  # los mismos que en public/js/imagen.js
 MAXIMO = 1400  # de ancho; mas no se nota en ninguna pantalla de la app
-RECETA = "1"  # subirlo rehace todas las imagenes
+RECETA = "2"  # subirlo rehace todas las imagenes
 anchos = lambda w: [a for a in ANCHOS if a < w * 0.9] + [w]
 SETS = {"1-1 ESP": "FF", "y1": "S1"}
 
@@ -111,11 +112,29 @@ def deshaz_ampliacion(im: Image.Image) -> Image.Image:
     return Image.fromarray(b)
 
 
+def mapa_de(origen):
+    """Todas las cartas por id, qué archivo lleva cada cara, los arreglos a mano y lo que sobra."""
+    lee = lambda f: json.loads((AQUI / "data" / f).read_text(encoding="utf8"))
+    cards, manual = lee("app/cards.json"), lee("escaneos_manual.json")
+    album = lee("album_frances.json"); fotos = lee("fotos_manual.json") | album | lee("licencias_fotos.json"); fotos.pop("_", None)  # recortes de pipeline/recorta_fotos.py
+    cambia = {i: [f"fotos/{i}-{k}.png" for k in range(len(l))] for i, l in fotos.items()}
+    # la secreta y la normal llevan el mismo dibujo: si solo una tiene foto del álbum, vale para las dos (la ficha lo dice)
+    for i in [c["id"] for c in cards if c["var"] == "secreta"]:
+        base = i.removesuffix("-secreta")
+        if (i in album) != (base in album):
+            con, sin = (i, base) if i in album else (base, i)
+            cambia[sin] = cambia[con]
+    manual.setdefault("cambia", {}).update(cambia)
+    return {c["id"]: c for c in cards}, *(lambda m: (m[0], manual, m[1]))(asigna(origen, cards, manual))
+
+
 def prepara(tarea):
-    origen, salida, carta, cara, archivo, arreglo = tarea
-    cid, ver = carta["id"], version(origen, archivo, arreglo)
-    im = abre(origen, archivo, arreglo, carta, cara)
-    im = deshaz_ampliacion(im)
+    origen, salida, carta, cara, archivo, arreglo, ampliada, ver = tarea
+    cid = carta["id"]
+    if ampliada:
+        im = Image.open(origen / "ampliadas" / f"{cid}-{cara}.png").convert("RGB")
+    else:
+        im = deshaz_ampliacion(abre(origen, archivo, arreglo, carta, cara))
     if im.width > MAXIMO:
         im = im.resize((MAXIMO, round(im.height * MAXIMO / im.width)), Image.Resampling.LANCZOS)
     w, h = im.size
@@ -127,10 +146,10 @@ def prepara(tarea):
         marca = salida / f"{cid}-{cara}-{a}.{ver}"  # nunca se escribe: solo da nombre a la version en el temporal
         q = im if a == w else im.resize((a, round(h * a / w)), Image.Resampling.LANCZOS)
         tmp = marca.with_name(marca.name + ".tmp")
-        q.save(tmp, "WEBP", quality=82 if a < 720 else 84, method=5)
+        q.save(tmp, "WEBP", quality=76 if a <= 480 else 80, method=6)
         os.replace(tmp, f)
         pesos[a] = f.stat().st_size
-    return cid, cara, [w, h, tono, ver], pesos
+    return cid, cara, [w, h, tono, ver] + ([ampliada] if ampliada else []), pesos
 
 
 def version(origen, archivo, arreglo):
@@ -146,14 +165,11 @@ def main():
     raiz = pathlib.Path(args.raiz)
     origen = pathlib.Path(args.origen) if args.origen else raiz / "data" / "privado" / "escaneos"
     salida, indice_f = raiz / "data" / "escaneos", raiz / "data" / "app" / "escaneos.json"
-    cards = json.loads((AQUI / "data/app/cards.json").read_text(encoding="utf8"))
-    manual = json.loads((AQUI / "data/escaneos_manual.json").read_text(encoding="utf8"))
-    ficha = {c["id"]: c for c in cards}
+    ficha, mapa, manual, sobran = mapa_de(origen)
     set_de = {i: c["set"] for i, c in ficha.items()}
-    fotos = json.loads((AQUI / "data/fotos_manual.json").read_text(encoding="utf8"))  # recortes de pipeline/recorta_fotos.py
-    fotos |= json.loads((AQUI / "data/album_frances.json").read_text(encoding="utf8"))
-    manual.setdefault("cambia", {}).update({i: [f"fotos/{i}-{k}.png" for k in range(len(l))] for i, l in fotos.items() if i != "_"})
-    mapa, sobran = asigna(origen, cards, manual)
+    cards = list(ficha.values())
+    amp_f = origen / "ampliadas" / "ampliadas.json"
+    ampliadas = json.loads(amp_f.read_text(encoding="utf8")) if amp_f.exists() else {}
     antes = json.loads(indice_f.read_text(encoding="utf8")) if indice_f.exists() else {}
     salida.mkdir(parents=True, exist_ok=True)
     hay = set(os.listdir(salida))
@@ -171,11 +187,14 @@ def main():
                 indice.setdefault(cid, {})[i] = None
                 continue
             arreglo = manual.get("arregla", {}).get(a, {})
-            v = antes.get(cid, [])
-            if len(v) > i and v[i] and v[i][3] == version(origen, a, arreglo) and all(f"{cid}-{i}-{x}.webp" in hay for x in anchos(v[i][0])):
+            v, ver = antes.get(cid, []), version(origen, a, arreglo)
+            amp = ampliadas.get(f"{cid}-{i}", [0, 0, 0]); ampliada = amp[1] if amp[2] and amp[0] == ver else 0  # su lado corto de verdad
+            if ampliada:
+                ver = version(origen, f"ampliadas/{cid}-{i}.png", {})
+            if len(v) > i and v[i] and v[i][3] == ver and all(f"{cid}-{i}-{x}.webp" in hay for x in anchos(v[i][0])):
                 indice.setdefault(cid, {})[i] = v[i]
             else:
-                tareas.append((origen, salida, ficha[cid], i, a, arreglo))
+                tareas.append((origen, salida, ficha[cid], i, a, arreglo, ampliada, ver))
     print(f"{len(mapa)} cartas con escaneo; {len(tareas)} imagenes por preparar; {len(sin_bajar)} sin bajar", flush=True)
     with ProcessPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) - 2)) as ex:
         for n, (cid, cara, v, _) in enumerate(ex.map(prepara, tareas, chunksize=4), 1):
