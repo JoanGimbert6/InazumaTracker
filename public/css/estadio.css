@@ -367,3 +367,5 @@ dialog:is(.panel, .estadios) .btn { background: #fff; color: #0a1238; border-col
 .en-campo.is-apaisadas .scan:nth-child(1) { --y: 0%; }
 .en-campo::before { content: ""; position: absolute; left: -2%; right: -2%; bottom: -5%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, oklch(16% 0.06 268 / 0.6), transparent); }
 @media (max-width: 960px) { .set-hero + .hoja { margin-top: 0; } }
+.top .who > img + svg { display: none; }
+[data-perfil] .vit-btns + [data-aviso] { margin-top: var(--space-md); }

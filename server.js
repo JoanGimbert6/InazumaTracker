@@ -232,6 +232,7 @@ const get = Object.assign(Object.create(null), {
   },
   '/sets': (c) => V.setsPage(loadMine(c)),
   '/coleccion': (c) => { loadMine(c); const o = verCol(Object.fromEntries(c.q)); return c.user && c.q.get('parcial') ? V.collectionPart(c, D.summary(c.items), o) : V.collection(c, o); },
+  '/perfil': (c) => (V.SIN_CUENTAS ? V.perfil(c) : redirect(c, '/cuenta')),
   '/escanear': (c) => scanner(loadMine(c)),
   '/api/cartas.json': (c) => { c.res.setHeader('etag', D.etiqueta); if (c.req.headers['if-none-match'] === D.etiqueta) { c.res.writeHead(304, secHeaders()); return c.res.end(); } return send(c, 200, D.escaneables, 'application/json; charset=utf-8'); },
   '/metodo': (c) => V.method(c),
@@ -313,6 +314,7 @@ const post = Object.assign(Object.create(null), {
     return V.results(c, D.search(c.q, c.mine), parsePage(c.q.get('p')));
   },
   '/parcial/resumen': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return send(c, 200, V.mini(D.summary(cleanItems((await body(c.req, MAX_COLLECTION_BODY)).items).valid))); },
+  '/parcial/perfil': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return V.perfilDatos(c, D.summary(cleanItems((await body(c.req, MAX_COLLECTION_BODY)).items).valid)); },
   '/parcial/coleccion': async (c) => { limit(`pc:${c.ip}`, 240, 6e4); const b = await body(c.req, MAX_COLLECTION_BODY); return V.collectionPart(c, D.summary(cleanItems(b.items).valid), verCol(b.ver)); },
   '/api/coleccion': async (c) => {
     const u = need(c); const b = await body(c.req, 5000);

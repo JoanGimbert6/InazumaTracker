@@ -75,6 +75,13 @@ test('sin cuenta, la colección del navegador se sigue sumando', async () => {
   assert.equal(r.status, 200); assert.match(await r.text(), /GC-055/);
 });
 
+test('la versión publicada tiene un perfil que vive en el navegador', async () => {
+  const t = await (await fetch(`${base}/`)).text(); assert.match(t, /class="who[^>]*href="\/perfil"/); assert.match(t, /\/js\/perfil\.js/);
+  const p = await fetch(`${base}/perfil`); assert.equal(p.status, 200); assert.match(await p.text(), /class="carne"[^]*data-foto[^]*data-guarda-copia[^]*data-abre-copia/);
+  const r = await fetch(`${base}/parcial/perfil`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ items: [{ card: 'GC-055', qty: 2 }, { card: 'no-existe', qty: 1 }] }) });
+  assert.equal(r.status, 200); assert.match(await r.text(), /<dt>Cartas<\/dt><dd>1<\/dd>[^]*<dt>Copias<\/dt><dd>2<\/dd>/);
+});
+
 test('paquetes .tar deterministas: añadir cartas francesas solo cambia el paquete fr y sube solo ese', () => {
   const d = proyectoFalso(), paq = path.join(d, '.vercel/paquetes');
   const m1 = preparaPaquetes({ raiz: d, dirPaquetes: paq });

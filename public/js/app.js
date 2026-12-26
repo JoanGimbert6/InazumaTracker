@@ -474,7 +474,8 @@ encola(document);
 /* Al señalar una expansión se adelantan sus cartas, las de la siguiente y su página */
 const adelantadas = new Set();
 document.addEventListener('pointerover', (e) => { const li = e.target.closest?.('.exp'); if (!li || adelantadas.has(li)) return; adelantadas.add(li); pideYa($$('img[data-src]', li)); if (li.nextElementSibling) pideYa($$('img[data-src]', li.nextElementSibling)); if (navigator.connection?.saveData) return; const p = document.createElement('link'); p.rel = 'prefetch'; p.href = $('a', li).href; document.head.append(p); });
-const broken = (img) => { if (otraVez(img)) return; const { respaldo } = img.dataset; if (respaldo) { if (!img.src.endsWith(respaldo)) { img.src = respaldo; } return; } img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
+const broken = (img) => { if ('estadio' in img.dataset || otraVez(img)) return; // los estadios ponen su propia copia (estadio.js)
+  const { respaldo } = img.dataset; if (respaldo) { if (!img.src.endsWith(respaldo)) { img.src = respaldo; } return; } img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
 for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
 

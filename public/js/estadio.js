@@ -24,7 +24,7 @@ export const ESTADIOS = [
 const local = (n, chica) => `/img/campo-${ESTADIOS[n].propio}${chica ? '-s' : ''}.webp`;
 const wiki = (n, w) => { const { ruta, ver } = ESTADIOS[n]; return `https://static.wikia.nocookie.net/inazuma/images/${ruta}/revision/latest${w < 1900 ? `/scale-to-width-down/${w}` : ''}?cb=${ver}&path-prefix=es`; };
 /** Pone un estadio en una imagen, a `w` píxeles de ancho, y si no llega usa la copia propia. */
-function pon(i, n, w) { i.referrerPolicy = 'no-referrer'; i.onerror = () => { i.onerror = null; i.src = local(n, w < 400); }; i.src = wiki(n, w); return i; }
+function pon(i, n, w) { i.referrerPolicy = 'no-referrer'; i.dataset.estadio = ''; i.onerror = () => { i.onerror = null; i.src = local(n, w < 400); }; i.src = wiki(n, w); return i; }
 export const EXTRA = 50;
 /** `ids`: cartas que se tienen. `expansiones`: { código: cuántas cartas tiene, sin variantes }. */
 export function puntos(ids, expansiones = {}) {
