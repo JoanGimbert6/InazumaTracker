@@ -101,6 +101,8 @@ En https://inazumatracker.vercel.app, sin cuentas ni buzón (`SIN_CUENTAS=1`): l
     npx vercel deploy .vercel/subida --prod      # sin --prod crea una previsualización
     node herramientas/verifica.mjs --url https://inazumatracker.vercel.app
 
+Cada cambio terminado y comprobado se publica. Si `publica.mjs` pide borrar paquetes viejos, eso se pregunta antes.
+
 ## Datos
 
 - Catálogo: Inazuma Eleven Wiki (Fandom), texto CC BY-SA. Los escaneos se cargan desde su servidor, no están copiados aquí.

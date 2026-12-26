@@ -29,7 +29,7 @@ const recorte = (f) => {
 
 test('la página carga el lector y explica cuándo funciona la cámara', async () => {
   const r = await fetch(`${base}/escanear`), t = await r.text(); assert.equal(r.status, 200);
-  assert.match(t, /capture="environment"/); assert.match(t, /HTTPS o en este mismo ordenador/); assert.doesNotMatch(t, /style="|onclick=|<script>/);
+  assert.match(t, /capture="environment"/); assert.doesNotMatch(t, /HTTPS|localhost/); assert.doesNotMatch(t, /style="|onclick=|<script>/);
   assert.match(r.headers.get('content-security-policy'), /worker-src 'self'/); assert.match(r.headers.get('permissions-policy'), /camera=\(self\)/);
   assert.match(await (await fetch(base)).text(), /href="\/escanear"/);
   const l = /data-lector="([^"]+)"/.exec(t)[1]; for (const u of [l, '/js/escaner.js', '/js/lector-worker.js', '/js/lector.js', '/js/red.js', '/js/ojo.js', '/js/mirada.js', '/datos/marco.bin', '/datos/huella.bin', '/datos/huellas.bin', '/css/escaner.css']) assert.equal((await fetch(base + u)).status, 200, u);

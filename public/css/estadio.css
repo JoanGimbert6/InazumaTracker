@@ -352,3 +352,18 @@ main > .hoja:first-child { margin-top: 0; padding-top: var(--space-2xl); }
 dialog:is(.panel, .estadios) { --color-ink: #fff; --color-ink-2: #cdd8ff; --color-surface: #12226b; --color-paper: #12226b; --color-paper-2: #1d3390; --color-rule: oklch(100% 0 0 / 0.2); --color-control: #93a6ea; --color-focus: #fcd836; color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 3px #0a1238; background: #0d1b5e; }
 dialog:is(.panel, .estadios) .btn { background: #fff; color: #0a1238; border-color: #0a1238; } dialog .pk-v { background: #fff; color: #0a1238; }
 .estadio { color: #fff; } .estadio[aria-pressed="true"], .estadio[aria-pressed="true"] span { color: #0a1238; }
+
+/* ---------- las cartas de una expansión en su página: enteras, de pie en el campo, con su sombra ---------- */
+.escena.en-campo { aspect-ratio: 1.6; clip-path: none; margin-block: var(--space-md) var(--space-sm); }
+.en-campo.is-apaisadas { aspect-ratio: 2.1; }
+.en-campo .scan { background: var(--color-noche); box-shadow: 0 0 0 1.5px var(--color-ink), 0 6px 14px oklch(20% 0.08 268 / 0.45); }
+.en-campo:not(.is-apaisadas) .scan { --y: 0%; width: 42cqw; }
+.en-campo:not(.is-apaisadas) .scan:nth-child(n + 2) { width: 35cqw; }
+.en-campo:not(.is-apaisadas) .scan:nth-child(n + 4) { width: 29cqw; }
+.en-campo:not(.is-apaisadas) .scan:nth-child(2) { --x: -22cqw; --y: -4%; --r: -3deg; }
+.en-campo:not(.is-apaisadas) .scan:nth-child(3) { --x: 22cqw; --y: -4%; --r: 3deg; }
+.en-campo:not(.is-apaisadas) .scan:nth-child(4) { --x: -35cqw; --y: -10%; --r: -5deg; }
+.en-campo:not(.is-apaisadas) .scan:nth-child(5) { --x: 35cqw; --y: -10%; --r: 5deg; }
+.en-campo.is-apaisadas .scan:nth-child(1) { --y: 0%; }
+.en-campo::before { content: ""; position: absolute; left: -2%; right: -2%; bottom: -5%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, oklch(16% 0.06 268 / 0.6), transparent); }
+@media (max-width: 960px) { .set-hero + .hoja { margin-top: 0; } }

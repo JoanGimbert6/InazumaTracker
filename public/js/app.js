@@ -478,6 +478,9 @@ const broken = (img) => { if (otraVez(img)) return; const { respaldo } = img.dat
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
 for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
 
+/* En el móvil los enlaces de fuera se abren en la misma pestaña: dentro de otra app (y con la nuestra instalada) una pestaña nueva a veces no se abre */
+if (matchMedia('(pointer: coarse)').matches) document.addEventListener('click', (e) => { e.target.closest?.('a[target="_blank"]')?.removeAttribute('target'); }, true);
+
 /* ---------- buscador del móvil ---------- */
 const lupa = $('[data-lupa]');
 lupa?.addEventListener('click', () => { const si = lupa.getAttribute('aria-expanded') !== 'true'; lupa.setAttribute('aria-expanded', si); $('.top').classList.toggle('is-buscando', si); if (si) $('#top-q').focus(); });
