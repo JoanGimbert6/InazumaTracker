@@ -89,7 +89,8 @@ function vercel(args, { cwd = RAIZ } = {}) {
   return r.stdout ?? '';
 }
 
-/** Sube al almacén privado solo los paquetes que han cambiado y borra los obsoletos. */
+/** Sube al almacén privado solo los paquetes que han cambiado. Cada uno sustituye al anterior de su grupo antes de pasar al siguiente,
+ * empezando por los que menos crecen: todos los nuevos y los viejos a la vez no caben en el 1 GB gratuito. Al final borra lo que sobre. */
 export function sincronizaBlob(manifiesto, dirPaquetes, { ejecuta = vercel, token } = {}) {
   const rw = ejecuta === vercel ? ['--rw-token', token ?? leeToken()] : [];
   const salida = ejecuta(['blob', 'list', '--prefix', PREFIJO, '--limit', '1000', '--json', ...rw]);
@@ -99,18 +100,22 @@ export function sincronizaBlob(manifiesto, dirPaquetes, { ejecuta = vercel, toke
 
   let subidos = 0, sinCambios = 0, borrados = 0;
   const deseados = new Set();
-  for (const p of manifiesto.paquetes) {
+  const viejosDe = (p) => [...actuales.values()].filter((b) => b.pathname !== p.pathname && b.pathname.startsWith(`${PREFIJO}${p.grupo}-`) && /^[0-9a-f]{16}\.tar$/.test(b.pathname.slice(PREFIJO.length + p.grupo.length + 1)));
+  const crece = (p) => p.bytes - viejosDe(p).reduce((n, b) => n + b.size, 0);
+  for (const p of [...manifiesto.paquetes].sort((x, y) => crece(x) - crece(y))) {
     deseados.add(p.pathname);
     const ya = actuales.get(p.pathname);
     if (ya && ya.size === p.bytes) { sinCambios++; continue; }
     const local = path.relative(RAIZ, path.join(dirPaquetes, path.basename(p.pathname)));
     ejecuta(['blob', 'put', local, '--pathname', p.pathname, '--access', 'private', '--no-multipart', '--content-type', 'application/x-tar', '--force', ...rw]);
     subidos++;
+    const viejos = viejosDe(p).map((b) => b.pathname);
+    if (viejos.length) { ejecuta(['blob', 'delete', ...viejos, ...rw]); borrados += viejos.length; for (const v of viejos) actuales.delete(v); }
   }
   const sobran = [...actuales.keys()].filter((k) => !deseados.has(k));
   if (sobran.length) {
     ejecuta(['blob', 'delete', ...sobran, ...rw]);
-    borrados = sobran.length;
+    borrados += sobran.length;
   }
   return { subidos, sinCambios, borrados, operacionesAvanzadas: 1 + subidos };
 }
