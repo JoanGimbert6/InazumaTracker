@@ -40,6 +40,10 @@ Con la variable `PRECIOS_AUTO`:
 
 `node herramientas/diario.mjs` vuelve a leer las tiendas que lo permiten en su `robots.txt` (hoy, hatatoy.shop y Card Shop Avalon) y los precios que la gente ha apuntado en la web. Recalcula, pasa las pruebas, guarda los datos en git y publica. Con `--sin-publicar` se queda en los datos. En Windows lo lanza cada día la tarea programada «InazumaTracker precios», y deja lo que ha hecho en `data/privado/diario.log`.
 
+### Búsqueda diaria
+
+A las 12:30, una tarea programada de T3 Code manda a un agente (Neon) buscar ventas y anuncios con un buscador, sin abrir las webs que lo prohíben. Cada día le toca una zona y en cinco días las repasa todas. Las reglas están en `docs/busqueda_diaria.md`. `pipeline/busqueda.py prepara` escribe el encargo y `mete` comprueba lo que trae: enlace al anuncio, precio copiado y carta del catálogo. Las cartas deducidas y los precios muy raros se anotan sin contar. Lo bueno queda en `data/lecturas/busqueda.json` y sale con el repaso de las 13:30.
+
 ### Evolución mensual
 
 Cada archivo de `data/historial/` es una medición: `{ "carta": [valor, tipo, última lectura] }`, con tipo `v` vendida, `o` en venta o `l` estimado por lote. Las orientativas no se guardan. La ficha enseña un punto por mes, el de la última medición. Un mes sin lecturas nuevas repite el valor, en gris y con la fecha de la última lectura. Un mes con la app apagada queda como hueco y no se rellena. Si el tipo cambia, la línea se corta, porque pasar de anuncio a venta no es una subida.
