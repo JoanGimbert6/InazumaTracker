@@ -1,15 +1,15 @@
 {
  "updated": "2026-12-27",
  "read": "2026-12-27",
- "lecturas": "e48f6516c54c210aeeb4cab6ac013647c38165a3",
+ "lecturas": "c60d9a5edfcbb0bd61f4a2fa8818789edbe89c44",
  "jpy": 173.21,
  "usd": 1.0695,
  "gbp": 0.83718,
- "lots": 103,
- "lot_cards": 744,
+ "lots": 96,
+ "lot_cards": 703,
  "fx_date": "2026-12-24",
  "listings": 2714,
- "used": 6822,
+ "used": 6755,
  "sold": 332,
  "cards": 4564,
  "floor": 1.73,
@@ -18,67 +18,158 @@
   "eBay": 256,
   "Wallapop": 33,
   "Vinted": 445,
-  "Rakuten (anuncio en resultados de búsqueda)": 32,
-  "Suruga-ya (vía Yahoo!ショッピング en el buscador)": 4,
-  "Amazon.co.jp": 1,
-  "Suruga-ya": 238,
-  "hatatoy.shop": 103,
-  "Yahoo!オークション": 27,
+  "Rakuten": 36,
+  "Suruga-ya": 272,
+  "Amazon Japón": 1,
+  "Hatatoy": 103,
+  "Yahoo! Subastas": 28,
   "Mercari Japón": 412,
-  "Suruga-ya (recompra)": 9,
-  "Suruga-ya (marketplace)": 5,
-  "Rakuten (San Kyu Shop, en resultados de búsqueda)": 2,
-  "Rakuten (anuncios en resultados de búsqueda)": 1,
-  "au PAY Market (en resultados de búsqueda)": 2,
+  "au PAY Market": 33,
   "Todocolección": 27,
   "magi": 1,
-  "Suruga-ya (vía Yahoo!ショッピング)": 1,
   "Leboncoin": 16,
-  "Yahoo!フリマ": 8,
-  "store.shopping.yahoo.co.jp": 2,
-  "aucview.aucfan.com": 1,
-  "item.rakuten.co.jp": 1,
-  "marktplaats.nl": 1,
-  "inazumacards.store": 222,
-  "au PAY Market": 31,
-  "torecaneko.com": 4,
-  "Kakaku.com (優良品館 / Rakuten)": 1,
-  "Kakaku.com (REALiZE / Rakuten)": 6,
-  "Kakaku.com (Amazon.co.jp)": 2,
-  "Kakaku.com (太陽コーポレーション / Rakuten)": 1,
-  "Kakaku.com (やすらぎマーケット / Rakuten)": 1,
-  "Kakaku.com (COCO 生活便利グッズ / Rakuten)": 1,
-  "Kakaku.com (ハローディア楽天市場店 / Rakuten)": 1,
-  "Kakaku.com (White Wings / Rakuten)": 1,
-  "Kakaku.com (DIOマート / Rakuten)": 2,
-  "Kakaku.com (goods street / Rakuten)": 1,
-  "Kakaku.com (おもちゃのつじせ / Rakuten)": 1,
-  "kaitori-gertoner.net": 1,
-  "UltraJeux (Wayback Machine)": 500,
-  "Buyee": 410,
-  "Marktplaats": 8,
+  "Yahoo! Segunda mano": 8,
+  "Yahoo! Tiendas": 2,
+  "Marktplaats": 9,
+  "Inazuma Cards": 222,
+  "Torecaneko": 4,
+  "Kakaku": 18,
+  "Gertoner": 1,
+  "UltraJeux": 500,
+  "Buyee": 404,
   "Subito": 2,
   "Kleinanzeigen": 1,
   "Card Shop Avalon": 69,
-  "PRICE BASE": 3,
+  "Price Base": 3,
   "Rakuma": 3
  },
  "hand_date": "2026-12-24",
+ "fuentes": {
+  "Vinted": [
+   2027,
+   0
+  ],
+  "Mercari Japón": [
+   1575,
+   316
+  ],
+  "UltraJeux": [
+   500,
+   0
+  ],
+  "Buyee": [
+   404,
+   0
+  ],
+  "Suruga-ya": [
+   260,
+   0
+  ],
+  "eBay": [
+   248,
+   8
+  ],
+  "Inazuma Cards": [
+   222,
+   0
+  ],
+  "Hatatoy": [
+   103,
+   0
+  ],
+  "Wallapop": [
+   82,
+   0
+  ],
+  "Card Shop Avalon": [
+   69,
+   0
+  ],
+  "Rakuten": [
+   36,
+   0
+  ],
+  "au PAY Market": [
+   32,
+   0
+  ],
+  "Todocolección": [
+   27,
+   0
+  ],
+  "Yahoo! Subastas": [
+   26,
+   4
+  ],
+  "Kleinanzeigen": [
+   24,
+   0
+  ],
+  "Subito": [
+   16,
+   0
+  ],
+  "Leboncoin": [
+   13,
+   0
+  ],
+  "Kakaku": [
+   7,
+   0
+  ],
+  "Yahoo! Segunda mano": [
+   4,
+   1
+  ],
+  "Torecaneko": [
+   4,
+   0
+  ],
+  "Rakuma": [
+   3,
+   3
+  ],
+  "Price Base": [
+   3,
+   0
+  ],
+  "Marktplaats": [
+   3,
+   0
+  ],
+  "magi": [
+   1,
+   0
+  ],
+  "Amazon Japón": [
+   1,
+   0
+  ],
+  "Yahoo! Tiendas": [
+   1,
+   0
+  ],
+  "Gertoner": [
+   1,
+   0
+  ]
+ },
  "sold_by": {
   "Mercari Japón": 316,
-  "Yahoo!フリマ": 1,
+  "Yahoo! Segunda mano": 1,
   "Rakuma": 3,
   "eBay": 8,
-  "Yahoo!オークション": 3,
-  "aucview.aucfan.com": 1
+  "Yahoo! Subastas": 4
  },
  "kinds": {
   "v": 315,
-  "o": 2339,
-  "r": 1462,
-  "l": 251
+  "o": 2187,
+  "r": 1625,
+  "l": 241
  },
- "obs_without_price": 70,
+ "moderadas": 150,
+ "estimadas": 2,
+ "obs_without_price": 69,
  "drop": {
   "sin código": 1465,
   "promo dudosa": 9,
@@ -86,13 +177,14 @@
   "denominador incorrecto": 4,
   "variante": 13,
   "varias cartas": 3,
-  "duplicado url": 37,
-  "lectura anterior": 3,
+  "duplicado url": 38,
+  "lectura anterior": 5,
   "lote espejo": 5,
-  "lote relación absurda": 19,
+  "lote relación absurda": 24,
   "lote no usable": 9,
   "lote otra edición": 11,
-  "lote con objetos ajenos": 3
+  "lote con objetos ajenos": 2,
+  "lote sin total": 3
  },
  "name_checked": 752,
  "name_mismatch": 84

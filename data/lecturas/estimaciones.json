@@ -1,0 +1,26 @@
+[
+ {
+  "w": "Coleccionista",
+  "por": "carta",
+  "n": 1,
+  "cartas": "FF-001",
+  "tipo": "estimacion",
+  "precio": 20,
+  "moneda": "EUR",
+  "edicion": "espanola",
+  "visto": "2026-12-27",
+  "nota": "según ventas pasadas en Wallapop"
+ },
+ {
+  "w": "Coleccionista",
+  "por": "carta",
+  "n": 1,
+  "cartas": "FF-097",
+  "tipo": "estimacion",
+  "precio": 15,
+  "moneda": "EUR",
+  "edicion": "espanola",
+  "visto": "2026-12-27",
+  "nota": "según ventas pasadas en Wallapop"
+ }
+]

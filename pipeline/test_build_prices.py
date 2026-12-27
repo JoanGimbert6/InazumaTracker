@@ -284,7 +284,6 @@ class TestBuildPrices(unittest.TestCase):
             self.assertNotIn("IG-09-056", out)
             self.assertNotIn("R2-100", out)
             self.assertNotIn("P-36", out)
-            self.assertEqual(out["R2-111"]["k"], "o")
             self.assertEqual(out["R2-111"]["obs"][0]["orig"], 400)
 
     def test_07_reproducibility_cards_unchanged_rar_after_filters_and_fx_offline(self):
@@ -485,6 +484,146 @@ class TopeDeVenta(unittest.TestCase):
         self.assertEqual(tope(4.62, [0.5]), 0.5)
         self.assertEqual(tope(16.99, [0.25, 0.5]), 0.25)
         self.assertEqual(tope(20.0, [1.0, 15.0]), 15.0)
+
+
+def anuncio(carta, precio, url="", w="Vinted", **mas):
+    return {"w": w, "url": url, "titulo": "", "precio": precio, "moneda": "EUR", "por": "carta", "cartas": carta, "tipo": "oferta", "visto": "2026-12-24", "seguridad": "alta", **mas}
+
+
+def vinted(n):
+    return f"https://www.vinted.es/items/{n}"
+
+
+class PedirNoEsVender(unittest.TestCase):
+    """El mismo vendedor cuenta una vez, y lo que pide uno solo se compara antes de darlo por bueno."""
+
+    def calcula(self, lecturas, cartas=None, sets=None, **kw):
+        cartas = cartas or [card("FF-001", "FF", "001", "SR"), card("FF-002", "FF", "002", "SR")]
+        with tempfile.TemporaryDirectory() as d:
+            tmp = make_fixture(pathlib.Path(d), cartas, sets or [set_obj("FF", serie="ie", n=100, eu=True)], lecturas={"a.json": lecturas}, **kw)
+            out, stats, *_ = bp.build_prices(data_dir=tmp, offline=True, fx_date="2026-12-24", today=dt.date(2026, 12, 27), use_db=False)
+            return out, stats, json.loads((tmp / "historial" / "2026-12-27.json").read_text(encoding="utf8"))
+
+    otra = [anuncio("FF-001", 22, vinted(9000000000), edicion="francesa"),
+            anuncio("FF-001", 14, "https://web.archive.org/1", w="UltraJeux (Wayback Machine)", tipo="historico", vendida="2012-05-25", edicion="francesa"),
+            anuncio("FF-001", 14, "https://web.archive.org/2", w="UltraJeux (Wayback Machine)", tipo="historico", vendida="2015-05-23", edicion="francesa")]
+
+    def test_un_vendedor_caro_se_modera_y_se_explica(self):
+        out, stats, hist = self.calcula([anuncio("FF-001", 40, vinted(11294218914), edicion="espanola"), *self.otra])
+        p = out["FF-001"]
+        self.assertEqual((p["k"], p["v"], p["pide"], p["lo"], p["hi"]), ("r", 22, 40, 14, 40))
+        self.assertEqual(p["cmp"], [["edicion", 22, "francesa"], ["tienda", 14, "2015"]], "la tienda cuenta una vez, con su ultimo precio")
+        self.assertEqual(stats["moderadas"], 1)
+        self.assertNotIn("FF-001", hist, "un orientativo no entra en el historial")
+
+    def test_dos_vendedores_o_un_precio_normal_no_se_tocan(self):
+        out, *_ = self.calcula([anuncio("FF-001", 40, vinted(11294218914), edicion="espanola"), anuncio("FF-001", 45, vinted(8000000000), edicion="espanola"), *self.otra])
+        self.assertEqual((out["FF-001"]["k"], out["FF-001"]["v"], out["FF-001"]["n"]), ("o", 40, 2))
+        out, *_ = self.calcula([anuncio("FF-001", 30, vinted(11294218914), edicion="espanola"), *self.otra])
+        self.assertEqual((out["FF-001"]["k"], out["FF-001"]["v"], out["FF-001"]["n"]), ("o", 30, 1))
+        self.assertEqual(self.calcula([anuncio("FF-001", 40, vinted(1), edicion="espanola")])[0]["FF-001"]["k"], "o", "sin nada con que comparar no se inventa")
+
+    def test_reconoce_al_mismo_vendedor(self):
+        casos = {
+            "publicados seguidos en Vinted": [anuncio("FF-001", 45, vinted(11294226110), edicion="espanola")],
+            "lo dice la nota": [anuncio("FF-001", 45, "https://es.wallapop.com/item/a-1336822783", w="Wallapop", edicion="espanola", nota="posible mismo vendedor que Vinted 11294218914")],
+            "mismo precio en dos webs": [anuncio("FF-001", 40, "https://es.wallapop.com/item/a-1336822783", w="Wallapop", edicion="espanola")],
+        }
+        for nombre, mas in casos.items():
+            with self.subTest(nombre):
+                p = self.calcula([anuncio("FF-001", 40, vinted(11294218914), edicion="espanola"), *mas, *self.otra])[0]["FF-001"]
+                self.assertEqual((p["k"], p["n"], p["v"]), ("r", 1, 22))
+
+    def test_lo_que_paga_una_tienda_es_el_suelo(self):
+        p = self.calcula([anuncio("FF-001", 60, vinted(11294218914), edicion="espanola"), *self.otra, anuncio("FF-001", 30, "https://tienda.es/1", w="Tienda", tipo="compra", edicion="espanola")])[0]["FF-001"]
+        self.assertEqual((p["k"], p["v"], p["paga"], p["lo"]), ("r", 30, 30, 30))
+
+    def test_modera(self):
+        self.assertIsNone(bp.modera(40, []))
+        self.assertIsNone(bp.modera(20, [10]), "hasta el doble es normal")
+        self.assertEqual(bp.modera(40, [10]), 20)
+        self.assertEqual(bp.modera(40, [10], compra=[25, 90]), 25, "ni menos de lo que paga una tienda, ni mas de lo que pide")
+        self.assertEqual(bp.modera(5, [.5, .34]), .5)
+
+    def test_se_compara_con_su_rareza_en_su_expansion_sin_contar_al_mismo_vendedor(self):
+        sets = [set_obj("GC", serie="ie", n=100, eu=True)]
+        cartas = [card(f"GC-00{i}", "GC", f"00{i}", "R") for i in range(1, 7)]
+        lejos = [anuncio(f"GC-00{i}", 4, vinted(i * 1_000_000_000)) for i in range(2, 7)]
+        p = self.calcula([anuncio("GC-001", 16, vinted(1)), *lejos], cartas, sets)[0]["GC-001"]
+        self.assertEqual((p["v"], p["cmp"]), (8, [["expansion", 4, 5]]))
+        suyas = [anuncio(f"GC-00{i}", 4, vinted(1000 * i)) for i in range(2, 7)]
+        self.assertEqual(self.calcula([anuncio("GC-001", 16, vinted(1)), *suyas], cartas, sets)[0]["GC-001"]["k"], "o")
+
+    def test_estimacion_de_un_coleccionista(self):
+        est = {"w": "Coleccionista", "por": "carta", "cartas": "FF-001", "tipo": "estimacion", "precio": 20, "moneda": "EUR", "visto": "2026-12-27", "nota": "según ventas pasadas"}
+        caro = anuncio("FF-001", 40, vinted(11294218914), edicion="espanola")
+        out, stats, hist = self.calcula([caro, est, {**est, "precio": 9, "visto": "2026-01-01"}])
+        p = out["FF-001"]
+        self.assertEqual((p["k"], p["v"], p["pide"], p["est"]), ("r", 20, 40, {"d": "2026-12-27", "nota": "según ventas pasadas"}), "manda sobre el anuncio y vale la mas nueva")
+        self.assertEqual([(o["k"], o["eur"]) for o in p["obs"]], [("oferta", 40)], "el anuncio se sigue viendo y la estimacion no es un anuncio")
+        self.assertEqual((stats["sold"], stats["estimadas"], stats["used"], hist), (0, 1, 1, {}))
+        out, *_ = self.calcula([anuncio("FF-001", 12, vinted(5), tipo="venta", vendida="2026-12-01", edicion="espanola"), caro, est])
+        self.assertEqual((out["FF-001"]["k"], out["FF-001"]["v"]), ("v", 12), "una venta manda sobre ella")
+        self.assertEqual(self.calcula([est])[0]["FF-001"]["v"], 20, "vale tambien sin ningun anuncio")
+
+
+class UnAnuncioUnaVez(unittest.TestCase):
+    def test_clave_anuncio(self):
+        for a, b in (("https://www.vinted.es/items/123-mark-evans", "https://www.vinted.fr/items/123"), ("https://www.suruga-ya.jp/product/detail/G6860534", "https://www.suruga-ya.com/en/product/G6860534"),
+                     ("https://buyee.jp/item/jdirectitems/auction/e1242011345", "https://auctions.yahoo.co.jp/jp/auction/e1242011345"), ("https://jp.mercari.com/item/m90968462734", "https://buyee.jp/mercari/item/m90968462734?x=1")):
+            self.assertEqual(bp.clave_anuncio(a), bp.clave_anuncio(b))
+        self.assertNotEqual(bp.clave_anuncio("https://hatatoy.shop/?pid=1"), bp.clave_anuncio("https://hatatoy.shop/?pid=2"))
+        self.assertNotEqual(bp.clave_anuncio("https://jp.mercari.com/shops/product/aB1"), bp.clave_anuncio("https://jp.mercari.com/shops/product/aB2"))
+
+    def test_la_pagina_de_busqueda_sobra_si_esta_la_ficha(self):
+        jp = {"moneda": "JPY", "tipo": "tienda", "w": "Suruga-ya"}
+        ficha = anuncio("IG-08-001", 6000, "https://www.suruga-ya.jp/product/detail/G6860534", **{**jp, "visto": "2026-12-27"})
+        busca = anuncio("IG-08-001", 6000, "https://www.suruga-ya.jp/search?category=50108000300", **jp)
+        otro = anuncio("IG-08-001", 7000, "https://www.suruga-ya.jp/search?search_word=x", **{**jp, "w": "Suruga-ya (marketplace)"})
+        compra = anuncio("IG-08-001", 2400, "https://www.suruga-ya.jp/product/detail/G6860534", **{**jp, "tipo": "compra"})
+        ver = lambda *l: sorted(o["orig"] for o in PedirNoEsVender().calcula(list(l), [card("IG-08-001", "IG-08", "001", "LR")], [set_obj("IG-08")])[0]["IG-08-001"]["obs"])
+        self.assertEqual(ver(busca, ficha), [6000])
+        self.assertEqual(ver(busca), [6000], "si no hay ficha se queda")
+        self.assertEqual(ver(busca, ficha, otro, compra), [2400, 6000, 7000], "lo que paga la tienda y lo que vende otro no son repetidos")
+
+    def test_fuentes(self):
+        for w, n in (("Suruga-ya (vía Yahoo!ショッピング en el buscador)", "Suruga-ya"), ("Kakaku.com (REALiZE / Rakuten)", "Kakaku"), ("Rakuten (anuncio en resultados de búsqueda)", "Rakuten"), ("item.rakuten.co.jp", "Rakuten"),
+                     ("aucview.aucfan.com", "Yahoo! Subastas"), ("Yahoo!オークション", "Yahoo! Subastas"), ("Yahoo!フリマ", "Yahoo! Segunda mano"), ("marktplaats.nl", "Marktplaats"), ("vinted", "Vinted"), ("Una nueva", "Una nueva")):
+            self.assertEqual(bp.fuente(w), n)
+
+
+class AnunciosQueNoCuentan(unittest.TestCase):
+    def calcula(self, *l, rar="LR"):
+        cartas = [card("IG-08-005", "IG-08", "005", rar), card("IG-08-006", "IG-08", "006", "C")]
+        return PedirNoEsVender().calcula(list(l), cartas, [set_obj("IG-08")])
+
+    def test_el_anuncio_muy_barato_se_marca(self):
+        venta = anuncio("IG-08-005", 70, vinted(1), tipo="venta", vendida="2026-12-01")
+        for seg, motivo in (("media", "dudosa"), ("alta", "barata")):
+            p = self.calcula(venta, anuncio("IG-08-005", 5, vinted(9000000000), seguridad=seg))[0]["IG-08-005"]
+            self.assertEqual((p["v"], {o["eur"]: o.get("aparte") for o in p["obs"]}), (70, {70: None, 5: motivo}))
+
+    def test_una_puja_abierta_no_es_un_precio_en_ninguna_web(self):
+        y = lambda **k: anuncio("IG-08-005", 500, "https://auctions.yahoo.co.jp/jp/auction/x1", w="Yahoo!オークション", moneda="JPY", **k)
+        self.assertEqual(self.calcula(y())[0]["IG-08-005"]["motivo"], "solo_subasta")
+        self.assertEqual(self.calcula(y(titulo="即決 IG-08 005"))[0]["IG-08-005"]["k"], "o")
+        self.assertEqual(self.calcula(y(tipo="venta", vendida="2026-12-01"))[0]["IG-08-005"]["k"], "v")
+
+    def test_reparto_de_lotes(self):
+        venta = anuncio("IG-08-005", 17, vinted(1), tipo="venta", vendida="2026-10-08")
+        lote = anuncio("IG-08-005 IG-08-006", 6, vinted(9000000000), por="lote", n=12)
+        out, stats, _ = self.calcula(venta, anuncio("IG-08-005", .25, vinted(5000000000)), anuncio("IG-08-005", .5, vinted(7000000000)), lote)
+        parte = next(o for o in out["IG-08-005"]["obs"] if o["k"] == "lote")
+        self.assertLess(parte["eur"], 1, "pesa por lo que vale, no por una venta suelta")
+        self.assertEqual(parte["aparte"], "lote", "no aporta nada a una carta con precio propio")
+        self.assertEqual(out["IG-08-006"]["k"], "l")
+        out, stats, _ = self.calcula(venta, {**lote, "n": None, "nota": "hojas con cartas detras: total desconocido"})
+        self.assertEqual((out["IG-08-006"]["k"], stats["drop"]["lote sin total"]), ("r", 1))
+
+    def test_el_orientativo_dice_de_que_grupo_sale(self):
+        cartas = [card(f"P-{i:02}", "P", f"{i:02}", "") for i in range(1, 11)]
+        out, *_ = PedirNoEsVender().calcula([anuncio(f"P-{i:02}", 4, vinted(i * 1_000_000_000)) for i in range(1, 10)], cartas, [set_obj("P", serie="ie", kind="promo")])
+        self.assertEqual((out["P-10"]["k"], out["P-10"]["grupo"]), ("r", "promo"))
 
 
 class ElevenLicenseIsolation(unittest.TestCase):

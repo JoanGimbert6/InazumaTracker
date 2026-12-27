@@ -7,6 +7,9 @@
      o = en venta    el anuncio directo abierto mas barato (sin eBay solo, sin subastas, sin danadas ni baja seguridad)
      l = por lote    su parte del precio de un lote valido en el que se ha reconocido la carta por la foto
      r = referencia  mediana de su rareza en su serie (comunes por precio de lote; sin suelo ni inversiones de rareza)
+   Antes de los anuncios manda la estimacion de un coleccionista (`tipo` estimacion, data/lecturas/estimaciones.json), y sobre ella, una venta.
+   Pedir no es vender: el mismo vendedor cuenta una vez (`agrupa_vendedores`) y, si solo la pide uno y a mas del doble de lo
+   comparable, el valor se modera y pasa a orientativo (`modera`), con `pide` y `cmp` para poder explicarlo.
    Si solo hay anuncios que no fijan precio (solo eBay sin referencia, solo subastas, solo danadas, ventas dispares...),
    la carta queda sin precio pero conserva sus observaciones en `obs`.
 4. `data/vistos_eu.txt` y `data/lecturas/*.json` son lecturas manuales (formato antiguo o nuevo con tipo/edicion/seguridad/espejo_de).
@@ -16,7 +19,7 @@
 6. No modifica `data/app/cards.json`. Guarda cambios de divisa por fecha en `data/fx_rates.json` y admite `--offline`.
 Solo usa la libreria estandar.
 """
-import argparse, collections, datetime as dt, hashlib, json, os, pathlib, re, sqlite3, statistics as st, unicodedata, urllib.request
+import argparse, collections, datetime as dt, hashlib, json, math, os, pathlib, re, sqlite3, statistics as st, unicodedata, urllib.request
 
 ROOT = pathlib.Path(__file__).parent.parent
 DEFAULT_DATA = ROOT / "data"
@@ -52,20 +55,28 @@ HAND = re.compile(
     r"(?<![A-Za-z\d-])([123]-[1-6]) 0*(\d{1,3})/|"
     r"\b(R[12]|Y\d|A[345]|P[2-5]?)[ -]0*(\d{1,3})(?!\d)"
 )
-SITE = {
-    "ebay": ("eBay", "https://www.ebay.es/itm/"),
-    "vinted": ("Vinted", "https://www.vinted.es/items/"),
-    "wallapop": ("Wallapop", "https://es.wallapop.com/item/"),
-    "mercari": ("Mercari Japón", ""),
-    "buyee": ("Buyee", ""),
-    "surugaya": ("Suruga-ya", ""),
-    "suruga-ya": ("Suruga-ya", ""),
-    "magi": ("magi", ""),
-    "yahoo": ("Yahoo! Auctions", ""),
-    "cardmarket": ("Cardmarket", ""),
-    "todocoleccion": ("Todocolección", ""),
-    "todocolección": ("Todocolección", ""),
-}
+SITE = {"ebay": "https://www.ebay.es/itm/", "vinted": "https://www.vinted.es/items/", "wallapop": "https://es.wallapop.com/item/"}
+# Un solo nombre por web, legible en espanol. Las lecturas guardan el original; aqui se juntan. El mercado de cada una esta en MARKETS (lib/data.js).
+FUENTES = [(re.compile(rx, re.I), nombre) for rx, nombre in (
+    (r"^e-?bay", "eBay"), (r"^vinted", "Vinted"), (r"^wallapop", "Wallapop"), (r"^mercari", "Mercari Japón"), (r"^buyee", "Buyee"),
+    (r"^suruga-?ya", "Suruga-ya"), (r"^magi\b", "magi"), (r"^cardmarket", "Cardmarket"), (r"^todocolecci[oó]n", "Todocolección"),
+    (r"^kakaku", "Kakaku"), (r"rakuten", "Rakuten"), (r"^(?:rakuma|fril)", "Rakuma"), (r"^(?:au pay|wowma)", "au PAY Market"), (r"^amazon", "Amazon Japón"),
+    (r"フリマ|paypayflea", "Yahoo! Segunda mano"), (r"オークション|^yahoo!? auctions?|^yahoo$|aucfan|aucview", "Yahoo! Subastas"), (r"shopping\.yahoo|ショッピング", "Yahoo! Tiendas"),
+    (r"^marktplaats", "Marktplaats"), (r"^ultrajeux", "UltraJeux"), (r"^hatatoy", "Hatatoy"), (r"^inazumacards", "Inazuma Cards"), (r"^card shop avalon", "Card Shop Avalon"),
+    (r"^torecaneko", "Torecaneko"), (r"^price base", "Price Base"), (r"gertoner", "Gertoner"), (r"^leboncoin", "Leboncoin"), (r"^subito", "Subito"), (r"^kleinanzeigen", "Kleinanzeigen"), (r"^milanuncios", "Milanuncios"),
+)]
+# Webs de una sola tienda: todos sus anuncios son del mismo vendedor
+UNA_TIENDA = {"Suruga-ya", "Hatatoy", "Inazuma Cards", "Card Shop Avalon", "Torecaneko", "Price Base", "UltraJeux", "Gertoner"}
+ANUNCIO = [(web, re.compile(rx)) for web, rx in (
+    ("vinted", r"vinted\.[a-z.]+/items/(\d+)"), ("wallapop", r"wallapop\.com/item/(?:.*-)?(\d+)$"), ("mercari", r"mercari(?:\.com)?/.*?\b(m\d{6,}|(?<=product/)\w+)"),
+    ("yahoo", r"(?:jdirectitems/auction|yahoo\.co\.jp/jp/auction|aucfan\.com/yahoo)/(\w+)"), ("ebay", r"ebay\.[a-z.]+/itm/(\d+)"), ("todocoleccion", r"todocoleccion\.net/.*~x(\d+)"),
+    ("suruga", r"suruga-ya\.\w+/(?:en/)?(?:product|kaitori|kaitori_detail)/(?:(?:detail|other|kaitori_detail)/)?(\w+)$"),
+)]
+LISTADO = re.compile(r"/(?:search|closedsearch|sch|keyword|s)/|[?&](?:search_word|category|brand|keyword|_nkw)=")
+# Dos anuncios de cartas publicados casi seguidos son del mismo vendedor: los numeros de Vinted y Wallapop van por orden. Con unos 400
+# anuncios repartidos entre 4.000 y 11.000 millones, que dos ajenos caigan tan juntos es muy raro.
+SEGUIDOS = {"vinted": 150_000, "wallapop": 5_000}
+PARTICULARES = {"Vinted", "Wallapop", "Todocolección", "Milanuncios"}
 
 FR_SETS = {"UTC", "FI", "GC", "S2"}  # solo salieron en frances
 EU_SETS = {"FF", "S1"} | FR_SETS
@@ -75,6 +86,7 @@ LADDERS = {
     "go": ["C", "R", "FR", "SR", "VS", "DR", "11R", "XR", "LR"],
     "el": ["★1", "★2", "★3", "★4", "★5", "★6"],
 }
+OCULTAS = re.compile(r"total (?:real|desconocido)|cartas (?:detr[aá]s|tapadas)|otras tapadas", re.I)
 LOT_RATIO_MIN = 0.10
 LOT_RATIO_MAX = 2.50
 DIVERGENCE_RATIO = 2.5
@@ -98,6 +110,63 @@ def norm(s):
 
 def norm_url(u):
     return (u or "").strip().rstrip("/")
+
+
+def fuente(w):
+    """El nombre con el que se ensena una web. Una desconocida se queda como venga."""
+    return next((nombre for rx, nombre in FUENTES if rx.search(w or "")), (w or "").strip() or "Otra web")
+
+
+def clave_anuncio(url):
+    """Un anuncio es el mismo con o sin titulo en la direccion, en otro idioma o visto a traves de Buyee."""
+    u = norm_url(url).split("#")[0]
+    return next((f"{web}:{m[1]}" for web, rx in ANUNCIO if (m := rx.search(u.split("?")[0]))), u)
+
+
+def agrupa_vendedores(claves, uniones=()):
+    """Junta los anuncios que son del mismo vendedor y devuelve una funcion clave -> vendedor. `uniones` son las parejas que ya se saben."""
+    padre = {}
+
+    def raiz(x):
+        while x in padre:
+            x = padre[x]
+        return x
+
+    def une(a, b):
+        a, b = raiz(a), raiz(b)
+        if a != b:
+            padre[a] = b
+
+    for web, salto in SEGUIDOS.items():
+        nums = sorted({int(k.split(":")[1]) for k in claves if k.startswith(web + ":")})
+        for a, b in zip(nums, nums[1:]):
+            if b - a <= salto:
+                une(f"{web}:{a}", f"{web}:{b}")
+    for a, b in uniones:
+        une(a, b)
+    return raiz
+
+
+def medio(vals):
+    """El valor del medio. Con un numero par, a medio camino entre los dos centrales en proporcion: entre 10 y 40 son 20, no 25."""
+    s = sorted(vals)
+    m = len(s) // 2
+    return s[m] if len(s) % 2 else math.sqrt(s[m - 1] * s[m])
+
+
+# Probado con las 74 cartas japonesas que tienen a la vez venta y anuncio: por debajo del doble de lo comparable, el anuncio acierta igual que
+# cualquier correccion; a partir del doble (18 cartas), moderarlo reduce el error medio de 1,14 a 0,74 (en logaritmos).
+LEJOS = 2.0
+
+
+def modera(pide, comparables, compra=()):
+    """Lo que vale una carta que solo pide un vendedor, o None si lo que pide no se aleja de lo comparable.
+
+    Cada dato cuenta una vez, tambien el del vendedor, y se coge el del medio. Nunca sube de lo que pide ni baja de lo que paga una tienda.
+    """
+    if not comparables or pide <= LEJOS * medio(comparables):
+        return None
+    return round(min(pide, max([medio([pide, *comparables]), *(x for x in compra if x <= pide)])), 2)
 
 
 def normalize_edicion(raw_ed, nota="", titulo=""):
@@ -348,7 +417,7 @@ def build_monotonic_refs(pool: dict, jp_common: dict) -> dict:
 
 SIN_DANO = re.compile(r"(?:目立った|大きな)?(?:傷|キズ|汚れ|折れ|や|・|、)+(?:は|が|も)?(?:なし|無し|無い|ない|ありません|見当たりません)")
 # Tiendas con tarifa propia: sirven de techo, y solo fijan precio si cuadran con la referencia de su rareza.
-TIENDAS = {"hatatoy.shop", "inazumacards.store"}
+TIENDAS = {"Hatatoy", "Inazuma Cards"}
 TIENDA_RATIO = 2.5
 
 
@@ -445,13 +514,13 @@ def build_prices(
     mism = 0
 
     def add_obs(card_id: str, o: dict) -> bool:
-        u = norm_url(o.get("url"))
-        if u:
+        u = o["_a"] = clave_anuncio(o.get("url")) + (" compra" if o.get("tipo") == "compra" else "")
+        if o.get("url"):
             key = (card_id, u)
             if key in seen_card_urls:
                 # El mismo anuncio leido otra vez: manda la venta y, si no, la lectura mas nueva
                 vendida = lambda x: x["k"] == "venta" or bool(x.get("vend"))
-                i, prev = next((i, x) for i, x in enumerate(obs[card_id]) if norm_url(x.get("url")) == u)
+                i, prev = next((i, x) for i, x in enumerate(obs[card_id]) if x["_a"] == u)
                 if (vendida(o), o.get("seen") or "") > (vendida(prev), prev.get("seen") or ""):
                     obs[card_id][i] = o
                     drop["lectura anterior"] += 1
@@ -532,16 +601,19 @@ def build_prices(
     lectura_files = sorted(lecturas_dir.glob("*.json")) if lecturas_dir.exists() else []
     parsed_lecturas = []
     mirror_by_url = {}
+    uniones = []
     for f in lectura_files:
         j = json.loads(f.read_text(encoding="utf8"))
         entries, file_seen = parse_lecturas_entries(j, TODAY.isoformat())
         parsed_lecturas.append((f.name, entries, file_seen))
         for l in entries:
             w_key = (l.get("w") or "").strip().lower()
-            _, base = SITE.get(w_key, (l.get("w") or "", ""))
-            url = l.get("url") or (base + str(l.get("id", "")))
+            url = l.get("url") or (SITE.get(w_key, "") + str(l.get("id", "")))
             if l.get("espejo_de") and url:
-                mirror_by_url[norm_url(url)] = l["espejo_de"]
+                mirror_by_url[clave_anuncio(url)] = l["espejo_de"]
+                uniones.append((clave_anuncio(url), clave_anuncio(l["espejo_de"])))
+            if m := re.search(r"mismo vendedor que (Vinted|Wallapop) (\d+)", l.get("nota") or ""):
+                uniones.append((clave_anuncio(url), f"{m[1].lower()}:{m[2]}"))
 
     # 2. vistos_eu.txt
     hand = collections.Counter()
@@ -571,8 +643,7 @@ def build_prices(
             if (s_, int(n_)) not in by_key:
                 continue
             c = by_key[(s_, int(n_))]
-            src, base = SITE[w]
-            url = base + ident
+            src, url = fuente(w), SITE[w] + ident
             entry = {
                 "k": "venta" if sold_on else "oferta",
                 "eur": float(eur_s),
@@ -586,19 +657,20 @@ def build_prices(
             }
             if esta_danada(title):
                 entry["danada"] = True
-            if norm_url(url) in mirror_by_url:
-                entry["espejo_de"] = mirror_by_url[norm_url(url)]
+            if clave_anuncio(url) in mirror_by_url:
+                entry["espejo_de"] = mirror_by_url[clave_anuncio(url)]
             if add_obs(c["id"], entry):
                 hand[src] += 1
 
     # 3. data/lecturas/*.json (formato antiguo y FORMATO.md)
     lots = []
+    estimas = {}
     for _fn, entries, file_seen in parsed_lecturas:
         for l in entries:
             w_raw = (l.get("w") or "").strip()
             w_key = w_raw.lower()
-            src, base = SITE.get(w_key, (w_raw or "Otro", ""))
-            url = l.get("url") or (base + str(l.get("id", "")))
+            src = fuente(w_raw)
+            url = l.get("url") or (SITE.get(w_key, "") + str(l.get("id", "")))
             ids = [i for i in (l.get("cartas") or "").split() if i in byid]
             por = l.get("por") or "carta"
             seen_d = l.get("visto") or file_seen or TODAY.isoformat()
@@ -638,21 +710,26 @@ def build_prices(
 
             # Tipo (venta, oferta, subasta, tienda, compra, historico) + deteccion automatica subastas Buyee
             raw_tipo = (l.get("tipo") or "").strip().lower()
+            if raw_tipo == "estimacion":  # la opinion de un coleccionista: ni anuncio ni venta. Vale la mas nueva
+                for cid in ids:
+                    if seen_d >= estimas.get(cid, {}).get("d", ""):
+                        estimas[cid] = {"v": round(eur, 2), "d": seen_d, "nota": nota}
+                continue
+            sold_raw = l.get("vendida")
+            vendida = raw_tipo == "venta" if raw_tipo else bool(sold_raw)
             is_auction = (
                 raw_tipo == "subasta"
                 or bool(l.get("subasta"))
                 or "jdirectitems/auction" in (url or "")
+                # Abierta es una puja, se vea en Buyee o en Yahoo!, salvo que tenga precio fijo (即決)
+                or ("auctions.yahoo.co.jp" in (url or "") and not vendida and raw_tipo != "tienda" and "即決" not in all_txt)
             )
-            sold_raw = l.get("vendida")
-            if raw_tipo:
-                kind = "venta" if raw_tipo == "venta" and not is_auction else "oferta"
-            else:
-                kind = "venta" if sold_raw and not is_auction else "oferta"
+            kind = "venta" if vendida and not is_auction else "oferta"
             is_agotado = raw_tipo == "tienda" and bool(AGOTADO.search(all_txt))
             is_dmg = bool(esta_danada(all_txt))
             ed = normalize_edicion(l.get("edicion"), nota, titulo)
             seg = (l.get("seguridad") or "").strip().lower()
-            espejo = l.get("espejo_de") or mirror_by_url.get(norm_url(url))
+            espejo = l.get("espejo_de") or mirror_by_url.get(clave_anuncio(url))
 
             d_val = None
             if isinstance(sold_raw, str) and re.match(r"^\d{4}-\d\d-\d\d$", sold_raw):
@@ -683,6 +760,8 @@ def build_prices(
                 base_o["seguridad"] = "baja"
             elif seg == "media":
                 base_o["seguridad"] = "media"
+            if src == "Suruga-ya" and "marketplace" in w_key:
+                base_o["_ajena"] = True  # la vende otro dentro de su web
             if espejo:
                 base_o["espejo_de"] = espejo
             if ed:
@@ -721,7 +800,7 @@ def build_prices(
                             "eur": cents / 100,
                             "orig": cents / 100,
                             "cur": "EUR",
-                            "src": src,
+                            "src": fuente(src),
                             "url": url,
                             "d": seen,
                             "seen": seen,
@@ -730,6 +809,34 @@ def build_prices(
                         },
                     )
             con.close()
+
+    # Lo leido en una pagina de resultados sobra si esta la ficha del mismo anuncio: misma web y mismo precio, o misma tienda y lectura mas nueva
+    dominio = lambda o: "/".join(o["url"].split("/")[:3])
+    for i, v in obs.items():
+        fichas = [o for o in v if o.get("url") and not LISTADO.search(o["url"])]
+        def sobra(o):
+            return o.get("url") and LISTADO.search(o["url"]) and any(
+                x["src"] == o["src"] and x["k"] == o["k"] and x.get("tipo") == o.get("tipo") and x.get("_ajena") == o.get("_ajena")
+                and (x["orig"] == o["orig"] or (x["src"] in UNA_TIENDA and dominio(x) == dominio(o) and x["seen"] >= o["seen"])) for x in fichas)
+        obs[i] = [o for o in v if not sobra(o)]
+        drop["duplicado url"] += len(v) - len(obs[i])
+
+    raiz = agrupa_vendedores({o["_a"] for v in obs.values() for o in v} | {clave_anuncio(o["url"]) for _, o, *_ in lots}, uniones)
+
+    def vendedor(o):
+        if o["src"] in UNA_TIENDA and not o.get("_ajena"):
+            return o["src"]
+        if m := re.search(r"(?:item\.rakuten\.co\.jp|store\.shopping\.yahoo\.co\.jp)/([a-z-]+)", o.get("url") or ""):
+            return "Suruga-ya" if m[1].startswith(("surugaya", "suruga-ya")) else m[1].strip("-")
+        return raiz(o["_a"]) if o.get("url") else id(o)
+
+    def por_vendedor(ofertas):
+        """El anuncio mas barato de cada vendedor. La misma carta al mismo precio en dos webs de particulares, desde 5 €, tambien es uno solo."""
+        r = {}
+        for o in sorted(ofertas, key=lambda o: o["eur"]):
+            igual = next((k for k, x in r.items() if o["eur"] >= 5 and x["eur"] == o["eur"] and x["src"] != o["src"] and {x["src"], o["src"]} <= PARTICULARES), None)
+            r.setdefault(igual or vendedor(o), o)
+        return r
 
     # 5. Referencias por rareza (comunes por lote, sin suelo, monotonicas)
     def group(c):
@@ -822,23 +929,94 @@ def build_prices(
             return "plateada"
         return "comun"
 
-    def alone(c) -> float | str:
-        """Valor comparable de la carta para repartir un lote (misma escala, sin suelo de Mercari), o su clase si no hay ninguno."""
-        v = [o for o in obs.get(c["id"], []) if is_usable(o) and not o.get("suelo") and o["k"] != "lote"]
-        s = [o for o in v if o["k"] == "venta"]
-        if len(s) == 2:
-            vals = sorted(o["eur"] for o in s)
-            if vals[1] / max(vals[0], 0.01) >= DIVERGENCE_RATIO:
-                s = []
-        a = [o["eur"] for o in v if o["k"] == "oferta" and o["src"] != "eBay" and o["src"] not in TIENDAS]
+    # 7. Precio que sale de las ventas y anuncios de la propia carta
+    def directo(c, v):
+        """(precio, vendedor si solo hay uno). El precio es None si nada de lo visto lo fija."""
+        sold = [o for o in v if o["k"] == "venta"]
+        ask = [o for o in v if o["k"] == "oferta"]
         r = reference(c)
-        if s:
-            return wmedian(s, TODAY)
-        if a:
-            return min(a)
-        if r:
-            return r["v"]
-        return clase(c)
+        near = por_vendedor(o for o in ask if o["src"] != "eBay" and (o["src"] not in TIENDAS or not r or o["eur"] <= TIENDA_RATIO * r["v"]))
+        firm = [o for o in ask if o.get("seguridad") != "media"]
+        direct_cap = min((o["eur"] for o in ask), default=None)
+        sv = sorted(o["eur"] for o in sold)
+        if len(sv) == 2 and sv[1] / max(sv[0], 0.01) >= DIVERGENCE_RATIO:
+            if not near or direct_cap > sv[1]:
+                return {"lo": round(sv[0], 2), "hi": round(sv[1], 2), "motivo": "ventas_dispares"}, None
+        elif sold:
+            val = round(wmedian(sold, TODAY), 2)
+            p = {"k": "v", "v": val, "n": len(sold)}
+            limite = tope(val, sorted({o["_a"]: o["eur"] for o in firm}.values()))
+            if limite is not None and val > limite:
+                p["v"] = p["tope_oferta"] = round(limite, 2)
+            if p["v"] <= FLOOR + 0.01 and any(o.get("suelo") for o in sold):
+                p["suelo"] = True
+            return p, None
+        if not near:
+            return None, None
+        val = round(direct_cap, 2)
+        p = {"k": "o", "v": val, "n": len(near)}
+        if val <= FLOOR + 0.01 and any(o.get("suelo") and o["eur"] <= val + 0.01 for o in ask):
+            p["suelo"] = True
+        return p, next(iter(near)) if len(near) == 1 else None
+
+    grupo = lambda c: (c["set"], c["var"], group(c))
+    hermanas = collections.defaultdict(list)
+    for c in cards:
+        p, quien = directo(c, [o for o in obs.get(c["id"], []) if is_usable(o)])
+        if p and p.get("k"):
+            hermanas[grupo(c)].append((c["id"], p["v"], quien))
+
+    def comparables(c, quien):
+        """Con que se puede comparar lo que pide un vendedor: [que es, euros, detalle]. Un dato por fuente y nunca del mismo vendedor."""
+        v = [o for o in obs.get(c["id"], []) if o["k"] == "oferta" and o["src"] != "eBay"]
+        limpia = lambda o, *menos: is_usable({k: x for k, x in o.items() if k not in menos})
+        r = []
+        otras = {}
+        for k, o in por_vendedor(o for o in v if o.get("otra_edicion") and o.get("edicion") in EU_LANGS and limpia(o, "otra_edicion")).items():
+            if k != quien and sets[c["set"]]["eu"]:
+                otras.setdefault(o["edicion"], []).append(o["eur"])
+        r += [["edicion", round(medio(x), 2), ed] for ed, x in otras.items()]
+        viejas = {}
+        for o in sorted((o for o in v if o.get("tipo") == "historico" and limpia(o, "tipo", "otra_edicion")), key=lambda o: o["d"] or ""):
+            viejas[o["src"]] = ["tienda", o["eur"], (o["d"] or "")[:4]]
+        for o in v:
+            if o.get("agotado") and limpia(o, "agotado"):
+                viejas[o["src"]] = ["agotada", o["eur"], o["src"]]
+        r += [x for k, x in viejas.items() if k != quien]
+        ella = [x for i, x, q in hermanas[grupo(c)] if i != c["id"] and (q is None or q != quien)]
+        ref = None if c["var"] else reference(c)
+        if len(ella) >= 4:
+            r.append(["expansion", round(medio(ella), 2), len(ella)])
+        elif ref:
+            r.append(["rareza", ref["v"], ref.get("n")])
+        return r
+
+    def precio(c, v):
+        """El precio propio ya moderado: si solo la pide un vendedor y se aleja de lo comparable, pasa a orientativo."""
+        p, quien = directo(c, v)
+        if c["id"] in estimas and not any(o["k"] == "venta" for o in v):
+            e = estimas[c["id"]]
+            pide = min((o["eur"] for o in v if o["k"] == "oferta" and o["src"] != "eBay"), default=None)
+            return {"k": "r", "v": e["v"], "est": {"d": e["d"], "nota": e["nota"]}, **({"pide": pide} if pide else {}), "cmp": comparables(c, quien)}
+        if quien:
+            comp = comparables(c, quien)
+            compra = [o["eur"] for o in obs.get(c["id"], []) if o.get("tipo") == "compra" and o.get("seguridad") != "baja" and not o.get("danada")]
+            val = modera(p["v"], [x[1] for x in comp], compra)
+            if val is not None and val < p["v"]:
+                paga = max((x for x in compra if x <= p["v"]), default=0)
+                return {"k": "r", "v": val, "lo": max(paga, min(x[1] for x in comp)), "hi": p["v"], "n": 1, "pide": p["v"], **({"paga": paga} if paga else {}), "cmp": comp}
+        return p
+
+    def alone(c) -> float | str:
+        """Valor comparable de la carta para repartir un lote (el suyo, sin suelo de Mercari), o su clase si no hay ninguno."""
+        v = [o for o in obs.get(c["id"], []) if is_usable(o) and not o.get("suelo") and o["k"] != "lote"]
+        p = precio(c, v)
+        if p and p.get("k"):
+            # Una sola venta muy por encima de lo comparable no se lleva medio lote
+            comp = [x[1] for x in comparables(c, None)] if p["k"] == "v" and p["n"] == 1 else []
+            return modera(p["v"], comp) or p["v"]
+        r = reference(c)
+        return r["v"] if r else clase(c)
 
     REPARTO = {
         "min": LOT_RATIO_MIN, "max": LOT_RATIO_MAX, "ajeno": AJENO.pattern, "danada": DMG.pattern,
@@ -852,6 +1030,9 @@ def build_prices(
             continue
         if not is_usable(o):
             drop["lote no usable"] += 1
+            continue
+        if not l.get("n") and OCULTAS.search(l.get("nota") or ""):
+            drop["lote sin total"] += 1  # hay cartas tapadas: no se sabe entre cuantas se reparte
             continue
         if l.get("ajeno") or AJENO.search(all_txt):
             drop["lote con objetos ajenos"] += 1
@@ -871,52 +1052,31 @@ def build_prices(
             if add_obs(i, lote_obs):
                 lot_card_ids.add(i)
 
-    # 7. Precio final por carta
+    # 8. Precio final por carta
     out = {}
     for c in cards:
         v_all = obs.get(c["id"], [])
         v_ok = [o for o in v_all if is_usable(o)]
-        sold = [o for o in v_ok if o["k"] == "venta"]
         ask = [o for o in v_ok if o["k"] == "oferta"]
-        if sets[c["set"]]["serie"] == "el":
-            r = reference(c)
-        near = [o for o in ask if o["src"] != "eBay" and (o["src"] not in TIENDAS or (r and o["eur"] <= TIENDA_RATIO * r["v"]))]
         lot = [o for o in v_ok if o["k"] == "lote"]
         r = reference(c)
-
-        firm = [o for o in ask if o.get("seguridad") != "media"]
         direct_cap = min((o["eur"] for o in ask), default=None)
-        cap_eur = sorted({o.get("url") or id(o): o["eur"] for o in firm}.values())
-        sold_divergent = False
-        if len(sold) == 2:
-            sv = sorted(o["eur"] for o in sold)
-            if sv[1] / max(sv[0], 0.01) >= DIVERGENCE_RATIO:
-                sold_divergent = True
-
-        p = None
-        if sold and not sold_divergent:
-            val = round(wmedian(sold, TODAY), 2)
-            p = {"k": "v", "v": val, "n": len(sold)}
-            limite = tope(val, cap_eur)
-            if limite is not None and val > limite:
-                p["v"] = round(limite, 2)
-                p["tope_oferta"] = round(limite, 2)
-            if p["v"] <= FLOOR + 0.01 and any(o.get("suelo") for o in sold):
-                p["suelo"] = True
-        elif near and not (sold_divergent and direct_cap > max(o["eur"] for o in sold)):
-            val = round(min(o["eur"] for o in ask), 2)
-            p = {"k": "o", "v": val, "n": len(near)}
-            if val <= FLOOR + 0.01 and any(o.get("suelo") and o["eur"] <= val + 0.01 for o in near):
-                p["suelo"] = True
-        elif sold_divergent:
-            sv = sorted(o["eur"] for o in sold)
-            p = {"lo": round(sv[0], 2), "hi": round(sv[1], 2), "motivo": "ventas_dispares"}
+        p = precio(c, v_ok)
+        if p:
+            for o in lot:
+                o["aparte"] = "lote"  # su parte sale del precio que ya tiene la carta: no aporta nada
+            if p.get("k") == "v":
+                for o in ask:
+                    if o["eur"] < p["v"] - 0.005:
+                        o["aparte"] = "dudosa" if o.get("seguridad") == "media" else "barata"  # tope() no la usa: que no salga como valida
         elif lot:
             val = round(min([st.median(o["eur"] for o in lot), *([direct_cap] if direct_cap is not None else [])]), 2)
             p = {"k": "l", "v": val, "n": len(lot)}
         elif r:
             val = round(min([r["v"], *([direct_cap] if direct_cap is not None else [])]), 2)
             p = {**r, "v": val}
+            if not c["rar"] and sets[c["set"]]["serie"] != "el":
+                p["grupo"] = group(c) if eff_rar[c["id"]] else sets[c["set"]]["kind"]
         elif v_all:
             # Punto 4 y regla general: sin precio fijo, pero ensenando los anuncios vistos
             if ask:
@@ -936,9 +1096,10 @@ def build_prices(
             continue
 
         if v_all:
-            p["obs"] = sorted(v_all, key=lambda o: (is_usable(o), o["k"] == "venta", o["d"] or "", o["eur"]), reverse=True)
+            p["obs"] = sorted(({k: x for k, x in o.items() if k[0] != "_"} for o in v_all), key=lambda o: (is_usable(o), o["k"] == "venta", o["d"] or "", o["eur"]), reverse=True)
         out[c["id"]] = p
 
+    vend = collections.Counter(o["src"] for v in obs.values() for o in v if o["k"] == "venta" and is_usable(o))
     P = [(o["orig"], eff_rar[i]) for i, v in obs.items() for o in v if o["cur"] == "JPY" and is_usable(o)]
     com = [p for p, r in P if r == "C"]
     stats = {
@@ -959,8 +1120,11 @@ def build_prices(
         "commons_at_floor": round(100 * sum(p <= 300 for p in com) / max(1, len(com))),
         "hand": dict(hand),
         "hand_date": HAND_DATE,
-        "sold_by": dict(collections.Counter(o["src"] for v in obs.values() for o in v if o["k"] == "venta" and is_usable(o))),
+        "fuentes": {s: [n, vend[s]] for s, n in collections.Counter(o["src"] for v in obs.values() for o in v if o["k"] != "lote").most_common()},
+        "sold_by": dict(vend),
         "kinds": dict(collections.Counter(p["k"] for p in out.values() if p.get("k"))),
+        "moderadas": sum("pide" in p and "est" not in p for p in out.values()),
+        "estimadas": sum("est" in p for p in out.values()),
         "obs_without_price": sum(1 for p in out.values() if not p.get("k") and p.get("obs")),
         "drop": dict(drop),
         "name_checked": checked,
