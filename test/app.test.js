@@ -539,7 +539,7 @@ test('la portada enseña europeas especiales delante y cada expansión su carta 
     const forma = (c) => Math.max(c.img[0][2], c.img[0][3]) / Math.min(c.img[0][2], c.img[0][3]); const posibles = D.cardsOf.get(s.code).filter((c) => !c.var && !c.sinFoto && forma(c) > 1.25 && forma(c) < 1.55); assert.ok(l.slice(1).every((c) => !posibles.includes(c) || c.img[0][3] > c.img[0][2]), `${s.code}: detrás, solo de pie`); if (!posibles.length) continue; const tope = Math.max(...posibles.map(D.especial)); assert.equal(D.especial(l[0]), tope, `${s.code} ${l[0].id}`);
     if (posibles.length) assert.equal(D.fiable(l[0]), Math.max(...posibles.filter((c) => D.especial(c) === tope).map(D.fiable)), `${s.code}: de esa rareza, la de más valor`); assert.equal(new Set(l.map((c) => c.who)).size, l.length); }
   assert.equal(D.elenco.get('IG-08')[0].id, 'IG-08-005'); // un escaneo de 200 px no la quita de delante
-  for (const id of ['3-1-01', '3-4-01', '3-6-02', 'EP-05-045', 'EPD-02-017', 'EP-P-025']) assert.equal(D.elenco.get(D.cardById.get(id).set)[0].id, id, 'una apaisada también puede ser la principal'); assert.equal(D.elenco.get('2-2')[0].id, '2-2-60', 'a igual precio, la del escaneo nítido');
+  assert.ok(D.sets.some((s) => { const im = D.elenco.get(s.code)[0].img[0]; return im[2] > im[3]; }), 'una apaisada también puede ser la principal'); // sin fijar cuáles: depende de los precios del día
   assert.doesNotMatch(t.slice(t.indexOf('<nav class="top-nav"'), t.indexOf('</nav>')), /metodo/, 'los precios ya no tienen apartado'); assert.match(t, /<a href="\/metodo" data-precios>/); assert.match(t, /data-panel/);
 });
 

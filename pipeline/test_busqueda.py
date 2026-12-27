@@ -21,6 +21,7 @@ class Busqueda(unittest.TestCase):
     def test_lotes_y_tiendas(self):
         l, _ = prueba(cartas=["IG-10-001", "IG-10-002"], lote=7); self.assertEqual((l["por"], l["n"]), ("lote", 7)); self.assertIs(prueba(fecha="2027-01-01")[0]["vendida"], True)
         s = dict(url="https://www.suruga-ya.jp/product/detail/G6860535"); self.assertEqual(prueba(**s, tipo="oferta", agotada=True)[0]["tipo"], "tienda"); self.assertEqual(prueba(**s, tipo="compra_tienda")[0]["tipo"], "compra")
+        self.assertEqual([prueba(**s, tipo="oferta", **o)[0]["seguridad"] for o in ({}, {"agotada": True}, {"codigo_visible": False, "revisado": True})], ["", "media", "media"])
 
     def test_precio_en_texto(self):
         for t, p in (("25 EUR", 25), ("68,5 EUR", 68.5), ("3,99 €", 3.99), ("¥15,555", 15555), ("2,50 €", 2.5), ("880円", 880)): self.assertTrue(b.con_precio(t, float(p)), t)

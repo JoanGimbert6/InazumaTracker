@@ -292,5 +292,26 @@
   "prueba": "código en el título",
   "nota": "Visto en resultados de búsqueda, sin abrir la web. Anuncio antiguo: puede que ya no esté.",
   "espejo_de": null
+ },
+ {
+  "w": "Rakuten (anuncio en resultados de búsqueda)",
+  "url": "https://search.rakuten.co.jp/search/mall/%E3%82%A4%E3%83%8A%E3%82%BA%E3%83%9E%E3%82%A4%E3%83%AC%E3%83%96%E3%83%B3+%E5%86%86%E5%A0%82%E5%AE%88/?p=2",
+  "titulo": "P4-003[PR]：円堂 守 天まで届け!お守りプロモパックキャンペーンG2",
+  "precio": 1410,
+  "moneda": "JPY",
+  "jpy": 1410,
+  "por": "carta",
+  "n": 1,
+  "cartas": "IG-P4-003",
+  "tipo": "tienda",
+  "vendida": null,
+  "visto": "2026-12-27",
+  "edicion": "japonesa",
+  "estado": "",
+  "envio": null,
+  "seguridad": "",
+  "prueba": "código en el título",
+  "nota": "Visto en resultados de búsqueda, sin abrir la web. Otro anuncio igual a 830.",
+  "espejo_de": null
  }
 ]

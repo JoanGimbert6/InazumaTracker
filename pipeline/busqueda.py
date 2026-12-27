@@ -65,6 +65,7 @@ def lectura(f, cartas, valores, hoy):
         elif tipo != "compra_tienda" and sabido and not sabido / 6 <= eur <= sabido * 6: seg = "baja"; nota.append("Muy lejos de lo que se sabía: por repasar.")
     if f.get("agotada"): nota.append("Agotada.")
     tienda = donde == "Suruga-ya" or donde not in {n for n, _ in SITIOS.values()}
+    if seg == "media" and tipo == "oferta" and tienda and uno and f.get("codigo_visible") is True and not f.get("agotada"): seg = ""  # en tienda, con su código y existencias: puede rebajar una venta
     return {"w": donde, "url": f["url"], "titulo": (f.get("titulo") or "").strip()[:200], "precio": precio, "moneda": moneda, **({"jpy": int(precio)} if moneda == "JPY" else {}), "por": "carta" if uno else "lote", "n": max(lote, len(ids)), "cartas": " ".join(ids),
             "tipo": "compra" if tipo == "compra_tienda" else "tienda" if tipo == "oferta" and tienda else tipo, "vendida": (fecha or True) if tipo == "venta" else None, "visto": hoy, "edicion": f.get("edicion") or "", "estado": "", "envio": None,
             "seguridad": seg, "prueba": "Resultado de buscador, sin abrir la web.", "nota": " ".join(nota), "espejo_de": None}, None

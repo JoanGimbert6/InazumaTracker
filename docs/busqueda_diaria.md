@@ -37,3 +37,4 @@ El precio tiene que salir en `titulo` o `fragmento`, o la fila se descarta sola.
 - Wallapop: `site:es.wallapop.com/item "inazuma eleven"` con `"Referencia"`, `"Número de serie"` o `"Edición"`.
 - De Vinted, los buscadores casi no enseñan anuncios sueltos: no insistas.
 - Licencias: Suruga-ya por código (`site:suruga-ya.jp/product/detail "EL05-19" OR "EL05-20" イレブンライセンス`). Las ELR no llevan código: se buscan por la exposición (`site:jp.mercari.com/item "イナズマイレブン展" ライセンス`, `"イナズマイレブン企画展" "イレブンライセンス"`) y las ELX por `スペシャルプロトタイプ`.
+- Serie original: `site:suruga-ya.jp/kaitori/kaitori_detail "イナズマイレブンTCG" ("P2-" OR "P-") "買取価格" "円"`, y en Mercari `"売り切れのためコメントできません" "税込" "送料込み"` con el jugador. Fuera los resultados con `のサムネイル` o `この商品を見ている人におすすめ`: el precio es de otro anuncio.

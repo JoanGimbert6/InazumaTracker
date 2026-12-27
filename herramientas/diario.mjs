@@ -30,7 +30,8 @@ async function main() {
       const f = path.join(DATA, 'lecturas', 'web.json'); if (filas.length || fs.existsSync(f)) atomicWriteFile(f, JSON.stringify(lecturasWeb(filas), null, 1)); di(`Apuntados en la web: ${filas.length}`);
     } catch (e) { di(`No se han podido leer los precios de la web: ${e.message}`); }
   }
-  if (huellaLecturas(DATA) === antes) return di('Nada nuevo.');
+  const sinGuardar = corre('git', ['status', '--porcelain', 'data/lecturas']).t; // lo que dejó antes la búsqueda diaria (pipeline/busqueda.py)
+  if (huellaLecturas(DATA) === antes && !sinGuardar) return di('Nada nuevo.');
   const r = await createUpdater().runOnce({ force: true }); if (!r.ok) { process.exitCode = 1; return di(`No se han tocado los precios. ${r.reason}`); }
   di(`Precios recalculados: ${r.summary.priced} cartas con precio, ${r.summary.sold} por venta.`);
   if (process.argv.includes('--sin-publicar')) return;
