@@ -10,6 +10,7 @@ import { startAutoUpdate } from './lib/actualiza.js';
 import * as B from './lib/buzon.js';
 import { esRuta, sirve } from './lib/imagenes.js';
 import { scanner } from './lib/vista-escaner.js';
+import { anuncios } from './lib/ebay.js';
 
 const PORT = Number(process.env.PORT || 4311);
 const HOST = process.env.HOST || undefined;
@@ -254,7 +255,8 @@ const get = Object.assign(Object.create(null), {
     return json(c, { app: 'InazumaTracker', version: 1, coleccion: Object.fromEntries(l.map((i) => [i.card, { q: i.qty, ...(i.cond && { c: i.cond }), ...(i.paid != null && { p: i.paid }), ...(i.note && { n: i.note }) }])) });
   },
   '/api/coleccion': async (c) => json(c, { items: await db.itemsOf(need(c).id) }),
-  '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /buzon\nDisallow: /*parcial=\n', 'text/plain; charset=utf-8'),
+  '/parcial/ebay': async (c) => { const k = D.cardById.get(c.q.get('carta')); if (!k) throw new Bad(404, 'Esa carta no existe.'); limit(`ebay:${c.ip}`, 120, 10 * 60e3); return V.enEbay(c, await anuncios(k, D.setByCode.get(k.set))); },
+  '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /buzon\nDisallow: /*parcial=\nDisallow: /parcial/\n', 'text/plain; charset=utf-8'),
 });
 /** Lo que ha apuntado la gente de una carta. Si la base falla, la ficha se enseña igual. */
 const apuntados = async (k) => { if (V.SIN_CUENTAS) return []; try { return await db.reportsOf(k.id); } catch (e) { console.error(e); return []; } };

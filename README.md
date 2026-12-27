@@ -46,7 +46,7 @@ Cada archivo de `data/historial/` es una medición: `{ "carta": [valor, tipo, ú
 
 ### eBay, Vinted y Wallapop
 
-No hay recogida automática: sus normas no la permiten. `data/vistos_eu.txt` es una lista leída a mano el 24 de diciembre de 2026, una línea por anuncio (`web|id|precio|fecha de venta|título con el código`). Se pueden añadir líneas y la app recalcula sola. Los precios por tipo de carta de Wallapop y Vinted están en `data/app/espana.json`. La API oficial de eBay tampoco vale para esto: su contrato prohíbe calcular precios con sus anuncios. Sí se podrían enseñar aparte, con enlace y al momento.
+No hay recogida automática: sus normas no la permiten. `data/vistos_eu.txt` es una lista leída a mano el 24 de diciembre de 2026, una línea por anuncio (`web|id|precio|fecha de venta|título con el código`). Se pueden añadir líneas y la app recalcula sola. Los precios por tipo de carta de Wallapop y Vinted están en `data/app/espana.json`. La API oficial de eBay tampoco vale para esto: su contrato prohíbe calcular precios con sus anuncios. Lo que hace la ficha es enseñar aparte lo que hay en ese momento (`lib/ebay.js`, `/parcial/ebay`), sin guardarlo ni contarlo. Necesita `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET`; sin ellas el apartado no sale.
 
 eBay no activa las claves de producción hasta tener una dirección donde avisar de cuentas borradas: es `/ebay/avisos`, con el código en `EBAY_AVISOS` (Vercel y `.env.local`). No guardamos datos de sus usuarios, así que solo contesta.
 

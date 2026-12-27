@@ -554,6 +554,12 @@ async function drawHome() {
   const t = Object.keys(mine).length ? await post('/parcial/resumen', { items: soloCopias() }).then((r) => (r.ok ? r.text() : '')).catch(() => '') : '';
   small.innerHTML = t || inicial; small.classList.remove('is-cargando'); mejor(); cercanas(); rueda($('[data-cifra]', small));
 }
+/** Lo que hay en eBay de esta carta: se pide al llegar a los precios, y si no hay nada no se enseña el apartado. */
+const enEbay = $('[data-ebay]');
+if (enEbay) new IntersectionObserver((l, o) => {
+  if (!l.some((x) => x.isIntersecting)) return; o.disconnect();
+  fetch(`/parcial/ebay?carta=${encodeURIComponent(enEbay.dataset.ebay)}`).then((r) => (r.ok ? r.text() : '')).then((t) => { if (t) { enEbay.innerHTML = t; enEbay.hidden = false; } }).catch(() => {});
+}, { rootMargin: '600px' }).observe($('#precios'));
 /** Cuántas se tienen de cada expansión, sin variantes, en todas las barras de la página. */
 /** Con cuenta, solo las páginas que traen la colección saben cuántas cartas hay. */
 const sabe = !user || 'mine' in document.body.dataset; const expansiones = JSON.parse(document.body.dataset.exp || '{}');
