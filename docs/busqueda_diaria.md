@@ -38,3 +38,5 @@ El precio tiene que salir en `titulo` o `fragmento`, o la fila se descarta sola.
 - De Vinted, los buscadores casi no enseñan anuncios sueltos: no insistas.
 - Licencias: Suruga-ya por código (`site:suruga-ya.jp/product/detail "EL05-19" OR "EL05-20" イレブンライセンス`). Las ELR no llevan código: se buscan por la exposición (`site:jp.mercari.com/item "イナズマイレブン展" ライセンス`, `"イナズマイレブン企画展" "イレブンライセンス"`) y las ELX por `スペシャルプロトタイプ`.
 - Serie original: `site:suruga-ya.jp/kaitori/kaitori_detail "イナズマイレブンTCG" ("P2-" OR "P-") "買取価格" "円"`, y en Mercari `"売り切れのためコメントできません" "税込" "送料込み"` con el jugador. Fuera los resultados con `のサムネイル` o `この商品を見ている人におすすめ`: el precio es de otro anuncio.
+- Europeas: `site:todocoleccion.net "INAZUMA ELEVEN TRADING CARD GAME" "Estado del lote" "1,50 €"` (y otros precios) y `site:marktplaats.nl/v "inazuma eleven"`. De UTC, GC, FI y S2 no sale casi nada: prueba, pero sin gastar ahí el tiempo.
+- wowma.jp está lleno de revendedores a tarifa plana (2.980 a 3.980 JPY): no son precios de mercado, no los apuntes.
