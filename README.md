@@ -105,13 +105,13 @@ Casi tres de cada cuatro cartas usan escaneos de [inazumaelevencartas.com](https
 
 ## Versión pública
 
-En https://inazumatracker.vercel.app, sin buzón (`SIN_CUENTAS=1`). Si el proyecto de Vercel tiene `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` hay cuentas, guardadas en Turso (SQLite en la nube, `lib/motor.js`); si no, la colección se queda en el navegador de cada uno. Quien no entra en ninguna cuenta también la tiene ahí. El perfil (`/perfil`, `public/js/perfil.js`) también vive ahí: nombre, foto y una copia para pasar la colección a otro aparato. No sale en buscadores. Sirve los mismos escaneos y tamaños que en local: los archivos de `data/escaneos` se agrupan por expansión en paquetes `.tar` en un almacén Vercel Blob privado (`cdg1`) y Vercel los descarga, comprueba y extrae al construir (sin subirlos con el CLI). Subir a GitHub no la cambia; para publicar lo nuevo (en un equipo sin `.env.local`, ejecuta antes `npx vercel env pull`):
+En https://inazumatracker.vercel.app, sin buzón (`SIN_CUENTAS=1`). Si el proyecto de Vercel tiene `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` hay cuentas, guardadas en Turso (SQLite en la nube, `lib/motor.js`); si no, la colección se queda en el navegador de cada uno. Quien no entra en ninguna cuenta también la tiene ahí. El perfil (`/perfil`, `public/js/perfil.js`) también vive ahí: nombre, foto y una copia para pasar la colección a otro aparato. No sale en buscadores. Sirve los mismos escaneos y tamaños que en local, pero están en otro proyecto de Vercel, `inazumatracker-fotos`: la web los pide por `/img/carta/` y Vercel los trae de allí. Así publicar la web sube 7 MB, y no los 740 de las fotos. Solo se vuelven a publicar las fotos si cambia alguna: se suben las nuevas y el resto se copia de lo ya publicado, comprobando la huella de todas. Subir a GitHub no cambia la web; para publicar lo nuevo:
 
-    node herramientas/publica.mjs                # empaqueta, sube solo los .tar cambiados y monta .vercel/subida
+    node herramientas/publica.mjs                # publica las fotos nuevas, si las hay, y monta .vercel/subida
     npx vercel deploy .vercel/subida --prod      # sin --prod crea una previsualización
     node herramientas/verifica.mjs --url https://inazumatracker.vercel.app
 
-Cada cambio terminado y comprobado se publica. Si `publica.mjs` pide borrar paquetes viejos, eso se pregunta antes.
+Cada cambio terminado y comprobado se publica.
 
 ## Datos
 

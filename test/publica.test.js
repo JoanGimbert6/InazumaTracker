@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Readable } from 'node:stream';
 
 Object.assign(process.env, { SIN_CUENTAS: '1', DB_PATH: ':memory:' });
 const { server } = await import('../server.js');
-const { compruebaLimpio, construye, desempaquetaTar, empaquetaTar, urlBlob } = await import('../herramientas/construye.mjs');
-const { preparaPaquetes, preparaSubida, sincronizaBlob } = await import('../herramientas/publica.mjs');
+const { FOTOS, compruebaLimpio, construye } = await import('../herramientas/construye.mjs');
+const { preparaSubida } = await import('../herramientas/publica.mjs');
+const { construyeFotos, lista, nuevas, prepara } = await import('../herramientas/fotos.mjs');
 
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -82,52 +82,34 @@ test('la versión publicada tiene un perfil que vive en el navegador', async () 
   assert.equal(r.status, 200); assert.match(await r.text(), /<dt>Cartas<\/dt><dd>1<\/dd>[^]*<dt>Copias<\/dt><dd>2<\/dd>/);
 });
 
-test('paquetes .tar deterministas: añadir cartas francesas solo cambia el paquete fr y sube solo ese', () => {
-  const d = proyectoFalso(), paq = path.join(d, '.vercel/paquetes');
-  const m1 = preparaPaquetes({ raiz: d, dirPaquetes: paq });
-  const m1Rep = preparaPaquetes({ raiz: d, dirPaquetes: paq });
-  assert.deepEqual(m1, m1Rep);
-  assert.deepEqual(m1.paquetes.map((p) => p.grupo), ['eu', 'fr', 'go-a']);
-
-  // Añadimos una carta francesa (UTC-001) y comprobamos que eu y go-a no cambian
-  const esc = JSON.parse(fs.readFileSync(path.join(d, 'data/app/escaneos.json'), 'utf8'));
-  esc['UTC-001'] = [[320, 448, '#667788', 'eeee5555']];
-  pon(path.join(d, 'data/app/escaneos.json'), JSON.stringify(esc));
-  for (const a of [160, 240, 320]) pon(path.join(d, 'data/escaneos', `UTC-001-0-${a}.webp`), webp(a + 3));
-  const m2 = preparaPaquetes({ raiz: d, dirPaquetes: paq });
-  const por = (m, g) => m.paquetes.find((p) => p.grupo === g);
-  assert.equal(por(m2, 'eu').pathname, por(m1, 'eu').pathname);
-  assert.equal(por(m2, 'go-a').pathname, por(m1, 'go-a').pathname);
-  assert.notEqual(por(m2, 'fr').pathname, por(m1, 'fr').pathname);
-
-  // Al sincronizar contra Blob solo se sube el nuevo fr y se borra el fr antiguo
-  const llamadas = [];
-  assert.throws(() => sincronizaBlob(m2, paq, { ejecuta: (a) => { assert.equal(a[1], 'list', 'sin permiso no se toca nada'); return JSON.stringify({ blobs: m1.paquetes.map((p) => ({ pathname: p.pathname, size: p.bytes })) }); } }), /--borrar-viejos/);
-  const res = sincronizaBlob(m2, paq, {
-    borrar: true,
-    ejecuta: (args) => {
-      llamadas.push(args);
-      if (args[1] === 'list') return JSON.stringify({ blobs: m1.paquetes.map((p) => ({ pathname: p.pathname, size: p.bytes })) });
-      return '';
-    },
-  });
-  assert.deepEqual(res, { subidos: 1, sinCambios: 2, borrados: 1, operacionesAvanzadas: 2 });
-  assert.equal(llamadas.filter((a) => a[1] === 'put').length, 1);
-  assert.equal(llamadas.find((a) => a[1] === 'put')[4], por(m2, 'fr').pathname);
-  assert.deepEqual(llamadas.find((a) => a[1] === 'delete'), ['blob', 'delete', por(m1, 'fr').pathname, '--confirm-name', por(m1, 'fr').pathname]);
+test('las fotos van en su proyecto: solo se suben las nuevas, el resto se copia de lo publicado y todas se comprueban', async () => {
+  const d = proyectoFalso(), carpeta = path.join(d, 'data/escaneos'), destino = path.join(d, '.vercel/fotos'), salida = path.join(d, 'salida');
+  const antes = lista(d, carpeta); assert.equal(Object.keys(antes).length, 16); assert.deepEqual(nuevas(antes, antes), []);
+  const publicadas = new Map(Object.keys(antes).map((f) => [f, fs.readFileSync(path.join(carpeta, f.startsWith('dorso-') ? 'dorsos' : '', f))]));
+  pon(path.join(carpeta, 'GC-001-0-160.webp'), webp(33)); // una foto cambia
+  const quiero = lista(d, carpeta), sube = nuevas(quiero, antes); assert.deepEqual(sube, ['GC-001-0-160.webp']);
+  assert.equal(prepara({ raiz: d, carpeta, destino, quiero, sube, desde: 'https://fotos.example' }), 153);
+  assert.deepEqual(fs.readdirSync(path.join(destino, 'nuevas')), sube);
+  for (const f of fs.readdirSync(destino, { recursive: true })) assert.doesNotMatch(f, /\.db|privado|lecturas|buzon|\.env/i);
+  let fallos = 2; const pide = async (u) => { const f = new URL(u); assert.equal(f.origin, 'https://fotos.example'); if (fallos-- > 0) return new Response('', { status: 503 }); const b = publicadas.get(path.basename(f.pathname)); return b ? new Response(b) : new Response('', { status: 404 }); };
+  assert.deepEqual(await construyeFotos({ raiz: destino, salida, pide, espera: 0 }), { fotos: 16, copiadas: 15 });
+  assert.deepEqual(fs.readFileSync(path.join(salida, 'static/img/carta/GC-001-0-160.webp')), webp(33)); assert.ok(fs.existsSync(path.join(salida, 'static/img/carta/dorso-europeo-0-320.webp')));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(salida, 'static/lista.json'), 'utf8')), quiero);
+  await assert.rejects(() => construyeFotos({ raiz: destino, salida, pide: async () => new Response('otra cosa'), espera: 0 }), /Huella distinta/);
+  await assert.rejects(() => construyeFotos({ raiz: destino, salida, pide: async () => new Response('', { status: 404 }), espera: 0 }), /No se ha podido copiar/);
+  fs.rmSync(path.join(carpeta, 'GC-001-0-160.webp')); assert.throws(() => lista(d, carpeta), /Falta el archivo/);
 });
 
 test('lista blanca y filtro de privacidad: nunca entran .db*, privado, lecturas, buzon ni .env*', async () => {
-  const d = proyectoFalso(), paq = path.join(d, '.vercel/paquetes'), subida = path.join(d, '.vercel/subida');
-  const m = preparaPaquetes({ raiz: d, dirPaquetes: paq });
-  preparaSubida({ raiz: d, destino: subida, manifiesto: m });
+  const d = proyectoFalso(), subida = path.join(d, '.vercel/subida');
+  preparaSubida({ raiz: d, destino: subida });
 
   const archivos = fs.readdirSync(subida, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile()).map((e) => path.relative(subida, path.join(e.parentPath, e.name)).replaceAll('\\', '/'));
   for (const rel of archivos) {
     assert.doesNotMatch(rel, /\.db|privado|lecturas|^data\/buzon\/|(?:^|\/)\.env/i, `no debe entrar: ${rel}`);
   }
-  assert.ok(archivos.includes('vercel.json') && archivos.includes('paquetes.json') && archivos.includes('herramientas/construye.mjs'));
+  assert.ok(archivos.includes('vercel.json') && archivos.includes('herramientas/construye.mjs'));
   // Los títulos o.t se quitan ya en la subida
   const preciosSub = JSON.parse(fs.readFileSync(path.join(subida, 'data/app/prices.json'), 'utf8'));
   assert.equal(preciosSub['FF-001'].obs[0].t, undefined);
@@ -139,31 +121,16 @@ test('lista blanca y filtro de privacidad: nunca entran .db*, privado, lecturas,
   }
 });
 
-test('construcción remota: monta .vercel/output completo y falla si falta un paquete, cambia el hash o falta una imagen', async () => {
-  const d = proyectoFalso(), paq = path.join(d, '.vercel/paquetes'), subida = path.join(d, '.vercel/subida');
-  const m = preparaPaquetes({ raiz: d, dirPaquetes: paq });
-  preparaSubida({ raiz: d, destino: subida, manifiesto: m });
-
-  const token = 'vercel_blob_rw_abc123XYZ_secretvalue';
-  const pedidas = [];
-  const fetchFalso = async (url, opts) => {
-    assert.equal(opts.headers.authorization, `Bearer ${token}`);
-    assert.match(url, /^https:\/\/abc123xyz\.private\.blob\.vercel-storage\.com\/escaneos\//);
-    pedidas.push(url);
-    const f = path.join(paq, path.basename(new URL(url).pathname));
-    if (!fs.existsSync(f)) return new Response('no', { status: 404 });
-    return new Response(Readable.toWeb(fs.createReadStream(f)), { status: 200 });
-  };
-
-  const r = await construye({ raiz: subida, token, fetchImpl: fetchFalso });
-  assert.equal(pedidas.length, m.paquetes.length);
-  assert.equal(r.imagenes, 16);
+test('construcción remota: monta .vercel/output sin las fotos, que se piden a su proyecto', async () => {
+  const d = proyectoFalso(), subida = path.join(d, '.vercel/subida');
+  preparaSubida({ raiz: d, destino: subida }); construye({ raiz: subida });
 
   const out = path.join(subida, '.vercel/output');
-  // Imágenes completas (incluidos 640 y 1000 px), manifest sin share_target, sw.js fuera de static, imagen.js sin parche
-  assert.ok(fs.existsSync(path.join(out, 'static/img/carta/FF-001-0-1000.webp')));
-  assert.ok(fs.existsSync(path.join(out, 'static/img/carta/FF-001-0-640.webp')));
-  assert.ok(fs.existsSync(path.join(out, 'static/img/carta/dorso-europeo-0-320.webp')));
+  // Ni una foto dentro, pero sí su lista y la ruta que las trae; manifest sin share_target y sw.js fuera de static
+  assert.ok(!fs.existsSync(path.join(out, 'static/img/carta')));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(out, 'functions/app.func/data/escaneos/lista.json'), 'utf8')).length, 16);
+  const { routes } = JSON.parse(fs.readFileSync(path.join(out, 'config.json'), 'utf8')), ruta = routes.find((x) => x.dest?.startsWith(FOTOS));
+  assert.equal('/img/carta/FF-001-0-640.webp'.replace(new RegExp(`^${ruta.src}$`), ruta.dest), `${FOTOS}/img/carta/FF-001-0-640.webp`); assert.doesNotMatch('/img/carta/../x.webp', new RegExp(`^${ruta.src}$`));
   assert.ok(!fs.existsSync(path.join(out, 'static/sw.js')));
   assert.ok(!fs.existsSync(path.join(out, 'static/offline.html')));
   const man = JSON.parse(fs.readFileSync(path.join(out, 'functions/app.func/public/manifest.webmanifest'), 'utf8'));
@@ -172,39 +139,4 @@ test('construcción remota: monta .vercel/output completo y falla si falta un pa
   assert.deepEqual(vc.regions, ['cdg1']);
   const imgJs = fs.readFileSync(path.join(out, 'functions/app.func/public/js/imagen.js'), 'utf8');
   assert.doesNotMatch(imgJs, /PROPIOS\s*=\s*\[240\]/);
-
-  // 1) Falta un paquete en Blob -> 404 -> falla
-  await assert.rejects(() => construye({
-    raiz: subida, token, fetchImpl: async () => new Response('no', { status: 404 }),
-  }), /Error 404/);
-
-  // 2) Paquete corrupto (SHA-256 distinto) -> falla
-  const fetchCorrupto = async (url) => {
-    const f = path.join(paq, path.basename(new URL(url).pathname));
-    const buf = Buffer.from(fs.readFileSync(f)); buf[600] ^= 0xff;
-    return new Response(buf, { status: 200 });
-  };
-  await assert.rejects(() => construye({ raiz: subida, token, fetchImpl: fetchCorrupto }), /SHA-256 distinto/);
-
-  // 3) Paquete con menos archivos de los esperados en escaneos.json -> falla
-  const manRoto = structuredClone(m);
-  manRoto.paquetes = manRoto.paquetes.filter((p) => p.grupo !== 'fr');
-  manRoto.totalArchivos = manRoto.paquetes.reduce((s, p) => s + p.archivos, 0);
-  pon(path.join(subida, 'paquetes.json'), JSON.stringify(manRoto));
-  await assert.rejects(() => construye({ raiz: subida, token, fetchImpl: fetchFalso }), /Faltan 3 imágenes/);
-
-  // 4) Ruta peligrosa (path traversal) dentro de un .tar -> rechazada
-  const h = Buffer.alloc(512);
-  h.write('../malo.webp', 0, 100, 'ascii'); h.write('0000644\0', 100, 8, 'ascii');
-  h.write('0000000\0', 108, 8, 'ascii'); h.write('0000000\0', 116, 8, 'ascii');
-  h.write('00000000000\0', 124, 12, 'ascii'); h.write('00000000000\0', 136, 12, 'ascii');
-  h.fill(0x20, 148, 156); h.write('0', 156, 1, 'ascii'); h.write('ustar\0', 257, 6, 'ascii'); h.write('00', 263, 2, 'ascii');
-  let suma = 0; for (let i = 0; i < 512; i++) suma += h[i];
-  h.write(`${suma.toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii');
-  const tarMalo = Buffer.concat([h, Buffer.alloc(1024)]);
-  await assert.rejects(() => desempaquetaTar([tarMalo], tmpDir()), /Ruta no permitida/);
-
-  // 5) urlBlob valida formato del token
-  assert.equal(urlBlob(token, 'escaneos/eu-123.tar'), 'https://abc123xyz.private.blob.vercel-storage.com/escaneos/eu-123.tar');
-  assert.throws(() => urlBlob('invalido', 'a.tar'), /BLOB_READ_WRITE_TOKEN/);
 });
