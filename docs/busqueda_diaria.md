@@ -36,3 +36,4 @@ El precio tiene que salir en `titulo` o `fragmento`, o la fila se descarta sola.
 - Suruga-ya, venta y recompra: `site:suruga-ya.jp/product/detail ("IG-08 005" OR "IG-12 002") "イナズマイレブン"`, cinco o seis códigos cada vez. IG-03 e IG-04 salen como `"究極の絆編" "001/054"` (`シャイン` es IG-03 y `ダーク`, IG-04).
 - Wallapop: `site:es.wallapop.com/item "inazuma eleven"` con `"Referencia"`, `"Número de serie"` o `"Edición"`.
 - De Vinted, los buscadores casi no enseñan anuncios sueltos: no insistas.
+- Licencias: Suruga-ya por código (`site:suruga-ya.jp/product/detail "EL05-19" OR "EL05-20" イレブンライセンス`). Las ELR no llevan código: se buscan por la exposición (`site:jp.mercari.com/item "イナズマイレブン展" ライセンス`, `"イナズマイレブン企画展" "イレブンライセンス"`) y las ELX por `スペシャルプロトタイプ`.
