@@ -156,7 +156,7 @@ export function impreso(set, num, total) {
   if (/^(EL|UTC|FI|GC|S2)$/.test(set.replace(/^EL.*/, 'EL'))) return []; // la red no conoce ni la U ni la C, FI se confundiría con FF y S2 con S1
   const n2 = num.padStart(2, '0'), n3 = num.padStart(3, '0'), t = String(total).padStart(3, '0');
   if (/^EP/.test(set)) return set.startsWith('EPS') ? [`${set}-${n3}`, `EP5${set.slice(3)}-${n3}`] : [`${set}-${n3}`]; // en esa letra la S y el 5 son casi iguales, y EP5 no existe
-  if (/^IG-[PA]\d/.test(set)) return [`${set.slice(3)}-${n3}`, `${set}-${n3}`];
+  if (/^IG-[PA]\d/.test(set)) return num === '000' ? [] : [`${set.slice(3)}-${n3}`, `${set}-${n3}`];
   if (/^IG/.test(set)) return [`${n3}/${t}`, `${n3}A/${t}`];
   if (/^(Y|P|TE|FFI)/.test(set)) return [`${set}-${n2}`, `${set}-${n2}A`];
   const g = set === 'R2' ? '-' : '';

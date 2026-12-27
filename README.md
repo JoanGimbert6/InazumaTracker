@@ -1,6 +1,6 @@
 # InazumaTracker
 
-Colección y precios de cartas de Inazuma Eleven TCG: 4.563 cartas en 95 expansiones (Inazuma Eleven, GO, Eleven Playca, Eleven License y la edición europea).
+Colección y precios de cartas de Inazuma Eleven TCG: 4.564 cartas en 95 expansiones (Inazuma Eleven, GO, Eleven Playca, Eleven License y la edición europea).
 
 ## Arrancar
 

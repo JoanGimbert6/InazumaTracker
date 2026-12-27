@@ -9,6 +9,7 @@
   "R2-158": "foto torcida y quemada por abajo"
  },
  "cambia": {
+  "IG-P4-000": ["PromosGO/Extra B.jpg", "PromosGO/Extra A.jpg"],
   "IG-13-067": ["IG-13/IG-13-068.jpg"],
   "IG-13-068": ["IG-13/IG-13-067.jpg"],
   "R2-162": ["R2/162.jpg", null],
@@ -16,6 +17,8 @@
   "Y9-01": ["y9/1.jpg", null]
  },
  "arregla": {
+  "PromosGO/Extra A.jpg": {"gira": 90},
+  "PromosGO/Extra B.jpg": {"gira": 90},
   "2-4/63.jpg": {
    "recorta": [0, 0.03, 0.01, 0]
   },

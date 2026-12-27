@@ -11,7 +11,7 @@
  "listings": 2714,
  "used": 6822,
  "sold": 332,
- "cards": 4563,
+ "cards": 4564,
  "floor": 1.73,
  "commons_at_floor": 72,
  "hand": {
@@ -75,7 +75,7 @@
  "kinds": {
   "v": 315,
   "o": 2339,
-  "r": 1461,
+  "r": 1462,
   "l": 251
  },
  "obs_without_price": 70,

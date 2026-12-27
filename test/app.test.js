@@ -760,3 +760,9 @@ test('perfil: correo para entrar, foto propia y nada de eso a la vista de otros'
   assert.equal((await get('/u/Kabeyama/foto')).status, 404); await form('/cuenta/publica', { publica: '1' }, { cookie: ck }); assert.equal((await get('/u/Kabeyama/foto')).status, 200); assert.doesNotMatch(await (await get('/u/Kabeyama')).text(), /kabe@ejemplo/i);
   assert.match(await (await get('/cuenta', ck)).text(), /kabe@ejemplo\.com/); await form('/cuenta/foto/quitar', {}, { cookie: ck }); assert.equal((await get('/cuenta/foto', ck)).status, 404);
 });
+
+test('el carné del Raimon en blanco: sin número, con sus dos caras y sin entrar en el lector', async () => {
+  const c = D.cardById.get('IG-P4-000'); assert.equal(c.name, 'Carné del Raimon en blanco');
+  const t = await (await get('/carta/IG-P4-000')).text(); assert.match(t, /sin número/); assert.match(t, /No lleva/); assert.doesNotMatch(t, /000 de 32/);
+  const { impreso } = await import('../public/js/lector.js'); assert.deepEqual(impreso('IG-P4', '000', 32), []); assert.equal(impreso('IG-P4', '001', 32)[0], 'P4-001');
+});
