@@ -36,6 +36,14 @@ Con la variable `PRECIOS_AUTO`:
 
 `data/raw_mercari.jsonl` guarda lo que se recogió y no está en git. Sin ese archivo el recálculo se rechaza, para no perder esos anuncios.
 
+### Qué precio se da
+
+Una venta manda. Si no hay, vale el anuncio más barato, pero el mismo vendedor cuenta una vez: se le reconoce si lo dice la nota, si es la misma carta al mismo precio en dos webs o si los anuncios se publicaron casi seguidos. Si solo la vende uno y pide más del doble de lo comparable (otra edición europea, tarifa antigua de tienda, su rareza en su expansión), el valor es el del medio de todos esos datos y queda como orientativo, con la explicación en la ficha. Está en `modera`, en `pipeline/build_prices.py`.
+
+`data/lecturas/estimaciones.json` guarda lo que un coleccionista sabe que vale una carta (`"tipo": "estimacion"`, con fecha y nota, sin nombres). Manda sobre los anuncios y cede ante cualquier venta. Sale como «estimado» y no cuenta como venta en ningún sitio.
+
+Los nombres de las webs se limpian en `FUENTES` (`build_prices.py`) y su mercado está en `MARKETS` (`lib/data.js`).
+
 ### Repaso diario
 
 `node herramientas/diario.mjs` vuelve a leer las tiendas que lo permiten en su `robots.txt` (hoy, hatatoy.shop y Card Shop Avalon) y los precios que la gente ha apuntado en la web. Recalcula, pasa las pruebas, guarda los datos en git y publica. Con `--sin-publicar` se queda en los datos. En Windows lo lanza cada día la tarea programada «InazumaTracker precios», y deja lo que ha hecho en `data/privado/diario.log`.
@@ -46,7 +54,7 @@ A las 12:30, una tarea programada de T3 Code manda a un agente (Neon) buscar ven
 
 ### Evolución mensual
 
-Cada archivo de `data/historial/` es una medición: `{ "carta": [valor, tipo, última lectura] }`, con tipo `v` vendida, `o` en venta o `l` estimado por lote. Las orientativas no se guardan. La ficha enseña un punto por mes, el de la última medición. Un mes sin lecturas nuevas repite el valor, en gris y con la fecha de la última lectura. Un mes con la app apagada queda como hueco y no se rellena. Si el tipo cambia, la línea se corta, porque pasar de anuncio a venta no es una subida.
+Cada archivo de `data/historial/` es una medición: `{ "carta": [valor, tipo, última lectura] }`, con tipo `v` vendida, `o` en venta o `l` estimado por lote. Las orientativas no se guardan. La ficha enseña un punto por mes, el de la última medición; con un solo punto no hay gráfica. Un mes sin lecturas nuevas repite el valor, en gris y con la fecha de la última lectura. Un mes con la app apagada queda como hueco y no se rellena. Si el tipo cambia, la línea se corta, porque pasar de anuncio a venta no es una subida.
 
 ### eBay, Vinted y Wallapop
 
@@ -103,9 +111,11 @@ Casi tres de cada cuatro cartas usan escaneos de [inazumaelevencartas.com](https
 
 `--raiz` prepara los de otra copia del proyecto. El servidor los nota en un minuto, sin reiniciar. Los arreglos a mano van en `data/escaneos_manual.json`: `fuera` (se queda la wiki), `cambia` (otro archivo para esa carta) y `arregla` (girar o recortar). Cobertura y dudas, en `docs/escaneos.md`. Qué imagen toca lo decide `lib/imagenes.js`, y las direcciones se escriben solo en `public/js/imagen.js`.
 
+Las imágenes de la wiki se piden con el referer normal de la web. Con `no-referrer`, su protección contesta 403 a muchas peticiones de Chrome (medido el 27-12-2026: 18 de 40 en una ventana normal y 40 de 40 sin ventana; con referer, ninguna). Solo el reintento prueba sin él (`politica` en `public/js/imagen.js`). Si aun así no llega, el hueco enseña nombre y código, y `herramientas/verifica.mjs` falla.
+
 ## Versión pública
 
-En https://inazumatracker.vercel.app, sin buzón (`SIN_CUENTAS=1`). Si el proyecto de Vercel tiene `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` hay cuentas, guardadas en Turso (SQLite en la nube, `lib/motor.js`); si no, la colección se queda en el navegador de cada uno. Quien no entra en ninguna cuenta también la tiene ahí. El perfil (`/perfil`, `public/js/perfil.js`) también vive ahí: nombre, foto y una copia para pasar la colección a otro aparato. No sale en buscadores. Sirve los mismos escaneos y tamaños que en local, pero están en otro proyecto de Vercel, `inazumatracker-fotos`: la web los pide por `/img/carta/` y Vercel los trae de allí. Así publicar la web sube 7 MB, y no los 740 de las fotos. Solo se vuelven a publicar las fotos si cambia alguna: se suben las nuevas y el resto se copia de lo ya publicado, comprobando la huella de todas. Subir a GitHub no cambia la web; para publicar lo nuevo:
+En https://inazumatracker.vercel.app, sin buzón (`SIN_CUENTAS=1`). Si el proyecto de Vercel tiene `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` hay cuentas, guardadas en Turso (SQLite en la nube, `lib/motor.js`); si no, la colección se queda en el navegador de cada uno. Quien no entra en ninguna cuenta también la tiene ahí, y en `/coleccion` puede guardarla, recuperarla o bajarla en CSV (`public/js/copia.js`). El perfil (`/perfil`, `public/js/perfil.js`) también vive ahí: nombre, foto y una copia para pasar la colección a otro aparato. No sale en buscadores. Sirve los mismos escaneos y tamaños que en local, pero están en otro proyecto de Vercel, `inazumatracker-fotos`: la web los pide por `/img/carta/` y Vercel los trae de allí. Así publicar la web sube 7 MB, y no los 740 de las fotos. Solo se vuelven a publicar las fotos si cambia alguna: se suben las nuevas y el resto se copia de lo ya publicado, comprobando la huella de todas. Subir a GitHub no cambia la web; para publicar lo nuevo:
 
     node herramientas/publica.mjs                # publica las fotos nuevas, si las hay, y monta .vercel/subida
     npx vercel deploy .vercel/subida --prod      # sin --prod crea una previsualización

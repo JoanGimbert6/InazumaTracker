@@ -184,7 +184,7 @@ h1 + .lead { margin-top: var(--space-sm); }
 .c3d-sin { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 9%; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-rule); }
 .c3d-sin b { font-size: calc(1.375rem * var(--s)); font-weight: 640; line-height: 1.15; overflow-wrap: anywhere; }
 .c3d-sin span { color: var(--color-ink-2); font-size: calc(1rem * var(--s)); }
-.c3d.is-broken .c3d-sin span::after { content: "\ASin escaneo"; white-space: pre; }
+.c3d.is-broken .c3d-sin span::after { content: "\ALa foto no ha cargado"; white-space: pre-line; }
 /* el brillo se pinta pequeño y se agranda: es un degradado y así no gasta memoria */
 .c3d-foil, .c3d-luz { position: absolute; width: calc(240% / var(--s)); height: calc(240% / var(--s)); left: calc(50% - 120% / var(--s)); top: calc(50% - 120% / var(--s)); pointer-events: none; }
 .c3d.is-viva :is(.c3d-foil, .c3d-luz, .c3d-suelo) { will-change: transform, opacity; }
@@ -430,6 +430,13 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
 .cima li { flex: 0 0 var(--w, 126px); min-width: 0; }
 .cima li:nth-child(1) { --w: 204px; } .cima li:nth-child(2) { --w: 174px; } .cima li:nth-child(3) { --w: 156px; } .cima li:nth-child(4) { --w: 144px; } .cima li:nth-child(5) { --w: 136px; } .cima li:nth-child(6) { --w: 130px; } .cima li:nth-child(7) { --w: 126px; }
 .cima .scan { width: 100%; transition: transform var(--dur-short) var(--ease-out); }
+/* las apaisadas, más anchas para que se vean como las demás y sin el hueco de una de pie encima. Si no caben todas, encogen un poco a la vez */
+@media (min-width: 961px) {
+  .cima li { --ancho: calc(var(--w, 126px) * var(--tumbada, 1)); flex: 0 1 var(--ancho); min-width: calc(var(--ancho) * 0.85); }
+  .cima li:has(.is-wide) { --tumbada: 1.5; }
+}
+.cima .scan.is-wide { aspect-ratio: 384 / 272; }
+.cima .scan.is-el { aspect-ratio: 860 / 540; }
 .cima-p { margin-top: var(--space-sm); font-size: 1.25rem; font-weight: 740; letter-spacing: -0.025em; line-height: 1.15; }
 .cima li:nth-child(1) .cima-p { font-size: 2.75rem; letter-spacing: -0.04em; } .cima li:nth-child(2) .cima-p { font-size: 1.75rem; } .cima li:nth-child(3) .cima-p { font-size: 1.5rem; }
 .cima :is(.venta-n, .venta-d) { white-space: normal; line-height: 1.3; }
@@ -511,9 +518,11 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
 :is(.venta, .tile-img, .ranura) > .scan, .venta .scan { transition: transform var(--dur-short) var(--ease-out); }
 .scan.is-sin::after { content: attr(data-cod); inset: auto 0 24%; opacity: 1; transform: none; background: none; color: var(--color-ink-2); font-size: 0.875rem; font-weight: 600; text-align: center; }
 :is(.setbars, .vit-op, .abanico, .escena, .peek, .venta, [data-vista="lista"]) .scan.is-sin::after { content: none; }
-.scan.is-broken { background: var(--color-paper-2); }
-.scan.is-broken::after { content: attr(data-cod); align-self: start; justify-self: start; max-width: 84%; margin: 9% 8%; padding: 2px 6px; border-radius: 2px; background: var(--color-surface); color: var(--color-ink); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; }
-:is(.setbars, .vit-op, .abanico, .escena, .peek, [data-vista="lista"], .celebra) .scan.is-broken::after { content: none; }
+/* la foto no ha cargado: nombre, código y una foto tachada. Donde el nombre ya está al lado o no cabe, solo la foto tachada */
+.scan.is-broken.is-broken, .c3d.is-broken .c3d-sin { background: var(--color-paper-2) 50% 80% / 32% auto no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a86b3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4h11a2 2 0 0 1 2 2v11M17 20H5a2 2 0 0 1-2-2V6m1 11 5-5 6 6M3 3l18 18'/%3E%3Ccircle cx='15.5' cy='9' r='1.5'/%3E%3C/svg%3E"); }
+.scan.is-broken::after { content: attr(data-nom) "\A" attr(data-cod) "\A Foto sin cargar"; display: block; white-space: pre-line; overflow-wrap: anywhere; align-self: start; justify-self: start; max-width: 84%; margin: 9% 8%; padding: 4px 6px; border-radius: 2px; background: var(--color-surface); color: var(--color-ink); font-size: 0.8125rem; font-weight: 600; line-height: 1.3; opacity: 1 !important; transform: none !important; }
+:is(.setbars, .vit-op, .abanico, .peek, [data-vista="lista"], .bz-carta, .esc-op, .esc-sesion, .celebra) .scan.is-broken, .escena > .scan.is-broken:nth-child(n + 2), .c3d.is-broken .c3d-sin { background-position: 50%; background-size: 46% auto; }
+:is(.setbars, .vit-op, .abanico, .peek, [data-vista="lista"], .bz-carta, .esc-op, .esc-sesion, .celebra) .scan.is-broken::after, .escena > .scan.is-broken:nth-child(n + 2)::after { content: none; }
 
 /* fichas del catalogo */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--space-xl) var(--space-lg); }
@@ -552,6 +561,12 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
 .tile .step:not([data-qty="0"], .is-abierto, :has(:focus-visible)) output::after { content: ""; display: inline-block; width: 8px; height: 14px; margin-left: 5px; vertical-align: -1px; background: var(--color-surface); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'%3E%3Cpath d='M4 0l4 5H0zM4 14L0 9h8z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .tile .step:not([data-qty="0"], .is-abierto, :has(:focus-visible)) button { opacity: 0; width: 1px; pointer-events: none; }
 .tile .step output { cursor: pointer; font-size: var(--text-lg); font-weight: 740; }
+/* con el dedo, la ficha del número ocupa toda la zona que se pulsa y sus flechas van separadas */
+@media (max-width: 960px) {
+  .tile .step:not([data-qty="0"], .is-abierto, :has(:focus-visible)) { width: 66px; grid-template-columns: 0 66px 0; }
+  .tile .step:not([data-qty="0"], .is-abierto, :has(:focus-visible)) output { min-width: 48px; height: 42px; margin: 0 3px 3px 0; }
+  .tile .step:not([data-qty="0"], .is-abierto, :has(:focus-visible)) output::after { width: 12px; height: 28px; margin-left: 7px; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 28'%3E%3Cpath d='M6 0l6 8H0zM6 28L0 20h12z'/%3E%3C/svg%3E"); }
+}
 @media (hover: hover) {
   .tile-img:hover .step:not([data-qty="0"]) { right: 6px; bottom: 6px; left: 6px; width: auto; grid-template-columns: 46px minmax(0, 1fr) 46px; background: var(--color-ink); }
   .tile-img:hover .step:not([data-qty="0"]) output { color: var(--color-rayo); place-self: center; width: auto; height: auto; margin: 0; padding: 0; background: none; font-size: var(--text-lg); }
@@ -568,6 +583,7 @@ b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-w
 /* filtros: cada uno en su pastilla, con el nombre dentro. En rojo, los que están puestos */
 .pastillas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-top: var(--space-sm); }
 .pastilla { position: relative; flex: none; }
+.pastillas-caja { position: relative; }
 .pastilla select { height: 44px; max-width: 230px; padding-left: 14px; border: 1.5px solid var(--color-ink); border-radius: var(--radius-control); font-weight: 600; field-sizing: content; }
 .pastilla select:hover { background-color: var(--color-paper-2); }
 .pastillas .pastilla:has(option:checked:not([value=""])) select { background-color: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-ink); font-weight: 740; }
@@ -610,6 +626,9 @@ tbody th a { font-weight: 600; }
 .obs td > span:not(.pk, .vh) { display: block; font-size: var(--text-sm); color: var(--color-ink-2); }
 .obs td b { font-size: 1.0625rem; font-weight: 640; }
 .obs :is(.no-cuenta, .es-parte) b { font-weight: 400; }
+/* el enlace a la tienda se pulsa en unos 44 px, sin que la fila crezca */
+.obs td a { position: relative; }
+.obs td a::after { content: ""; position: absolute; inset: -14px -12px; }
 .orden { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
 
 /* ficha de carta */
@@ -712,7 +731,7 @@ tbody th a { font-weight: 600; }
 /* coleccion: las cartas primero; el valor, en una columna que no se va */
 .head-col { margin-bottom: var(--space-lg); }
 .head-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
-.head-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 560; }
+.head-links :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 560; }
 .note-fin { margin-block: var(--space-2xl) 0; }
 .colec { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-2xl); align-items: start; }
 .colec-cartas { grid-area: 1 / 1; min-width: 0; }
@@ -796,6 +815,9 @@ tbody th a { font-weight: 600; }
 .panel dl { display: grid; gap: var(--space-sm); margin-block: var(--space-md); }
 .panel dl div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: var(--space-sm); align-items: start; font-size: var(--text-sm); }
 .panel dt .pk-r { padding-inline: 0; }
+.panel h2 + p { margin-top: var(--space-xs); }
+.panel .vit-btns + p { margin-top: var(--space-md); }
+.panel label.btn { cursor: pointer; } .panel label.btn:focus-within { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 
 /* cifras que ruedan */
 .ruedas { display: inline-flex; }
@@ -1010,14 +1032,17 @@ tbody th a { font-weight: 600; }
   .orden-seg { margin-top: var(--space-xs); }
   .orden-seg span { padding-inline: 9px; font-size: var(--text-sm); }
   .orden-seg i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .pastillas { flex-wrap: nowrap; margin: var(--space-xs) calc(-1 * var(--gutter)) 0; padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  .js .pastillas { flex-wrap: nowrap; margin: var(--space-xs) calc(-1 * var(--gutter)) 0; padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  /* mientras quedan filtros a la derecha, se difuminan y una flecha los trae */
+  .pastillas.hay-mas { mask-image: linear-gradient(90deg, #000 calc(100% - 104px), transparent calc(100% - 52px)); }
+  [data-mas-filtros] { position: absolute; top: 0; right: -4px; border: 2px solid #fff; border-radius: 2px; background: var(--pieza); color: #fff; box-shadow: 0 0 0 2.5px #0a1238; transform: var(--corte); }
   .cuenta { margin-bottom: var(--space-xs); }
   .seg button { padding-inline: var(--space-sm); }
   .obs thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .obs td { padding: 0; }
   .obs tbody tr > * { border: 0; }
   .obs tbody { display: block; }
-  .obs tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-md); padding-block: var(--space-md); align-items: center; }
+  .obs tr { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto); gap: 2px var(--space-md); padding-block: var(--space-md); align-items: center; }
   .obs tr + tr { border-top: 1px solid var(--color-rule); }
   .obs td:nth-child(2) { justify-self: end; text-align: right; }
   .obs td:nth-child(4) { text-align: right; font-size: var(--text-sm); }

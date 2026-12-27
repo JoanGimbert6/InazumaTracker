@@ -30,11 +30,12 @@ test('la variación solo compara meses seguidos y del mismo tipo de precio', () 
   const c = v([['2025-12-24', 8, 'v'], ['2026-01-24', 10, 'v']]); assert.equal(c.caso, 'compara'); assert.equal(c.eur, 2); assert.equal(c.pct, 25);
 });
 
-test('gráfico con 1, 2, 6 y 18 meses', () => {
-  for (const n of [1, 2, 6, 18]) {
+test('gráfico con 2, 6 y 18 meses, y ninguno con un solo punto', () => {
+  assert.equal(chart(k, [], serie(1)), '');
+  for (const n of [2, 6, 18]) {
     const t = String(chart(k, [], serie(n)));
     assert.equal(cuenta(t, /class="pt pt-v"/g), n, `${n} puntos`); assert.equal(cuenta(t, /class="line"/g), n - 1, `${n - 1} tramos`); assert.doesNotMatch(t, /NaN|undefined|Infinity/);
-    if (n === 1) { assert.match(t, /Seguimos este precio desde diciembre de 2026/); assert.doesNotMatch(t, /Máximo/); } else { assert.match(t, /\+1,00 €/); assert.match(t, /Máximo/); assert.match(t, /Mínimo/); }
+    assert.match(t, /\+1,00 €/); assert.match(t, /Máximo/); assert.match(t, /Mínimo/);
   }
   assert.equal(chart(k, [{ k: 'venta', d: '2026-12-01', eur: 3 }], []), '', 'sin mediciones no hay gráfico');
 });
@@ -57,7 +58,7 @@ test('un mes sin medir queda como hueco y un cambio de tipo no se une ni se comp
 test('las ventas con fecha real salen aparte y no se unen a las mediciones', () => {
   const o = (d, eur, x = {}) => ({ k: 'venta', d, eur, ...x });
   const t = String(chart(k, [o('2026-09-10', 12), o(null, 5), o('no-es-fecha', 5), { k: 'oferta', d: '2026-08-01', eur: 9 }], serie(1)));
-  assert.equal(cuenta(t, /class="pt pt-suelta"/g), 1); assert.equal(cuenta(t, /class="line"/g), 0); assert.match(t, /Venta suelta con fecha/); assert.match(t, />sept</);
+  assert.match(t, /Seguimos este precio desde diciembre de 2026/); assert.doesNotMatch(t, /Máximo/); assert.equal(cuenta(t, /class="pt pt-suelta"/g), 1); assert.equal(cuenta(t, /class="line"/g), 0); assert.match(t, /Venta suelta con fecha/); assert.match(t, />sept</);
 });
 
 test('las tarifas antiguas de tienda van aparte: ni línea, ni variación, ni máximo', () => {
@@ -72,7 +73,7 @@ test('valor de la colección: solo suma las cartas medidas todos los meses', () 
   const h = new Map([['1-1-001', serie(3, (j) => [10 + j, 'v'])], ['1-1-002', serie(1, () => [50, 'o'])]]);
   const e = D.evolucion([{ card: '1-1-001', qty: 2 }, { card: '1-1-002', qty: 1 }, { card: '1-1-003', qty: 1 }], h);
   assert.deepEqual(e.puntos.map((p) => p.v), [20, 22, 24]); assert.equal(e.cuentan, 1); assert.equal(e.medidas, 2);
-  for (const n of [1, 2, 6, 18]) assert.equal(cuenta(miniEvolucion([{ card: '1-1-001', qty: 1 }], new Map([['1-1-001', serie(n)]])), /class="pt pt-/g), n);
+  for (const [n, puntos] of [[1, 0], [2, 2], [6, 6], [18, 18]]) assert.equal(cuenta(miniEvolucion([{ card: '1-1-001', qty: 1 }], new Map([['1-1-001', serie(n)]])), /class="pt pt-/g), puntos);
   assert.equal(miniEvolucion([{ card: '1-1-003', qty: 1 }], new Map()), '');
 });
 

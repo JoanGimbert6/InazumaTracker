@@ -11,7 +11,7 @@ const { server } = await import('../server.js');
 const { db } = await import('../lib/db.js');
 const D = await import('../lib/data.js');
 const { compensa, dorsoDe, tipoDorso } = await import('../lib/imagenes.js');
-const { deUrl, foto, juego, propia } = await import('../public/js/imagen.js');
+const { deUrl, foto, juego, politica, propia } = await import('../public/js/imagen.js');
 let base;
 before(async () => { await new Promise((r) => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => { server.close(); server.closeAllConnections(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -28,6 +28,13 @@ test('sin la carpeta de escaneos todo sale de la wiki y la ruta da 404', async (
   for (const u of ['/', '/cartas', '/sets', '/set/1-1', '/carta/1-1-001', '/metodo']) { const r = await fetch(base + u); assert.equal(r.status, 200, u); const t = await r.text(); assert.doesNotMatch(t, /\/img\/carta\//, u); assert.match(t, /href="https:\/\/inazumaelevencartas\.com"/, u); assert.match(t, /Inazuma Eleven Wiki/, u); }
   assert.equal((await fetch(`${base}/img/carta/1-1-001-0-160.webp`)).status, 404);
   assert.match(foto(de('1-1-001').img[0], 100), /^https:\/\/static\.wikia\.nocookie\.net\/.+\/scale-to-width-down\/100\?cb=\d+$/);
+});
+
+test('las imágenes de la wiki se piden con el referer de la web, y el hueco sabe qué carta es', async () => {
+  assert.deepEqual([0, 1, 2, 3].map(politica), ['', 'no-referrer', '', 'no-referrer']); // sin referer, la wiki rechaza muchas: solo al reintentar
+  for (const u of ['/', '/sets', '/set/1-1', '/carta/3-5-37-atari']) { const r = await fetch(base + u), t = await r.text(); assert.equal(r.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', u); assert.match(t, /static\.wikia\.nocookie\.net/, u); assert.doesNotMatch(t, /referrerpolicy|<meta name="referrer"/i, u); }
+  assert.match(await (await fetch(`${base}/set/1-1`)).text(), /data-cod="1-1 001" data-nom="Mark Evans"/);
+  const js = path.join(import.meta.dirname, '../public/js'); for (const f of fs.readdirSync(js).filter((x) => x.endsWith('.js') && x !== 'imagen.js')) assert.doesNotMatch(fs.readFileSync(path.join(js, f), 'utf8'), /no-referrer/, f);
 });
 
 test('con escaneos se usan los propios, con todas sus caras y tamaños, y el resto sigue en la wiki', async () => {

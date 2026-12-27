@@ -1,6 +1,6 @@
 // Escáner: cámara o foto -> código impreso -> carta del catálogo -> colección
 import { recuadro, juzga, Votos, busca } from './lector.js';
-import { consejo, mira, tumbada } from './mirada.js';
+import { consejo, mira, pistaFoto, tumbada } from './mirada.js';
 import { setQty, qty, say } from './app.js';
 import { foto as urlDe } from './imagen.js';
 import { afina, esquinasDe, guardaFoto, pintaFotos, recorta } from './fotos.js';
@@ -10,7 +10,19 @@ const caja = document.querySelector('[data-escaner]'), video = $('video'), quiet
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 const CLASE = { v: 'vendida', o: 'en venta', l: 'estimado por lote', r: 'orientativo' };
 const el = (t, p = {}, ...h) => { const e = Object.assign(document.createElement(t), p); e.append(...h.filter((x) => x != null)); return e; };
-const estado = (e) => { caja.dataset.estado = e; };
+const escena = $('.esc-escena'), dice = (...l) => l.includes(caja.dataset.estado), reposo = () => dice('inicio', 'foto');
+const estado = (e) => { caja.dataset.estado = e; historia(); };
+/* El botón Atrás: al salir del reposo se apunta un paso en el historial, y al volver a él se quita. Así Atrás cierra lo que haya en vez de salir de la página */
+let quitando = false, ancla = location.hash;
+function historia() { if (quitando) return; const esc = history.state?.esc; if (reposo()) { if (esc) { quitando = true; history.back(); } } else if (!esc) history.pushState({ esc: 1 }, ''); }
+addEventListener('popstate', () => {
+  if (location.hash !== ancla) { ancla = location.hash; return; } // «Saltar al contenido»
+  if (quitando) { quitando = false; if (!reposo()) historia(); return; } if (history.state?.esc || reposo()) return;
+  const d = document.querySelector('dialog[open]'); if (d) { d.close(); return historia(); } alInicio();
+});
+/** El foco va a lo que acaba de aparecer: si no, se pierde con el botón que se ha pulsado */
+const aEscena = () => { escena.focus({ preventScroll: true }); escena.scrollIntoView({ block: 'nearest' }); };
+const aPortada = () => { const b = $('[data-abrir]'); (b.offsetParent ? b : $('[data-foto]')).focus({ preventScroll: true }); escena.scrollIntoView({ block: 'nearest' }); };
 const di = (t) => { if (aviso.textContent !== t) aviso.textContent = t; };
 
 /* ---------- motor ---------- */
@@ -80,29 +92,31 @@ const reduce = (b, k) => { const c = document.createElement('canvas'); c.width =
 let mirada, stream, vivo = false, votos = new Votos(), desde = 0, vuelta = 0, dejada = '', vista = 0;
 // Se repite la postura que funciona; mientras no se lee nada, una mirada de cada dos va probando otras: [ajuste, giro]
 const PRUEBAS = [[0, 0], [1, 0], [2, 0], [0, 1], [3, 0], [4, 0], [0, -1], [5, 0], [6, 0]]; let postura = PRUEBAS[0], malas = 0;
+let turno = 0, camara = false; // turno cambia al cerrar, y lo que estaba a medias se descarta; camara: lo último abierto fue la cámara y no una foto
 let previa = {}, ultima = null, otra = '', atascada = false; // de la última mirada buena: zona y giro; la última mirada; la cámara elegida a mano
 const pista = () => stream?.getVideoTracks()[0];
 async function abre() {
   if (!navigator.mediaDevices?.getUserMedia) { caja.dataset.sinCamara = ''; return sinCamara('Aquí no se puede abrir la cámara en directo. Haz una foto.'); }
-  estado('abriendo'); di('Abriendo la cámara');
+  cierra(); const mio = turno; toma = null; hoja.replaceChildren(); estado('abriendo'); di('Abriendo la cámara'); aEscena();
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...(otra ? { deviceId: { exact: otra } } : { facingMode: { ideal: 'environment' } }), width: { ideal: 3840 }, height: { ideal: 2160 } } });
-    if (caja.dataset.estado !== 'abriendo') return cierra();
-    video.srcObject = stream; caja.dataset.viva = ''; quieta.hidden = true; await video.play(); di('Preparando el lector'); await listo;
-    if (!stream) return; const cap = pista().getCapabilities?.() ?? {}; if (cap.focusMode?.includes('continuous')) pista().applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-    pista().onended = () => { if (stream) sinCamara('La cámara se ha cortado. Vuelve a abrirla o haz una foto.'); };
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...(otra ? { deviceId: { exact: otra } } : { facingMode: { ideal: 'environment' } }), width: { ideal: 3840 }, height: { ideal: 2160 } } });
+    if (mio !== turno || !dice('abriendo')) return s.getTracks().forEach((t) => t.stop());
+    stream = s; camara = true; video.srcObject = stream; caja.dataset.viva = ''; quieta.hidden = true; await video.play(); di('Preparando el lector'); await listo;
+    if (mio !== turno) return; const cap = pista().getCapabilities?.() ?? {}; if (cap.focusMode?.includes('continuous')) pista().applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+    pista().onended = () => { if (mio !== turno) return; if (dice('abriendo', 'buscando')) sinCamara('La cámara se ha cortado. Vuelve a abrirla o haz una foto.'); else cierra(); };
     $('[data-luz]').hidden = !cap.torch; caja.toggleAttribute('data-espejo', pista().getSettings?.().facingMode !== 'environment'); // como en un espejo si la cámara mira a la persona
-    $('[data-otra]').hidden = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput').length < 2; sigue();
+    $('[data-otra]').hidden = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput').length < 2; if (mio === turno && dice('abriendo')) sigue();
   } catch (e) {
+    if (mio !== turno) return; if (!dice('abriendo')) return cierra();
     sinCamara(e.name === 'NotAllowedError' ? 'No has dado permiso para usar la cámara. Haz una foto o busca el código.' : e.name === 'NotFoundError' ? 'No hay ninguna cámara conectada. Sube una foto o busca el código.' : stream ? 'No se ha podido cargar el lector. Comprueba la conexión o busca el código.' : 'No se ha podido abrir la cámara. Haz una foto o busca el código.');
   }
 }
 async function otraCamara() {
-  const l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'), i = l.findIndex((d) => d.deviceId === pista()?.getSettings().deviceId); if (l.length < 2) return;
-  otra = l[(i + 1) % l.length].deviceId; cierra(); hoja.replaceChildren(); abre();
+  const mio = turno, l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'); if (mio !== turno) return; const i = l.findIndex((d) => d.deviceId === pista()?.getSettings().deviceId); if (l.length < 2) return;
+  otra = l[(i + 1) % l.length].deviceId; abre();
 }
-function cierra() { vivo = false; const s = stream; stream = null; s?.getTracks().forEach((t) => t.stop()); video.srcObject = null; delete caja.dataset.viva; $('[data-luz]').setAttribute('aria-pressed', 'false'); }
-function sinCamara(t) { cierra(); estado('foto'); di(t); }
+function cierra() { turno++; vivo = false; const s = stream; stream = null; s?.getTracks().forEach((t) => t.stop()); video.srcObject = null; delete caja.dataset.viva; $('[data-luz]').setAttribute('aria-pressed', 'false'); }
+function sinCamara(t) { cierra(); estado('foto'); di(t); aPortada(); }
 function empieza() { votos = new Votos(); desde = performance.now(); vuelta = 0; }
 function sigue() { toma = null; atascada = false; hoja.replaceChildren(); empieza(); estado('buscando'); di('Encaja la carta en el marco'); if (!vivo) { vivo = true; bucle(); } }
 
@@ -142,16 +156,16 @@ function cuenta(orden, v) {
 /* ---------- foto ---------- */
 let bmp, tx = 0, ty = 0;
 async function leeFoto(marcos) {
-  const v = new Votos(), fin = performance.now() + 9000; let seguido = 0;
+  const v = new Votos(), fin = performance.now() + 9000; let seguido = 0, vista;
   if (!marcos[0]?.fijo) { // primero, la carta donde esté; con dos tamaños distintos para no fiarse de una sola lectura
-    let u, W = bmp.width, H = bmp.height; for (const k of [1, .93, .86]) { const t = k === 1 ? bmp : reduce(bmp, k); u = await mira(t, W * k, H * k, pide, { todas: true }); if (u.p < .5) break; u.esq = u.esq.map(([x, y]) => [x / k, y / k]); const r = v.suma(u.orden, u.huella); if (r) return { ids: r.ids, v: u }; }
+    let u, W = bmp.width, H = bmp.height; for (const k of [1, .93, .86]) { const t = k === 1 ? bmp : reduce(bmp, k); u = await mira(t, W * k, H * k, pide, { todas: true }); vista ??= u; if (u.p < .5) break; u.esq = u.esq.map(([x, y]) => [x / k, y / k]); const r = v.suma(u.orden, u.huella); if (r) return { ids: r.ids, v: u }; }
     const d = v.propuesta(); if (d) return { duda: conParecidas(d.ids), propuesta: true, v: u }; if (u.p > .5 && v.candidatas().length) return { duda: v.candidatas().flatMap((o) => o.ids), v: u };
   }
   for (const m of marcos) if (performance.now() < fin) for (const giro of m.fijo ? [0, 1, -1] : [0]) {
     const o = await identifica(bmp, m, giro), r = v.suma(o); if (r) return { ids: r.ids, m, giro };
     if (!giro && juzga(o).estado === 'segura' && !seguido++) for (const a of AJUSTES.slice(1, 5)) { const r2 = v.suma(await identifica(bmp, mueve(m, a))); if (r2) return { ids: r2.ids, m, giro }; }
   }
-  return { duda: v.candidatas().flatMap((o) => o.ids), m: marcos[0], giro: 0 };
+  return { duda: v.candidatas().flatMap((o) => o.ids), m: marcos[0], giro: 0, vista };
 }
 function marcosDe(W, H) { // la carta encontrada y, por si acaso, la foto entera y varios tamaños centrados
   const k = Math.min(1, 220 / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(bmp, 0, 0, c.width, c.height);
@@ -160,21 +174,25 @@ function marcosDe(W, H) { // la carta encontrada y, por si acaso, la foto entera
   return l;
 }
 async function foto(file) {
-  cierra(); toma = null; hoja.replaceChildren(); estado('leyendo'); di('Leyendo la foto');
-  try { bmp?.close(); bmp = null; bmp = await createImageBitmap(file); } catch { estado('foto'); return di('No se ha podido abrir esa imagen. Prueba con otra foto.'); }
+  cierra(); const mio = turno; camara = false; toma = null; hoja.replaceChildren(); estado('leyendo'); di('Leyendo la foto'); aEscena(); const falla = (t) => { if (mio === turno) { estado('foto'); di(t); aPortada(); } };
+  try { bmp?.close(); bmp = null; const b = await createImageBitmap(file); if (mio !== turno) return b.close(); bmp = b; } catch { return falla('No se ha podido abrir esa imagen. Prueba con otra foto.'); }
   URL.revokeObjectURL(quieta.src); quieta.src = URL.createObjectURL(file); quieta.hidden = false; coloca(1, 0, 0);
-  try { await listo; resuelve(await leeFoto(marcosDe(bmp.width, bmp.height))); } catch { estado('foto'); di('No se ha podido cargar el lector. Comprueba la conexión o busca el código.'); }
+  try { await listo; if (mio !== turno) return; const r = await leeFoto(marcosDe(bmp.width, bmp.height)); if (mio === turno) resuelve(r); } catch { falla('No se ha podido cargar el lector. Comprueba la conexión o busca el código.'); }
 }
 async function relee() {
-  estado('leyendo'); di('Leyendo la foto'); const m = marcoDe(quieta, bmp.width, bmp.height, false);
-  try { resuelve(await leeFoto(AJUSTES.map((a) => ({ ...mueve(m, a), fijo: a === AJUSTES[0] })))); } catch { estado('ajusta'); di('No se ha podido leer. Vuelve a intentarlo.'); }
+  const mio = turno; hoja.replaceChildren(); estado('leyendo'); di('Leyendo la foto'); aEscena(); const m = marcoDe(quieta, bmp.width, bmp.height, false);
+  try { const r = await leeFoto(AJUSTES.map((a) => ({ ...mueve(m, a), fijo: a === AJUSTES[0] }))); if (mio === turno) resuelve(r); } catch { if (mio === turno) ajusta(); }
 }
-function resuelve({ ids, duda: l, m, giro, v, propuesta }) { if (ids || l.length) guardaToma(bmp, bmp.width, bmp.height, m, giro, v && derecha(v)); if (ids) return encontrada(ids); if (l.length) return duda(l, propuesta ? (l.length > 1 ? 'Por el dibujo es esta. ¿Qué versión tienes?' : '¿Es esta carta?') : undefined); ajusta(); }
-function ajusta() { hoja.replaceChildren(); estado('ajusta'); di('No la encuentro. Llena el marco con la carta'); }
+function resuelve({ ids, duda: l, m, giro, v, propuesta, vista }) { if (ids || l.length) guardaToma(bmp, bmp.width, bmp.height, m, giro, v && derecha(v)); if (ids) return encontrada(ids); if (l.length) return duda(l, propuesta ? (l.length > 1 ? 'Por el dibujo es esta. ¿Qué versión tienes?' : '¿Es esta carta?') : undefined); ajusta(pistaFoto(vista)); }
+const otraFoto = (cls) => boton('Otra foto', cls, () => $('[data-foto]').click());
+function ajusta(porque) {
+  di('Llena el marco con la carta y pulsa Leer');
+  muestra('ajusta', el('h2', { textContent: 'No la encuentro' }), el('p', { textContent: porque || 'Prueba con otra foto o mueve esta hasta que la carta llene el marco.' }), el('div', { className: 'esc-act' }, otraFoto('btn-rayo'), 'sinCamara' in caja.dataset ? null : boton('Abrir la cámara', 'btn-quiet', abre)));
+}
 function coloca(k, x, y) { tx = x; ty = y; zoom.value = k; quieta.style.setProperty('transform', `translate(${tx}px, ${ty}px) scale(${zoom.value})`); }
 zoom.oninput = () => coloca(zoom.value, tx, ty);
 { const dedos = new Map(); let d0 = 0, z0 = 1; const lejos = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-  const esc = $('.esc-escena');
+  const esc = escena;
   esc.addEventListener('pointerdown', (e) => { if (caja.dataset.estado !== 'ajusta' || e.target.closest('.esc-ajuste')) return; esc.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 2) { d0 = lejos(); z0 = Number(zoom.value); } });
   esc.addEventListener('pointermove', (e) => { const a = dedos.get(e.pointerId); if (!a) return; dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 2) coloca(z0 * lejos() / d0, tx, ty); else coloca(zoom.value, tx + e.clientX - a[0], ty + e.clientY - a[1]); });
   for (const t of ['pointerup', 'pointercancel']) esc.addEventListener(t, (e) => dedos.delete(e.pointerId)); }
@@ -184,7 +202,7 @@ const codigo = (c) => `${c[1]} ${c[2]}${c[6] ? ` ${c[6]}` : ''}`;
 /** Lo mismo para enseñarlo, con el código de la expansión como distintivo. */
 const marcado = (c) => [el('span', { className: 'cod', textContent: c[1] }), ` ${c[2]}${c[6] ? ` ${c[6]}` : ''}`];
 const src = (c, a) => urlDe(c.slice(9), a);
-const imagen = (c, a, alt = '') => el('img', { src: src(c, a), alt, width: 100, height: Math.round(100 * c[12] / c[11]), referrerPolicy: 'no-referrer', decoding: 'async' });
+const imagen = (c, a, alt = '') => el('img', { src: src(c, a), alt, width: 100, height: Math.round(100 * c[12] / c[11]), decoding: 'async' });
 const precio = (c) => el('p', { className: `price price-${c[8] || 'none'}` }, ...(c[7] == null ? [el('span', { textContent: 'Sin precio aún' })] : [el('b', { textContent: eur.format(c[7]) }), ' ', el('span', { className: `pk pk-${c[8]}`, textContent: CLASE[c[8]] ?? '' })]));
 const boton = (t, cls, f) => el('button', { type: 'button', className: `btn ${cls}`, textContent: t, onclick: f });
 let hacer3d; const c3d = import('./carta3d.js').then((m) => { hacer3d = m.carta3d; }, () => {}); // sin ese módulo, la carta sale plana
@@ -198,13 +216,13 @@ function encontrada(ids) {
   if ($('[data-directo]').checked && stream) { apunta(c); return sigue(); }
   di(`${c[4]}, ${codigo(c)}`); const t = qty(c[0]);
   muestra('hallada', el('div', { className: 'esc-hallada' }, grande(c), el('div', { className: 'esc-datos' }, el('h2', {}, el('a', { href: `/carta/${c[0]}`, textContent: c[4] })), el('p', { className: 'where' }, el('span', {}, ...marcado(c))), precio(c), el('p', { className: 'esc-tengo', textContent: t ? `Ya tienes ${t}` : 'Te falta' }))),
-    el('div', { className: 'esc-act' }, boton(t ? 'Añadir otra' : 'Añadir a mi colección', 'btn-rayo', () => { apunta(c); vuelve(); }), boton('No es esta', 'btn-quiet', () => { dejada = `${c[1]}|${c[2]}`; vista = performance.now(); aMano(); }), toma && boton('Usar mi foto como imagen de la carta', 'btn-quiet esc-mifoto', (e) => usaToma(c, e.currentTarget))));
+    el('div', { className: 'esc-act' }, boton(t ? 'Añadir otra' : 'Añadir a mi colección', 'btn-rayo', () => { apunta(c); vuelve(); }), boton('Escanear otra', 'btn-quiet', () => { if (camara) { dejada = `${c[1]}|${c[2]}`; vista = performance.now(); } vuelve(); }), boton('No es esta', 'btn-quiet', () => { dejada = `${c[1]}|${c[2]}`; vista = performance.now(); aMano(); }), toma && boton('Usar mi foto como imagen de la carta', 'btn-quiet esc-mifoto', (e) => usaToma(c, e.currentTarget))));
   pintaFotos(hoja).catch(() => {}); // si ya tiene foto propia, se enseña esa
 }
 const opciones = (ids, elige) => el('ul', { className: 'esc-op' }, ...ids.map((id) => { const c = cartas.get(id); return el('li', {}, el('button', { type: 'button', onclick: () => elige(id) }, el('span', { className: `scan${c[11] > c[12] ? ' is-wide' : ''}${c[1].startsWith('EL') ? ' is-el' : ''}` }, imagen(c, 200)), el('b', { textContent: c[4] }), el('span', {}, ...marcado(c)))); }));
 function duda(ids, titulo = '¿Es alguna de estas?') {
   di('Elige la tuya'); const elige = (id) => { const k = cartas.get(id), v = [...cartas.values()].filter((c) => c[1] === k[1] && c[2] === k[2]).map((c) => c[0]); if (v.length > 1 && !v.every((x) => ids.includes(x))) duda(v, 'Esta carta tiene varias versiones. ¿Cuál es la tuya?'); else { apunta(cartas.get(id)); vuelve(); } };
-  muestra('duda', el('h2', { textContent: titulo }), opciones([...new Set(ids)].slice(0, 8), elige), el('div', { className: 'esc-act' }, boton('Ninguna, buscar por código', 'btn-quiet', aMano), boton(stream ? 'Volver a escanear' : 'Volver', 'btn-quiet', vuelve)));
+  muestra('duda', el('h2', { textContent: titulo }), opciones([...new Set(ids)].slice(0, 8), elige), el('div', { className: 'esc-act' }, boton('Ninguna, buscar por código', 'btn-quiet', aMano), camara ? null : otraFoto('btn-quiet'), boton(camara ? 'Volver a escanear' : 'Volver', 'btn-quiet', vuelve)));
 }
 const plano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Código escrito como sale en la carta (3-1 42/68, IG-06 025, EP-05-042, P-22) o nombre */
@@ -217,9 +235,11 @@ function buscaTexto(t) {
 function aMano() {
   if (!stream) quieta.hidden = true; const q = el('input', { type: 'search', id: 'esc-q', autocomplete: 'off', placeholder: '3-1 42, IG-06 025, Mark' }), l = el('div', { className: 'esc-res' }), nota = el('p', { className: 'esc-nada', role: 'status' }); q.setAttribute('autocapitalize', 'characters');
   const pinta = async () => { try { await catalogo; } catch { nota.textContent = 'No se ha podido cargar el catálogo. Comprueba la conexión.'; return; } const r = buscaTexto(q.value); l.replaceChildren(...(r.length ? [opciones(r.slice(0, 8).map((c) => c[0]), (id) => encontrada([id]))] : [])); nota.textContent = !q.value.trim() ? '' : !r.length ? 'Ninguna carta coincide. Escribe la serie y el número, por ejemplo 3-1 42.' : r.length > 8 ? `Hay ${r.length}. Escribe el número para afinar.` : ''; };
-  q.oninput = pinta; di(''); muestra('mano', el('h2', { textContent: 'Busca la carta' }), el('div', { className: 'field' }, el('label', { htmlFor: 'esc-q', textContent: 'Código impreso o nombre' }), q), nota, l, el('div', { className: 'esc-act' }, boton(stream ? 'Volver a escanear' : 'Volver', 'btn-quiet', vuelve))); q.focus();
+  q.oninput = pinta; di(''); muestra('mano', el('h2', { textContent: 'Busca la carta' }), el('div', { className: 'field' }, el('label', { htmlFor: 'esc-q', textContent: 'Código impreso o nombre' }), q), nota, l, el('div', { className: 'esc-act' }, boton(camara ? 'Volver a escanear' : 'Volver', 'btn-quiet', vuelve))); q.focus();
 }
-function vuelve() { toma = null; hoja.replaceChildren(); if (stream) { sigue(); return; } quieta.hidden = true; estado('inicio'); di(''); }
+/** Seguir con lo que se estaba haciendo: la cámara, aunque se haya cerrado al salir de la página, o elegir foto */
+function vuelve() { if (stream) { sigue(); aEscena(); } else if (camara) abre(); else alInicio(); }
+function alInicio() { cierra(); camara = false; toma = null; hoja.replaceChildren(); quieta.hidden = true; estado('inicio'); di(''); aPortada(); }
 
 /* ---------- lo añadido en esta tanda ---------- */
 const tanda = new Map();
@@ -234,10 +254,12 @@ function pintaTanda() {
 /* ---------- botones ---------- */
 caja.addEventListener('click', (e) => {
   const d = e.target.closest('button')?.dataset; if (!d) return;
-  if ('abrir' in d) abre(); if ('cerrar' in d) { cierra(); hoja.replaceChildren(); estado('inicio'); di(''); } if ('mano' in d) aMano(); if ('otra' in d) otraCamara(); if ('releer' in d) relee();
+  if ('abrir' in d) abre(); if ('cerrar' in d) alInicio(); if ('mano' in d) aMano(); if ('otra' in d) otraCamara(); if ('releer' in d) relee();
   if ('luz' in d) { const b = $('[data-luz]'), on = b.getAttribute('aria-pressed') !== 'true'; pista()?.applyConstraints({ advanced: [{ torch: on }] }).then(() => b.setAttribute('aria-pressed', on)).catch(() => {}); }
 });
 $('[data-foto]').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) foto(f); };
-document.addEventListener('visibilitychange', () => { if (document.hidden && stream) { cierra(); hoja.replaceChildren(); estado('inicio'); di('Cámara en pausa. Ábrela para seguir'); } });
-addEventListener('pagehide', cierra);
+/** Al irse de la página la cámara se apaga. Un resultado a la vista se queda; el historial se arregla al volver, porque al salir estorbaría a la navegación */
+function pausa() { const a = dice('abriendo', 'buscando', 'leyendo'); cierra(); if (!a) return; quieta.hidden = true; caja.dataset.estado = 'inicio'; di(camara ? 'Cámara en pausa. Ábrela para seguir' : ''); camara = false; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) historia(); else if (stream) pausa(); });
+addEventListener('pagehide', pausa); addEventListener('pageshow', historia);
 if (!navigator.mediaDevices?.getUserMedia) { caja.dataset.sinCamara = ''; estado('foto'); di('Aquí no se puede abrir la cámara en directo. Haz una foto.'); }

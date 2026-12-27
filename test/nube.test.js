@@ -64,6 +64,17 @@ test('el tope de intentos se cuenta en la base: vale entre copias del servidor',
   assert.equal(mem.prepare("SELECT count(*) n FROM limites WHERE k LIKE '%127.0%' OR length(k) <> 64").get().n, 0, 'sin direcciones a la vista'); mem.exec('DELETE FROM limites'); resetLimits();
 });
 
+test('cambiar la contraseña en la nube: cierra las demás sesiones, y si falla a medias no cambia nada', async () => {
+  const entra = (clave) => form('/entrar', { nombre: 'Mamoru', clave }), ck = galleta(await entra('contrasena-larga')), otra = galleta(await entra('contrasena-larga')), dentro = async (c) => (await fetch(`${base}/api/coleccion`, { headers: { cookie: c } })).status;
+  const cambia = (clave, nueva) => form('/cuenta/clave', { clave, nueva }, ck); assert.equal((await cambia('mala-mala-mala', 'otra-mas-larga')).status, 422);
+  mem.exec("CREATE TRIGGER falla BEFORE DELETE ON sessions BEGIN SELECT RAISE(ABORT, 'a medias'); END"); const e = console.error; console.error = () => {};
+  try { assert.equal((await cambia('contrasena-larga', 'otra-mas-larga')).status, 500); } finally { mem.exec('DROP TRIGGER falla'); console.error = e; }
+  assert.equal((await entra('contrasena-larga')).status, 303); assert.equal(await dentro(otra), 200);
+  assert.equal((await cambia('contrasena-larga', 'otra-mas-larga')).status, 303); assert.deepEqual([await dentro(ck), await dentro(otra)], [200, 401]); assert.equal((await entra('contrasena-larga')).status, 401);
+  assert.equal((await cambia('otra-mas-larga', 'contrasena-larga')).status, 303);
+  let ultimo; for (let i = 0; i < 9; i++) { resetLimits(); ultimo = await cambia('mala-mala-mala', 'otra-mas-larga'); } assert.equal(ultimo.status, 429, 'el tope se cuenta en la base'); mem.exec('DELETE FROM limites'); resetLimits();
+});
+
 test('con la base caída se siguen viendo las cartas, y a quien tiene sesión no se le hace pasar por invitado', async () => {
   const ck = galleta(await form('/entrar', { nombre: 'Mamoru', clave: 'contrasena-larga' })); caida = true; const e = console.error; console.error = () => {};
   try { assert.equal((await fetch(`${base}/carta/FF-001`)).status, 200); assert.equal((await fetch(`${base}/cartas`)).status, 200); assert.equal((await fetch(`${base}/coleccion`, { headers: { cookie: ck } })).status, 500); } finally { caida = false; console.error = e; }

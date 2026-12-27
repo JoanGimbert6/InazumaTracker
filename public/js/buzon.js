@@ -101,7 +101,7 @@ if (form) {
     try {
       const r = await fetch(`/api/buzon/cartas?q=${encodeURIComponent(t)}`, { signal: cb.signal }); if (!r.ok) throw new Error(r.status); const d = await r.json(); const ya = new Set(ids());
       halladas.replaceChildren(...d.cartas.map((k) => {
-        const li = nodo('li'); const b = nodo('button', '', 'bz-carta'); b.type = 'button'; b.disabled = ya.has(k.id); const s = nodo('span', '', 'scan'); const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = k.img; s.append(img); s.dataset.cod = k.codigo;
+        const li = nodo('li'); const b = nodo('button', '', 'bz-carta'); b.type = 'button'; b.disabled = ya.has(k.id); const s = nodo('span', '', 'scan'); const img = new Image(); img.alt = ''; img.src = k.img; s.append(img); s.dataset.cod = k.codigo;
         const x = nodo('span', '', 'bz-carta-txt'); x.append(nodo('b', k.nombre), nodo('span', k.codigo)); b.append(s, x, nodo('span', b.disabled ? 'Puesta' : 'Añadir', 'bz-mas-carta')); b.onclick = () => elige(k); li.append(b); return li;
       }));
       if (d.n > d.cartas.length) halladas.append(nodo('li', `Hay ${d.n - d.cartas.length} más. Escribe el código para afinar.`, 'why'));

@@ -49,3 +49,8 @@ export function consejo(v, { H, movil }) {
   if (v.letra < 7) return 'Esta cámara no llega a leer el código. Usa el móvil o sube una foto';
   return 'No la muevas un momento';
 }
+/** Por qué no ha salido una foto, solo cuando se sabe. Sin luz tampoco se ve si hay carta: por eso esos dos casos se dicen juntos. */
+export function pistaFoto(v) {
+  if (!v) return ''; if (v.p < .5) return 'No veo ninguna carta en la foto. Hazla con buena luz y que la carta salga entera.';
+  if (v.luz < 45) return 'La foto está muy oscura. Hazla con más luz.'; if (v.borrosa) return 'La foto está borrosa. Aléjate un poco y no muevas el móvil.'; return '';
+}

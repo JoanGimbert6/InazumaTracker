@@ -83,6 +83,6 @@ test('Eleven License: proporción apaisada, dorso propio, lista incompleta, esc�
 test('Eleven License: rareza oficial y precio orientativo por estrellas, sin tapar un anuncio propio', () => {
   const el = D.cards.filter((c) => D.setByCode.get(c.set).serie === 'el'); const rango = { '★5': 8, '★6': 15 };
   assert.ok(el.filter((c) => c.rar).length >= 164);
-  for (const c of el.filter((x) => x.price?.k === 'r')) { assert.equal(c.value, c.set === 'ELR' ? 30 : rango[c.rar] ?? 2, c.id); assert.ok(!(c.obs ?? []).some((o) => o.k === 'venta' && o.seguridad !== 'baja'), c.id); }
+  for (const c of el.filter((x) => x.price?.k === 'r' && !x.price.pide)) { assert.equal(c.value, c.set === 'ELR' ? 30 : rango[c.rar] ?? 2, c.id); assert.ok(!(c.obs ?? []).some((o) => o.k === 'venta' && o.seguridad !== 'baja'), c.id); }
   for (let i = 1; i <= 6; i++) assert.ok(D.cardById.get(`ELG-0${i}`).value > 0);
 });

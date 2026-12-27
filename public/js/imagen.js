@@ -38,3 +38,6 @@ export function deUrl(src, w) {
 export const deWiki = (src) => src.startsWith(WIKI);
 /** La misma imagen de la wiki para volver a pedirla; la segunda vez, sin reducir. Cambia la dirección para no esperar a la petición atascada. */
 export const deNuevo = (src, n) => `${(n ? src.replace(/\/scale-to-width-down\/\d+/, '') : src).replace(/&r=\d$/, '')}&r=${n + 1}`;
+/** El referer de cada intento: primero el normal de la web y, si falla, sin él; luego otra vez el normal.
+ * No pongas «no-referrer» de entrada: la protección de la wiki toma muchas de esas peticiones por robots y contesta 403 (en Chrome, casi la mitad). */
+export const politica = (intento) => (intento % 2 ? 'no-referrer' : '');

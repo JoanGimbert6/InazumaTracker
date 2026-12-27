@@ -1,6 +1,6 @@
 // Estado de la colección: en la cuenta si hay sesión, en localStorage si no.
 import { alDia as estadio, deAntes } from './estadio.js';
-import { deWiki, deNuevo } from './imagen.js';
+import { deWiki, deNuevo, politica } from './imagen.js';
 const KEY = 'inazumatracker:v1';
 try { const old = localStorage.getItem('silenole:v1'); if (old) { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, old); localStorage.removeItem('silenole:v1'); } } catch { /* sin permiso para guardar */ }
 const $ = (s, el = document) => el.querySelector(s);
@@ -46,7 +46,7 @@ const textoCifra = (c) => (c ? [...c.childNodes].filter((n) => !n.classList?.con
 function celebra(d) {
   const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
   const caja = e('dialog', 'celebra'); caja.setAttribute('aria-label', `${d.n}, expansión completa`); const mesa = e('div', 'escena'); mesa.dataset.forma = 'abanico'; mesa.setAttribute('aria-hidden', 'true');
-  for (const [src, w, h] of d.k) { const s = e('span', w > h ? 'scan is-wide' : 'scan'), i = new Image(w, h); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = src; s.append(i); mesa.append(s); }
+  for (const [src, w, h] of d.k) { const s = e('span', w > h ? 'scan is-wide' : 'scan'), i = new Image(w, h); i.alt = ''; i.src = src; s.append(i); mesa.append(s); }
   const sello = e('p', 'sello'); sello.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Completa'; const act = e('p', 'vit-btns'), sigue = e('button', 'btn btn-bolt', 'Seguir'); sigue.type = 'button'; sigue.onclick = () => caja.close(); const ver = e('a', 'btn btn-quiet', 'Ver la expansión'); ver.href = `/set/${d.c}`; act.append(sigue); if (location.pathname !== `/set/${d.c}`) act.append(ver);
   caja.append(mesa, sello, (() => { const h = e('h2'); h.append(e('span', 'cod', d.c), ` ${d.n}`); return h; })(), e('p', '', `Tienes sus ${d.m} cartas.`), act); caja.addEventListener('close', () => caja.remove()); caja.addEventListener('click', (x) => { if (x.target === caja) caja.close(); }); document.body.append(caja); caja.showModal(); navigator.vibrate?.([30, 60, 30]);
   if (quieto.matches) return; const cartas = $$('.scan', mesa);
@@ -145,7 +145,7 @@ const crea = (t, c, x) => { const n = document.createElement(t); if (c) n.classN
 function ranura(li, n) {
   const vacia = li.classList.contains('is-vacia'); if (vacia !== !!n || !li.dataset.nom) return; const { src, ancha, nom, cod, num, card } = li.dataset; const foco = li.contains(document.activeElement); li.classList.toggle('is-vacia', !n);
   if (!n) { const b = crea('button'); b.type = 'button'; b.dataset.cae = ''; b.setAttribute('aria-label', `Añadir ${nom}, ${cod}`); b.append(crea('b', '', num), crea('span', '', nom)); li.replaceChildren(b); if (foco) b.focus({ preventScroll: true }); return; }
-  const caja = crea('div', 'tile-img'), a = crea('a', `scan${ancha ? ' is-wide' : ''}${ancha === '2' ? ' is-el' : ''}`), i = new Image(); a.href = `/carta/${card}`; a.dataset.cod = cod; a.dataset.foto = card; i.alt = `Carta ${nom}, ${cod}`; i.referrerPolicy = 'no-referrer'; i.src = src; a.append(i);
+  const caja = crea('div', 'tile-img'), a = crea('a', `scan${ancha ? ' is-wide' : ''}${ancha === '2' ? ' is-el' : ''}`), i = new Image(); a.href = `/carta/${card}`; a.dataset.cod = cod; a.dataset.nom = nom; a.dataset.foto = card; i.alt = `Carta ${nom}, ${cod}`; i.src = src; a.append(i);
   const paso = crea('div', 'step'); paso.dataset.qty = n; paso.innerHTML = '<button type="button" data-step="-1"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><output></output><button type="button" data-step="1"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
   $('[data-step="-1"]', paso).setAttribute('aria-label', `Quitar una: ${nom}, ${cod}`); $('[data-step="1"]', paso).setAttribute('aria-label', `Añadir una: ${nom}, ${cod}`); $('output', paso).append(...word(n)); caja.append(a, paso); li.replaceChildren(caja); fotos(li); if (foco) a.focus({ preventScroll: true });
 }
@@ -191,7 +191,7 @@ document.addEventListener('click', (e) => {
 function peek(cell) {
   const p = $('[data-peek]', cell.closest('[data-board]')); const d = cell.dataset; if (p.dataset.now === d.card) return;
   p.dataset.now = d.card; const href = `/carta/${d.card}`;
-  const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; if (d.ss.includes(',')) { img.sizes = matchMedia('(max-width: 640px)').matches ? '48px' : '210px'; img.srcset = d.ss; } img.src = d.img;
+  const img = new Image(); img.alt = ''; if (d.ss.includes(',')) { img.sizes = matchMedia('(max-width: 640px)').matches ? '48px' : '210px'; img.srcset = d.ss; } img.src = d.img;
   const s = $('.scan', p); s.classList.remove('is-broken'); s.classList.toggle('is-wide', !!d.ancha); s.classList.toggle('is-el', d.ancha === '2'); s.href = href; s.dataset.cod = d.card; s.replaceChildren(img);
   const a = $('.peek-name a', p); a.href = href; a.textContent = d.name;
   $('.peek-meta', p).textContent = [cell.textContent.trim(), d.rar].filter(Boolean).join(', ');
@@ -317,7 +317,13 @@ async function anade(aMano) {
 }
 const cuentaFiltros = (q) => { $('[data-limpia]').hidden = !['serie', 'set', 'rareza', 'tipo', 'atributo', 'tengo', 'precio'].some((k) => q.get(k)); };
 if (filters) {
-  const go = () => { const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); return load(`/cartas${q.size ? `?${q}` : ''}`, true); };
+  /* con una serie elegida, Expansión solo ofrece las suyas y suelta la que ya no encaja */
+  const { serie, set } = filters.elements, grupos = $$('optgroup', $('[data-todos-sets]')?.content ?? set).map((x) => x.cloneNode(true)); let deSerie = serie.value;
+  const ponSets = () => { if (serie.value === deSerie) return; deSerie = serie.value; const v = set.value, nombre = serie.selectedOptions[0].text; set.replaceChildren(set.options[0], ...grupos.filter((x) => !deSerie || x.label === nombre).map((x) => x.cloneNode(true))); set.value = v; if (set.selectedIndex < 0) set.value = ''; };
+  /* en el móvil los filtros se deslizan: la flecha y el borde difuminado dicen que hay más */
+  const tira = $('#filtros'), mas = $('[data-mas-filtros]'), hayMas = () => { const si = tira.scrollWidth - tira.clientWidth - tira.scrollLeft > 8; mas.hidden = !si; tira.classList.toggle('hay-mas', si); };
+  tira.addEventListener('scroll', hayMas, { passive: true }); new ResizeObserver(hayMas).observe(tira); filters.addEventListener('change', hayMas); hayMas();
+  const go = () => { ponSets(); hayMas(); const q = new URLSearchParams([...new FormData(filters)].filter(([, v]) => v)); return load(`/cartas${q.size ? `?${q}` : ''}`, true); };
   let t; filters.addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(go, e.target.type === 'search' ? 220 : 0); });
   filters.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(t); go(); });
   results.addEventListener('click', (e) => {
@@ -325,7 +331,7 @@ if (filters) {
     const x = e.target.closest('[data-quita]'); if (x) { e.preventDefault(); filters.elements[x.dataset.quita].value = ''; go().then((si) => { if (si) $('.count, .empty h2', results)?.focus(); }); }
   });
   tramos();
-  addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.type === 'radio') el.checked = el.value === (q.get('orden') === 'caras' ? '' : q.get('orden') ?? ''); else if (el.name) el.value = q.get(el.name) ?? ''; load(location.href); });
+  addEventListener('popstate', () => { const q = new URLSearchParams(location.search); for (const el of filters.elements) if (el.type === 'radio') el.checked = el.value === q.get('orden'); else if (el.name) { if (el === set) ponSets(); el.value = q.get(el.name) ?? ''; if (el.selectedIndex < 0) el.value = ''; } load(location.href); });
   $('[data-limpia]').addEventListener('click', (e) => { e.preventDefault(); for (const x of filters.elements) if (x.name && x.name !== 'q' && x.name !== 'orden') x.value = ''; go(); $('#f-tengo').focus(); });
   if (!user && new URLSearchParams(location.search).get('tengo')) load(location.href);
 }
@@ -458,16 +464,16 @@ function tira() {
 }
 let aviso; const pideYa = (l) => { for (const i of l) if (i.dataset.src && !cola.includes(i)) cola.push(i); clearTimeout(aviso); aviso = setTimeout(tira, 0); };
 const cercaImg = new IntersectionObserver((l) => { const v = l.filter((x) => x.isIntersecting).map((x) => { cercaImg.unobserve(x.target); return x.target; }); if (v.length) pideYa(v); }, { rootMargin: '350px 150px' });
-/* La wiki rechaza o deja colgada alguna imagen. Se vuelve a pedir dos veces, la segunda en su tamaño original, antes de darla por perdida.
-   Cada imagen tiene un solo reloj: o se vigila la petición en marcha o se espera para la siguiente */
+/* La wiki rechaza o deja colgada alguna imagen. Se vuelve a pedir dos veces, la primera sin referer y la segunda en su tamaño original, antes de darla por perdida.
+   Si se queda colgada, el hueco ya enseña qué carta es mientras se insiste. Cada imagen tiene un solo reloj: o se vigila la petición en marcha o se espera para la siguiente */
 const reloj = new WeakMap(), enEspera = new WeakSet();
 const cuenta = (i, f, ms) => { clearTimeout(reloj.get(i)); reloj.set(i, setTimeout(f, ms)); };
-const atasco = (i) => { if (deWiki(i.src)) cuenta(i, () => { if (i.isConnected && !i.complete) broken(i); }, 5000); };
+const atasco = (i) => { if (deWiki(i.src)) cuenta(i, () => { if (i.isConnected && !i.complete) { roto(i); broken(i); } }, 5000); };
 function otraVez(i) {
   if (enEspera.has(i)) return true; const n = Number(i.dataset.intento ?? 0); if (n > 1 || !deWiki(i.src)) return false; i.dataset.intento = n + 1; enEspera.add(i);
   cuenta(i, () => {
     enEspera.delete(i); if (!i.isConnected || (i.complete && i.naturalWidth)) return; const src = i.currentSrc || i.src; i.loading = 'eager'; i.removeAttribute('srcset');
-    i.src = deNuevo(src, n); atasco(i);
+    i.referrerPolicy = politica(n + 1); i.src = deNuevo(src, n); atasco(i);
   }, 400 + n * 1600);
   return true;
 }
@@ -479,8 +485,9 @@ encola(document); new MutationObserver((l) => { for (const x of l) for (const n 
 /* Al señalar una expansión se adelantan sus cartas, las de la siguiente y su página */
 const adelantadas = new Set();
 document.addEventListener('pointerover', (e) => { const li = e.target.closest?.('.exp'); if (!li || adelantadas.has(li)) return; adelantadas.add(li); pideYa($$('img[data-src]', li)); if (li.nextElementSibling) pideYa($$('img[data-src]', li.nextElementSibling)); if (navigator.connection?.saveData) return; const p = document.createElement('link'); p.rel = 'prefetch'; p.href = $('a', li).href; document.head.append(p); });
+const roto = (img) => img.closest('.scan, .c3d-frente')?.closest('.scan, .c3d').classList.add('is-broken');
 const broken = (img) => { if ('estadio' in img.dataset || otraVez(img)) return; // los estadios ponen su propia copia (estadio.js)
-  const { respaldo } = img.dataset; if (respaldo) { if (!img.src.endsWith(respaldo)) { img.src = respaldo; } return; } img.closest('.scan, .c3d')?.classList.add('is-broken'); img.hidden = true; };
+  const { respaldo } = img.dataset; if (respaldo) { if (!img.src.endsWith(respaldo)) { img.src = respaldo; } return; } roto(img); img.hidden = true; };
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) broken(e.target); }, true);
 for (const i of $$('.scan img, .c3d-frente img')) if (i.complete && i.src && !i.naturalWidth) broken(i);
 
@@ -502,7 +509,7 @@ function traeCarta(d) {
 }
 /** Con los mismos reintentos que las demás. Null si no hay manera. */
 async function prueba(d, n = 0) {
-  const i = new Image(); i.referrerPolicy = 'no-referrer'; i.draggable = false; if (n) i.src = deNuevo(d.s, n - 1); else { i.sizes = d.z; if (d.ss) i.srcset = d.ss; i.src = d.s; }
+  const i = new Image(); i.referrerPolicy = politica(n); i.draggable = false; if (n) i.src = deNuevo(d.s, n - 1); else { i.sizes = d.z; if (d.ss) i.srcset = d.ss; i.src = d.s; }
   const bien = await Promise.race([i.decode().then(() => true, () => false), new Promise((ok) => { setTimeout(ok, 5000, false); })]); return bien ? i : n < 2 && deWiki(d.s) ? prueba(d, n + 1) : null;
 }
 const marcaVit = (b) => { for (const x of $$('[data-vit]', vit)) x.setAttribute('aria-pressed', x === b); };

@@ -40,18 +40,25 @@ async function abre(pantalla, red) {
 }
 const lee = (f) => JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'app', f), 'utf8')), cartas = lee('cards.json'), indice = lee('escaneos.json');
 const conEscaneo = cartas.filter((c) => indice[c.id]?.[0]), reparte = (l, n) => Array.from({ length: Math.min(n, l.length) }, (_, i) => l[Math.floor((i + .5) * l.length / n)]);
-const muestra = conEscaneo[Math.floor(conEscaneo.length / 2)] ?? cartas[0], PAGINAS = ['/', '/cartas', '/set/GC', '/set/UTC', '/set/S2', '/set/ELR', '/coleccion', '/perfil', '/carta/GC-055', `/set/${muestra.set}`, `/carta/${muestra.id}`, '/escanear'];
+const muestra = conEscaneo[Math.floor(conEscaneo.length / 2)] ?? cartas[0], PAGINAS = ['/', '/cartas', '/set/GC', '/set/UTC', '/set/S2', '/set/ELR', '/coleccion', '/perfil', '/carta/GC-055', `/set/${muestra.set}`, `/carta/${muestra.id}`, '/escanear', '/sets', '/set/1-1', '/carta/3-5-37-atari', '/carta/EPS-01-003']; // las cuatro últimas, con imágenes de la wiki
 /** Imágenes de carta que caen dentro de la pantalla */
 const VISTAS = `[...document.images].filter((i)=>{const r=i.getBoundingClientRect();return r.width>8&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth&&(i.dataset.src||/\\/img\\/carta\\/|wikia/.test(i.currentSrc||i.src))})`;
-const quietas = async (t, max = 20000) => { const fin = Date.now() + max; while (Date.now() < fin) { if (await t.ev(`${VISTAS}.every((i)=>!i.dataset.src&&i.complete)`)) return true; await espera(100); } return false; };
+/** Las que no han llegado, en toda la página. app.js las esconde al darlas por perdidas: hay que contarlas aunque no se vean */
+const ROTAS = `[...document.images].filter((i)=>/\\/img\\/carta\\/|wikia/.test(i.src)&&(i.hidden||(i.complete&&!i.naturalWidth&&i.getClientRects().length)))`;
+/** Completa sin píxeles es que ha fallado y espera otro intento: aún no está quieta */
+const quietas = async (t, max = 20000) => { const fin = Date.now() + max; while (Date.now() < fin) { if (await t.ev(`${VISTAS}.every((i)=>!i.dataset.src&&i.complete&&i.naturalWidth)`)) return true; await espera(100); } return false; };
+/** El estadio llega después que las cartas. Devuelve su dirección, o nada si solo se ve el degradado */
+const estadio = async (t) => { for (let i = 0; i < 80; i++) { const u = await t.ev(`(()=>{const c=document.querySelector('.campo');if(!c)return'sin';const i=c.querySelector('img');return i?.naturalWidth?i.src:''})()`); if (u) return u; await espera(100); } return ''; };
 const pct = (l, q) => { const o = [...l].sort((a, b) => a - b); return Math.round(o[Math.min(o.length - 1, Math.ceil(q * o.length) - 1)] ?? 0); };
 
 try {
   if (!SOLO || SOLO === 'paginas') {
     console.log('\nPáginas'); const fotos = path.join(tmp, 'capturas'); fs.mkdirSync(fotos);
     for (const pan of Object.keys(PANTALLA)) for (const p of PAGINAS) {
-      const t = await abre(pan); await t.ve(p); const ok = await quietas(t); await espera(400);
-      const r = await t.ev(`({ancho:document.documentElement.scrollWidth-innerWidth,rotas:${VISTAS}.filter((i)=>i.complete&&!i.naturalWidth).length,h1:!!document.querySelector('h1')})`), antes = fallos.length, q = `${pan} ${p}`;
+      const t = await abre(pan); await t.ve(p); const ok = await quietas(t), campo = await estadio(t); await espera(400);
+      if (!campo) mal(`${pan} ${p}: no hay estadio de fondo`); else if (campo.includes('/img/campo-')) console.log(`  ojo  ${pan} ${p}: el estadio no ha llegado de la wiki y se ve la copia propia`);
+      const otra = await t.ev(`[...document.images].filter((i)=>i.dataset.intento).length`); if (otra) console.log(`  ojo  ${pan} ${p}: ${otra} imágenes de la wiki han fallado al primer intento`);
+      const r = await t.ev(`({ancho:document.documentElement.scrollWidth-innerWidth,rotas:${ROTAS}.length,h1:!!document.querySelector('h1')})`), antes = fallos.length, q = `${pan} ${p}`;
       if (!ok) mal(`${q}: hay imágenes que no terminan de cargar`); if (r.ancho > 1) mal(`${q}: se sale ${r.ancho} px por la derecha`); if (r.rotas) mal(`${q}: ${r.rotas} imágenes rotas`); if (!r.h1) mal(`${q}: sin título`); for (const e of new Set(t.quejas)) mal(`${q}: consola: ${e}`);
       const { data } = await cdp('Page.captureScreenshot', { format: 'png' }, t.s); fs.writeFileSync(path.join(fotos, `${pan}${p.replace(/\W+/g, '_')}.png`), data, 'base64'); if (fallos.length === antes) console.log(`  bien ${q}`); await t.fin();
     }

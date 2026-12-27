@@ -526,8 +526,8 @@ test('una venta limitada por un anuncio suma como anuncio', () => {
 
 test('la app dice de cuándo es la última lectura y que Mercari no se lee solo', async () => {
   const f = await (await get('/carta/1-1-001')).text(); assert.match(f, /Última lectura de sus anuncios: 24 dic 2026/); assert.match(f, /Última lectura de precios: \d+ \w+ \d{4}/);
-  const m = await (await get('/metodo')).text(); assert.match(m, /Programa \(apagado\) y a mano/); assert.match(m, /la app no entra sola en ninguna/); assert.match(m, /una vez al mes y cuando hay lecturas nuevas/);
-  process.env.PRECIOS_AUTO = '1'; try { const on = await (await get('/metodo')).text(); assert.match(on, /Con programa y a mano/); assert.doesNotMatch(on, /no entra sola/); } finally { delete process.env.PRECIOS_AUTO; }
+  const m = await (await get('/metodo')).text(); assert.match(m, /con un programa que ahora está apagado/); assert.match(m, /la app no entra sola en ninguna/); assert.match(m, /una vez al mes y cuando hay lecturas nuevas/);
+  process.env.PRECIOS_AUTO = '1'; try { const on = await (await get('/metodo')).text(); assert.match(on, /se lee con programa y a mano/); assert.doesNotMatch(on, /no entra sola/); } finally { delete process.env.PRECIOS_AUTO; }
 });
 
 test('la portada enseña europeas especiales delante y cada expansión su carta más especial', async () => {
@@ -598,16 +598,56 @@ test('las miniaturas piden lo justo y lo que asoma detrás espera su turno', asy
   for (const u of ['/sets', '/cartas', '/set/2-1']) for (const x of [...(await (await get(u)).text()).matchAll(/<img ([^>]+)>/g)].map((m) => m[1])) { if (/srcset=/.test(x)) assert.match(x, /sizes=/); for (const [, w] of x.matchAll(/scale-to-width-down\/(\d+)/g)) assert.ok(Number(w) <= 640, `${u}: ${w}`); }
 });
 
-test('Cartas: primero las europeas y luego las demás en cualquier orden, con separadores solo si hay de las dos', async () => {
+test('Cartas: por precio se ordena de verdad, sin poner delante las europeas', async () => {
+  const s = (q) => D.search(new URLSearchParams(q)).found, v = (c, sin) => c.value ?? sin, sigue = (l, bien) => l.every((c, i) => !i || bien(l[i - 1], c));
+  for (const q of ['', 'precio=venta', 'q=mark evans']) { assert.ok(sigue(s(`${q}&orden=caras`), (a, b) => v(a, -1) >= v(b, -1)), q); assert.ok(sigue(s(`${q}&orden=baratas`), (a, b) => v(a, 1e9) <= v(b, 1e9)), q); }
+  for (const orden of ['', 'caras', 'baratas']) assert.equal(s(`q=IG-15 043&orden=${orden}`)[0].id, 'IG-15-043', 'la del código exacto, la primera');
+  const pag = async (u) => (await get(u)).text(), pulsado = (t) => /name="orden" value="(\w*)" checked/.exec(t)?.[1];
+  const caras = await pag('/cartas?orden=caras'); assert.equal(pulsado(caras), 'caras'); assert.doesNotMatch(caras, /data-edicion=/); assert.equal(pulsado(await pag('/cartas')), undefined);
+  assert.match(await pag('/'), /href="\/cartas\?precio=venta&amp;orden=caras"/);
+});
+
+test('Cartas: Expansión solo ofrece las de la serie elegida, y una que no encaja se quita', async () => {
+  const pag = async (u) => (await get(u)).text(), opciones = (t) => [.../<select id="f-set"[^]*?<\/select>/.exec(t)[0].matchAll(/<option value="([^"]+)"/g)].map((m) => D.serieDe(D.setByCode.get(m[1])));
+  const go = await pag('/cartas?serie=go&set=FF'); assert.deepEqual([...new Set(opciones(go))], ['go']); assert.doesNotMatch(go, /Ninguna carta coincide|data-quita="set"|set=FF/); assert.match(go, /data-quita="serie"/);
+  assert.equal(new Set(opciones(await pag('/cartas'))).size, new Set(D.sets.map(D.serieDe)).size);
+  assert.match(await pag('/cartas?serie=eu&set=FF'), /data-quita="set"/); assert.match(await pag('/cartas?set=FF'), /data-quita="set"/);
+  const q = new URLSearchParams('serie=nada&set=FF'); D.cuadraSerie(q); assert.equal(q.get('set'), 'FF', 'una serie que no existe no cuenta');
+});
+
+test('Precios de su rareza: si dice que el tramo va marcado, hay uno marcado', async () => {
+  const l = D.cards.filter((c) => c.price && c.rar); for (const c of l.filter((x, i) => !(i % Math.ceil(l.length / 25)))) { const t = await (await get(`/carta/${c.id}`)).text(); assert.equal((t.match(/class="is-here"/g) ?? []).length, /va marcado/.test(t) ? 1 : 0, c.id); }
+});
+
+test('sin cuenta, el CSV sale igual que con ella, y el panel de la copia solo está para quien no ha entrado', async () => {
+  resetLimits(); const ck = await signup('Domon'), items = [{ card: '1-1-001', qty: 2, cond: 'NM', paid: 350, note: '=1+1' }, { card: 'FF-001', qty: 1 }]; await api('/api/coleccion/fusionar', { items }, ck);
+  const r = await api('/parcial/csv', { items }); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /^text\/csv/); const bytes = async (x) => Buffer.from(await x.arrayBuffer());
+  assert.deepEqual(await bytes(r), await bytes(await get('/coleccion.csv', ck)));
+  assert.match(await (await get('/coleccion')).text(), /data-copia-abre[^]*data-guarda-copia[^]*data-abre-copia[^]*data-csv/); assert.doesNotMatch(await (await get('/coleccion', ck)).text(), /data-copia-abre|data-csv/);
+});
+
+test('cambiar la contraseña: pide la actual, cierra las demás sesiones y tiene tope de intentos', async () => {
+  resetLimits(); const ck = await signup('Hijikata'), entra = (clave) => form('/entrar', { nombre: 'Hijikata', clave }), otra = (await entra('contrasena-larga')).headers.get('set-cookie').split(';')[0], ajena = await signup('Tsunami');
+  const cambia = (clave, nueva, o = { cookie: ck }) => form('/cuenta/clave', { clave, nueva }, o), dentro = async (c) => (await get('/api/coleccion', c)).status;
+  assert.equal((await cambia('contrasena-larga', 'otra-mas-larga', {})).status, 401); assert.equal((await cambia('contrasena-larga', 'otra-mas-larga', { cookie: ck, origin: 'https://malo.example' })).status, 403);
+  const mal = await cambia('no-es-esta', 'otra-mas-larga'); assert.equal(mal.status, 422); assert.match(await mal.text(), /id="clave-actual-e"/); const corta = await cambia('contrasena-larga', 'corta'); assert.equal(corta.status, 422); assert.match(await corta.text(), /id="clave-nueva-e"/);
+  assert.equal(await dentro(otra), 200, 'un intento fallido no cierra nada');
+  const bien = await cambia('contrasena-larga', 'otra-mas-larga'); assert.equal(bien.status, 303); assert.equal(bien.headers.get('location'), '/cuenta?hecho=clave');
+  assert.deepEqual([await dentro(ck), await dentro(otra), await dentro(ajena)], [200, 401, 200]); assert.equal((await entra('contrasena-larga')).status, 401); assert.equal((await entra('otra-mas-larga')).status, 303);
+  let ultimo; for (let i = 0; i < 9; i++) ultimo = await cambia('no-es-esta', 'otra-mas-larga'); assert.equal(ultimo.status, 429); resetLimits();
+  assert.doesNotMatch(await (await get('/cuenta', ck)).text(), /app del ordenador/);
+});
+
+test('Cartas: sin elegir orden, y por expansión o nombre, primero las europeas; separadores solo si hay de las dos', async () => {
   const s = (q) => D.search(new URLSearchParams(q)).found;
   const esEu = (c) => D.setByCode.get(c.set).eu;
   const baja = (l) => l.every((c, i) => !i || (l[i - 1].value ?? -1) >= (c.value ?? -1));
-  for (const q of ['', 'q=axel blaze', 'serie=go&rareza=SR', 'orden=caras', 'orden=noexiste']) {
+  for (const q of ['', 'q=axel blaze', 'serie=go&rareza=SR', 'orden=', 'orden=noexiste']) {
     const l = s(q), eu = l.filter(esEu), jp = l.filter((c) => !esEu(c));
     assert.ok(l.length > 5 && l.slice(0, eu.length).every(esEu) && baja(eu) && baja(jp), q);
   }
   assert.equal(s('').at(-1).value, null);
-  for (const orden of ['caras', 'baratas', 'set', 'nombre']) {
+  for (const orden of ['', 'set', 'nombre']) {
     const l = s(`q=mark evans&orden=${orden}`), eu = l.filter(esEu);
     assert.ok(eu.length > 0 && l.length > eu.length && l.slice(0, eu.length).every(esEu), orden);
   }
@@ -615,7 +655,7 @@ test('Cartas: primero las europeas y luego las demás en cualquier orden, con se
   assert.ok(s('orden=set').every((c, i, l) => !i || l[i - 1].rank <= c.rank));
   const t = await (await get('/cartas?q=axel')).text();
   assert.doesNotMatch(t, /data-grupo/); assert.match(t, /data-edicion="eu"[\s\S]*Edición europea[\s\S]*data-edicion="jp"[\s\S]*Ediciones japonesas/);
-  assert.match(t, /value="" checked/); assert.match(t, /class="price price-[lr]"><b><span class="vh">unos /);
+  assert.match(t, /class="price price-[lr]"><b><span class="vh">unos /);
   const soloGo = await (await get('/cartas?serie=go')).text(); assert.doesNotMatch(soloGo, /data-edicion=/);
   const soloEu = await (await get('/cartas?serie=eu')).text(); assert.doesNotMatch(soloEu, /data-edicion=/); assert.match(soloEu, /data-card="FF-/);
   const g = await (await get('/cartas?orden=set')).text(); assert.match(g, /data-grupo="FF"/); assert.match(g, /value="set" checked/); assert.match(g, /data-have/);
@@ -765,4 +805,59 @@ test('el carné del Raimon en blanco: sin número, con sus dos caras y sin entra
   const c = D.cardById.get('IG-P4-000'); assert.equal(c.name, 'Carné del Raimon en blanco');
   const t = await (await get('/carta/IG-P4-000')).text(); assert.match(t, /sin número/); assert.match(t, /No lleva/); assert.doesNotMatch(t, /000 de 32/);
   const { impreso } = await import('../public/js/lector.js'); assert.deepEqual(impreso('IG-P4', '000', 32), []); assert.equal(impreso('IG-P4', '001', 32)[0], 'P4-001');
+});
+
+/* ---------- precios: de dónde salen y cómo se explican ---------- */
+/** Pone otro precio a una carta mientras dura la prueba, para no depender de los del día. */
+async function conPrecio(id, precio, obs, prueba) {
+  const c = D.cardById.get(id), antes = { price: c.price, value: c.value, obs: c.obs, noPriceReason: c.noPriceReason }, copia = D.prices[id];
+  Object.assign(c, { price: precio, value: precio.v, obs, noPriceReason: null }); D.prices[id] = { ...precio, obs };
+  try { await prueba(await (await get(`/carta/${id}`)).text(), c); } finally { Object.assign(c, antes); D.prices[id] = copia; }
+}
+const obsDe = (x) => ({ k: 'oferta', eur: 1, orig: 1, cur: 'EUR', src: 'Vinted', url: 'https://www.vinted.es/items/1', d: null, seen: '2026-12-24', t: '', ...x });
+const llano = (t) => t.replace(/<[^>]+>/g, ' ').replace(/[\s ]+/g, ' ');
+
+test('lo que pide un solo vendedor y lo que estima un coleccionista se explican y no pasan por venta', async () => {
+  await conPrecio('FF-001', { k: 'r', v: 22, lo: 14, hi: 40, n: 1, pide: 40, cmp: [['edicion', 22, 'francesa'], ['tienda', 14, '2015']] }, [obsDe({ eur: 40 })], (t) => {
+    assert.match(t, /pk-r">orientativo</); assert.match(llano(t), /un vendedor, que pide 40,00 €\. Es más del doble de lo comparable: 22,00 € en edición francesa y 14,00 € en una tienda en 2015/); assert.match(llano(t), /entre 14,00 € y 40,00 €/);
+  });
+  await conPrecio('FF-001', { k: 'r', v: 20, est: { d: '2026-12-27', nota: 'según ventas pasadas en Wallapop' }, pide: 40, cmp: [['tienda', 14, '2015']] }, [obsDe({ eur: 40 })], (t, c) => {
+    assert.match(t, /pk-r">estimado</); assert.match(llano(t), /Lo estima un coleccionista, según ventas pasadas en Wallapop\. Apuntado el 27 dic 2026; no es una venta comprobada\. Ahora se pide desde 40,00 €/); assert.ok(!D.vendida(c) && !D.fiable(c));
+    assert.match(t.slice(t.indexOf('class="obs"')), /40,00 €/, 'el anuncio se sigue viendo');
+  });
+});
+
+test('la media de ventas dice la verdad sobre el peso de cada fecha', async () => {
+  const v = (d) => obsDe({ k: 'venta', eur: 10, d }); const p = { k: 'v', v: 10, n: 2 };
+  await conPrecio('1-1-001', p, [v('2026-03-05'), v(null)], (t) => { assert.doesNotMatch(t, /más peso para la reciente/); assert.match(t, /La que no tiene fecha cuenta como de hace un año/); });
+  await conPrecio('1-1-001', p, [v('2026-03-05'), v('2025-01-01')], (t) => assert.match(t, /con más peso para la reciente/));
+  await conPrecio('1-1-001', { ...p, n: 3 }, [v(null), v(null), v(null)], (t) => assert.match(t, /Mediana de 3 ventas en Vinted, sin fecha/));
+});
+
+test('un anuncio que no cuenta lo dice y no sale en su mercado', async () => {
+  await conPrecio('1-1-001', { k: 'v', v: 70, n: 1 }, [obsDe({ k: 'venta', eur: 70 }), obsDe({ eur: 5, aparte: 'dudosa', url: 'https://www.vinted.es/items/2' }), obsDe({ k: 'lote', eur: 3, lote: [10, 12], aparte: 'lote', url: 'https://www.vinted.es/items/3' })], (t, c) => {
+    assert.match(t, /sin el código a la vista, no cuenta/); assert.match(t, /12 cartas\. Ya tiene precio propio, no cuenta/); assert.match(t, /Ver 2 anuncios que no cuentan/); assert.match(llano(t), /10,00 € [^€]*lote 12 cartas/, 'un lote que no se usa enseña su precio'); assert.equal(D.byMarket(c).find((m) => m.name === 'Europa').nAsk, 0);
+  });
+});
+
+test('una promo sin rareza confirmada no dice que se compara con las de su rareza', async () => {
+  await conPrecio('P-13', { k: 'r', v: 4.62, lo: 2.42, hi: 7.68, n: 41, grupo: 'promo' }, [], (t) => { assert.match(t, /mediana de 41 promos de su serie;/); assert.doesNotMatch(t, /41 cartas de su serie y rareza/); });
+});
+
+test('toda fuente cae en un mercado, también una nueva', () => {
+  const en = (o) => D.byMarket({ obs: [obsDe(o)] }).find((m) => m.nAsk)?.name;
+  for (const src of ['Yahoo! Subastas', 'Yahoo! Segunda mano', 'Rakuten', 'Kakaku', 'Suruga-ya', 'Hatatoy']) assert.equal(en({ src }), 'Japón', src);
+  assert.equal(en({ src: 'Leboncoin' }), 'Europa'); assert.equal(en({ src: 'eBay', cur: 'JPY' }), 'eBay');
+  assert.equal(en({ src: 'Una nueva', cur: 'JPY' }), 'Japón'); assert.equal(en({ src: 'Una nueva', url: 'https://tienda.co.jp/1' }), 'Japón'); assert.equal(en({ src: 'Una nueva' }), 'Europa');
+});
+
+test('la portada no destaca una venta que ya no representa el precio', async () => {
+  assert.ok(D.representa({ value: 10 }, { eur: 20 }) && D.representa({ value: 10 }, { eur: 5 })); assert.ok(!D.representa({ value: 3.06 }, { eur: 39.09 }) && !D.representa({ value: null }, { eur: 5 }));
+  for (const { c, o } of D.lastSold) assert.ok(D.representa(c, o), c.id); assert.match(await (await get('/')).text(), /Lo que se pagó por cada una ese día/);
+});
+
+test('/metodo: pocas fuentes, con nombre limpio, y una sola versión sobre los lotes', async () => {
+  const t = await (await get('/metodo')).text(); const tabla = t.slice(t.indexOf('Precios leídos</th>'), t.indexOf('</table>')); const webs = [...tabla.matchAll(/<th scope="row">([^<]+)</g)].map((m) => m[1]);
+  assert.ok(webs.length >= 8 && webs.length <= 12, webs.join(', ')); assert.equal(new Set(webs).size, webs.length); for (const w of webs) assert.doesNotMatch(w, /[()぀-ヿ一-龯]|\.(?:com|jp|nl|shop|store)/, w);
+  assert.doesNotMatch(t, /los lotes, los mazos y los sobres se descartan/); assert.match(t, /Los lotes solo se usan si la carta no se ha visto suelta/);
 });

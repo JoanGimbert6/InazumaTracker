@@ -22,7 +22,7 @@ class Carta {
     this.caja = caja; const c = this.carta = caja.querySelector('.c3d-carta'); const f = this.frente = c.querySelector('.c3d-frente');
     this.img = f.querySelector('img:not(.previa)');
     for (let i = 0; i < 4; i++) c.prepend(el('span', `c3d-canto c3d-canto-${i}`));
-    const d = el('div', 'c3d-cara c3d-dorso'); d.append(el('img', '', { alt: '', draggable: false, referrerPolicy: 'no-referrer' })); c.append(d); this.dorso();
+    const d = el('div', 'c3d-cara c3d-dorso'); d.append(el('img', '', { alt: '', draggable: false })); c.append(d); this.dorso();
     this.foil = el('span', 'c3d-foil'); this.luz = el('span', 'c3d-luz'); f.append(this.foil, this.luz); this.luzD = el('span', 'c3d-luz'); d.append(this.luzD);
     this.suelo = caja.querySelector('.c3d-suelo'); if (this.img) this.img.draggable = false;
     // Las caras se pintan a varias veces su tamaño y se reducen: al girar, el navegador las aplana a 1x y sin esto se ven borrosas
@@ -114,9 +114,9 @@ export const de = (caja) => vivas.get(caja);
 export function carta3d({ src, w, h, previa = '', srcset = juego(src, w), sizes = '', rar = '', variante = '', alt = '', nombre = '', codigo = '', serie = 'ie', detras = '', gira = false, entra = false, reposo = false, libre = false, ampliar = false }) {
   const caja = el('div', 'c3d'); const d = caja.dataset; d.brillo = brillo(rar, variante); d.serie = serie; d.talla = talla(w, h); if (detras) d.dorso = detras; if (gira) d.gira = ''; if (entra) d.entra = ''; if (reposo) d.reposo = ''; if (libre) d.libre = ''; if (ampliar) d.ampliar = '';
   caja.classList.toggle('is-wide', w > h); const hueco = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); hueco.setAttribute('viewBox', formato(w, h)); d.px = Math.min(w, h); hueco.setAttribute('class', 'c3d-talla'); hueco.setAttribute('aria-hidden', 'true');
-  const img = el('img', '', { alt, decoding: 'async', referrerPolicy: 'no-referrer' }); if (srcset) { img.sizes = sizes || `${w > h ? ANCHO_H : ANCHO}px`; img.srcset = srcset; } img.src = src;
+  const img = el('img', '', { alt, decoding: 'async' }); if (srcset) { img.sizes = sizes || `${w > h ? ANCHO_H : ANCHO}px`; img.srcset = srcset; } img.src = src;
   const sin = el('span', 'c3d-sin'); sin.setAttribute('aria-hidden', 'true'); sin.append(el('b', '', { textContent: nombre || alt.replace(/^Carta /, '') }), el('span', '', { textContent: codigo }));
-  const f = el('div', 'c3d-cara c3d-frente'); f.append(sin); if (previa) f.append(el('img', 'previa', { src: previa, alt: '', referrerPolicy: 'no-referrer' })); f.append(img); const c = el('div', 'c3d-carta'); c.append(hueco, f); caja.append(el('span', 'c3d-suelo'), c);
+  const f = el('div', 'c3d-cara c3d-frente'); f.append(sin); if (previa) f.append(el('img', 'previa', { src: previa, alt: '' })); f.append(img); const c = el('div', 'c3d-carta'); c.append(hueco, f); caja.append(el('span', 'c3d-suelo'), c);
   caja.tabIndex = 0; caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', `${alt}. Flechas izquierda y derecha para girarla${ampliar ? ', Intro para ampliarla' : ''}.`);
   activa(caja); return caja;
 }

@@ -2,6 +2,7 @@
 // Las imágenes son las de Victory Road de la wiki en español (Lista de Estadios y Campos) y las pide el navegador, como las cartas.
 // Si la wiki falla o tarda, se ve una de las nuestras: public/img/campo-N.webp (pipeline/prepara_estadios.py). Es el último dato de cada fila.
 // Cada carta distinta vale 1 punto y cada expansión completa, 50 más: con el catálogo entero son unos 9.200. Los últimos cuestan a propósito.
+import { politica } from './imagen.js';
 export const ESTADIOS = [
   ['La ribera del río', 0, '4/45/Ribera_del_r%C3%ADo_VR.jpg', 20260713120525, 1],
   ['Instituto Raimon', 15, '8/82/Instituto_Raimon_original_VR.jpg', 20260713120058, 0],
@@ -23,8 +24,12 @@ export const ESTADIOS = [
 ].map(([nombre, desde, ruta, ver, propio], n) => ({ n, nombre, desde, ruta, ver, propio }));
 const local = (n, chica) => `/img/campo-${ESTADIOS[n].propio}${chica ? '-s' : ''}.webp`;
 const wiki = (n, w) => { const { ruta, ver } = ESTADIOS[n]; return `https://static.wikia.nocookie.net/inazuma/images/${ruta}/revision/latest${w < 1900 ? `/scale-to-width-down/${w}` : ''}?cb=${ver}&path-prefix=es`; };
-/** Pone un estadio en una imagen, a `w` píxeles de ancho, y si no llega usa la copia propia. */
-function pon(i, n, w) { i.referrerPolicy = 'no-referrer'; i.dataset.estadio = ''; i.onerror = () => { i.onerror = null; i.src = local(n, w < 400); }; i.src = wiki(n, w); return i; }
+/** Pone un estadio en una imagen, a `w` píxeles de ancho. Si falla lo pide otra vez con la otra política y, si no llega o se queda colgado, usa la copia propia. */
+function pon(i, n, w) {
+  let k = 0; const url = wiki(n, w), pide = () => { i.referrerPolicy = politica(k); i.src = url; }, copia = () => { i.onerror = null; i.src = local(n, w < 400); };
+  i.dataset.estadio = ''; i.onerror = () => (k++ ? copia() : pide()); pide();
+  setTimeout(() => { if (i.src === url && !i.complete && (i.loading !== 'lazy' || i.getBoundingClientRect().top < innerHeight)) copia(); }, 5000); return i;
+}
 export const EXTRA = 50;
 /** `ids`: cartas que se tienen. `expansiones`: { código: cuántas cartas tiene, sin variantes }. */
 export function puntos(ids, expansiones = {}) {
@@ -44,11 +49,11 @@ const e = (t, c, x) => { const n = document.createElement(t); if (c) n.className
 function pinta(n) {
   const c = document.querySelector('.campo'); if (!c || c.dataset.n === String(n)) return; c.dataset.n = n;
   let ya = false, puesta = false; const sigue = () => c.dataset.n === String(n);
-  const trae = (src, f, mal) => { const i = new Image(); i.alt = ''; i.fetchPriority = 'low'; i.referrerPolicy = 'no-referrer'; i.onload = () => { if (sigue()) f(i); }; i.onerror = mal; i.src = src; };
+  const trae = (src, f, mal, k = 0) => { const i = new Image(); i.alt = ''; i.fetchPriority = 'low'; i.referrerPolicy = politica(k); i.onload = () => { if (sigue()) f(i); }; i.onerror = mal; i.src = src; };
   const repuesto = () => { if (!puesta && sigue()) trae(local(n), (i) => { if (!puesta) c.replaceChildren(i); }); };
-  // la wiki rechaza alguna petición suelta: se prueba cuatro veces, con y sin reducir, antes de tirar de la copia
+  // la wiki rechaza alguna petición suelta: se prueba cuatro veces, con y sin referer, primero reducida y luego entera, antes de tirar de la copia
   const w = Math.max(1280, innerWidth * devicePixelRatio, innerHeight * devicePixelRatio * 1.5) | 0;
-  const prueba = (k = 0) => trae(wiki(n, k % 2 ? 1920 : w), (i) => { puesta = true; c.replaceChildren(i); }, () => (k < 3 ? setTimeout(() => sigue() && prueba(k + 1), 300 * 2 ** k) : repuesto()));
+  const prueba = (k = 0) => trae(wiki(n, k > 1 ? 1920 : w), (i) => { puesta = true; c.replaceChildren(i); }, () => (k < 3 ? setTimeout(() => sigue() && prueba(k + 1), 300 * 2 ** k) : repuesto()), k);
   const pide = () => { if (ya || !sigue()) return; ya = true; prueba(); setTimeout(repuesto, 3500); };
   // las cartas primero: el fondo se pide cuando ya está lo demás
   if (document.readyState === 'complete') pide(); else { addEventListener('load', pide, { once: true }); setTimeout(pide, 1500); }

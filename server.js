@@ -231,7 +231,7 @@ const parsePage = (v) => Math.max(1, Math.min(200, Math.trunc(Number(v)) || 1));
 const get = Object.assign(Object.create(null), {
   '/': async (c) => V.home(await loadMine(c)),
   '/cartas': async (c) => {
-    await loadMine(c);
+    await loadMine(c); D.cuadraSerie(c.q);
     const r = D.search(c.q, c.mine); const page = parsePage(c.q.get('p'));
     return c.q.get('parcial') ? V.results(c, r, page) : V.catalog(c, r, page);
   },
@@ -245,11 +245,7 @@ const get = Object.assign(Object.create(null), {
   '/registro': (c) => (c.user ? redirect(c, '/coleccion') : V.register(c, {})),
   '/cuenta': async (c) => (c.user ? V.account(await loadMine(c)) : redirect(c, '/entrar')),
   '/cuenta/foto': (c) => sirveRetrato(c, need(c).id),
-  '/coleccion.csv': async (c) => {
-    if (!c.user) return redirect(c, '/entrar');
-    c.res.setHeader('content-disposition', 'attachment; filename="inazumatracker.csv"');
-    return send(c, 200, V.csv(D.summary(await db.itemsOf(c.user.id))), 'text/csv; charset=utf-8');
-  },
+  '/coleccion.csv': async (c) => (c.user ? enCsv(c, await db.itemsOf(c.user.id)) : redirect(c, '/entrar')),
   '/cuenta/copia.json': async (c) => {
     const l = await db.itemsOf(need(c).id); c.res.setHeader('content-disposition', `attachment; filename="inazumatracker-${new Date().toISOString().slice(0, 10)}.json"`);
     return json(c, { app: 'InazumaTracker', version: 1, coleccion: Object.fromEntries(l.map((i) => [i.card, { q: i.qty, ...(i.cond && { c: i.cond }), ...(i.paid != null && { p: i.paid }), ...(i.note && { n: i.note }) }])) });
@@ -258,6 +254,8 @@ const get = Object.assign(Object.create(null), {
   '/parcial/ebay': async (c) => { const k = D.cardById.get(c.q.get('carta')); if (!k) throw new Bad(404, 'Esa carta no existe.'); limit(`ebay:${c.ip}`, 120, 10 * 60e3); return V.enEbay(c, await anuncios(k, D.setByCode.get(k.set))); },
   '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /buzon\nDisallow: /*parcial=\nDisallow: /parcial/\n', 'text/plain; charset=utf-8'),
 });
+/** La colección en CSV, igual con cuenta que con lo que manda el navegador. */
+const enCsv = (c, items) => { c.res.setHeader('content-disposition', 'attachment; filename="inazumatracker.csv"'); return send(c, 200, V.csv(D.summary(items)), 'text/csv; charset=utf-8'); };
 /** Lo que ha apuntado la gente de una carta. Si la base falla, la ficha se enseña igual. */
 const apuntados = async (k) => { if (V.SIN_CUENTAS) return []; try { return await db.reportsOf(k.id); } catch (e) { console.error(e); return []; } };
 const need = (c) => { if (!c.user) throw new Bad(401, 'Entra en tu cuenta para guardar esto.'); return c.user; };
@@ -303,6 +301,13 @@ const post = Object.assign(Object.create(null), {
     if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return mal('La contraseña no coincide.');
     return await db.ponCorreo(u.id, correo) ? redirect(c, '/cuenta?hecho=correo') : mal('Ese correo ya está en otra cuenta.');
   },
+  '/cuenta/clave': async (c) => {
+    const u = need(c); const b = await body(c.req, 5000), nueva = str(b.nueva); await tope(`cl:${c.ip}:${u.id}`, 8, 6e5);
+    const mal = async (e) => V.account(await loadMine(c), e, 422);
+    if (!(await db.checkPassword(u.id, str(b.clave).slice(0, 200)))) return mal({ actualError: 'La contraseña no coincide.' });
+    if (nueva.length < 10 || nueva.length > 200) return mal({ nuevaError: 'Pon de 10 a 200 caracteres.' });
+    await db.cambiaClave(u.id, nueva, c.token); return redirect(c, '/cuenta?hecho=clave');
+  },
   '/cuenta/foto': async (c) => {
     const u = need(c); await tope(`f:${u.id}`, 30, 6e5); const partes = []; let n = 0;
     for await (const x of c.req) { n += x.length; if (n <= MAX_RETRATO) partes.push(x); else if (n > 20 * MAX_RETRATO) break; }
@@ -320,12 +325,13 @@ const post = Object.assign(Object.create(null), {
     if (!V.SIN_BUZON) B.borraTodo(u.id); await db.deleteUser(u.id); if (!V.SIN_BUZON) B.publica(); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/');
   },
   '/parcial/cartas': async (c) => {
-    limit(`p:${c.ip}`, 60, 6e4);
+    limit(`p:${c.ip}`, 60, 6e4); D.cuadraSerie(c.q);
     const { valid: i } = cleanItems((await body(c.req, MAX_COLLECTION_BODY)).items); c.mine = new Map(i.map((x) => [x.card, x.qty]));
     return V.results(c, D.search(c.q, c.mine), parsePage(c.q.get('p')));
   },
   '/parcial/resumen': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return send(c, 200, V.mini(D.summary(cleanItems((await body(c.req, MAX_COLLECTION_BODY)).items).valid))); },
   '/parcial/perfil': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return V.perfilDatos(c, D.summary(cleanItems((await body(c.req, MAX_COLLECTION_BODY)).items).valid)); },
+  '/parcial/csv': async (c) => { limit(`p:${c.ip}`, 60, 6e4); return enCsv(c, cleanItems((await body(c.req, MAX_COLLECTION_BODY)).items).valid); },
   '/parcial/coleccion': async (c) => { limit(`pc:${c.ip}`, 240, 6e4); const b = await body(c.req, MAX_COLLECTION_BODY); return V.collectionPart(c, D.summary(cleanItems(b.items).valid), verCol(b.ver)); },
   '/api/coleccion': async (c) => {
     const u = need(c); const b = await body(c.req, 5000);

@@ -29,7 +29,7 @@ const recorte = (f) => {
 
 test('la página carga el lector y explica cuándo funciona la cámara', async () => {
   const r = await fetch(`${base}/escanear`), t = await r.text(); assert.equal(r.status, 200);
-  assert.match(t, /capture="environment"/); assert.doesNotMatch(t, /HTTPS|localhost/); assert.doesNotMatch(t, /style="|onclick=|<script>/);
+  assert.doesNotMatch(t, /capture=/); assert.doesNotMatch(t, /HTTPS|localhost/); assert.doesNotMatch(t, /style="|onclick=|<script>/);
   assert.match(r.headers.get('content-security-policy'), /worker-src 'self'/); assert.match(r.headers.get('permissions-policy'), /camera=\(self\)/);
   assert.match(await (await fetch(base)).text(), /href="\/escanear"/);
   const l = /data-lector="([^"]+)"/.exec(t)[1]; for (const u of [l, '/js/escaner.js', '/js/lector-worker.js', '/js/lector.js', '/js/red.js', '/js/ojo.js', '/js/mirada.js', '/datos/marco.bin', '/datos/huella.bin', '/datos/huellas.bin', '/css/escaner.css']) assert.equal((await fetch(base + u)).status, 200, u);
@@ -95,6 +95,10 @@ test('siempre dice qué pasa cuando no se lee', async () => {
   globalThis.document ??= { createElement: () => ({ getContext: () => ({}) }) }; const { consejo } = await import('../public/js/mirada.js'); const v = { p: 1, luz: 120, brillo: 0, letra: 9, ancho: 700, borrosa: false }, c = (o, m = false) => consejo(o && { ...v, ...o }, { H: 720, movil: m });
   assert.match(c(null), /No encuentro la carta/); assert.match(c({ p: .2 }), /No encuentro la carta/); assert.match(c({ luz: 20 }), /poca luz/); assert.match(c({ brillo: .2 }), /brillo/); assert.match(c({ letra: 3, ancho: 250 }), /Acércala/);
   assert.match(c({ borrosa: true }), /no enfoca tan cerca/); assert.match(c({ borrosa: true }, true), /Aléjala/); assert.match(c({ letra: 5, ancho: 400 }), /no llega a leer/); assert.ok(c({}).length > 5);
+});
+test('de una foto que no sale solo dice lo que sabe', async () => {
+  globalThis.document ??= { createElement: () => ({ getContext: () => ({}) }) }; const { pistaFoto } = await import('../public/js/mirada.js'), v = { p: 1, luz: 120, borrosa: false };
+  assert.equal(pistaFoto(undefined), ''); assert.equal(pistaFoto(v), ''); assert.match(pistaFoto({ p: .1 }), /No veo ninguna carta.*buena luz/); assert.match(pistaFoto({ ...v, luz: 20 }), /muy oscura/); assert.match(pistaFoto({ ...v, borrosa: true }), /borrosa/);
 });
 test('sabe si el trozo del código está borroso', () => {
   const w = 200, h = 80, haz = (k, n) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = 135 + 75 * Math.tanh(k * Math.sin(2 * Math.PI * x / n)); d.set([v, v, v, 255], 4 * (y * w + x)); } return { d, w, h, alto: 16 }; };

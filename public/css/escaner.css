@@ -112,7 +112,14 @@
   /* con el resultado delante, la cámara sigue abierta pero no ocupa sitio */
   .escaner:is([data-estado="hallada"], [data-estado="duda"], [data-estado="mano"]) .esc-escena { height: 0; min-height: 0; visibility: hidden; margin-block: calc(-1 * var(--space-md)) 0; }
   .esc-hallada { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: var(--space-md); }
-  .esc-hoja .esc-act { display: grid; }
+  .esc-hoja { scroll-margin-bottom: calc(var(--esc-pie) + var(--space-lg)); }
+  .escaner[data-estado="ajusta"] { --esc-alto: max(300px, calc(100dvh - 330px - var(--esc-pie))); }
+  .escaner[data-estado="ajusta"] .esc-guia { inset-block: 56px 82px; width: min(86%, calc((var(--esc-alto) - 138px) * .715)); }
+  /* el botón principal y el que se queda sin pareja, a todo lo ancho */
+  .esc-hoja .esc-act { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .esc-hoja .esc-act .btn { padding-inline: var(--space-xs); }
+  .esc-hoja .esc-act .btn:is(:first-child, :last-child:nth-child(even)) { grid-column: 1 / -1; }
+  .esc-mifoto { white-space: normal; font-size: var(--text-sm); }
   .esc-op { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .is-escaner .toast { width: max-content; }
