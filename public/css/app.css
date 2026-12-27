@@ -415,11 +415,11 @@ html:not(.js) [data-exp-busca] { display: none; }
 .tira-mandos .ico { border: 1.5px solid var(--color-ink); }
 .tira-mandos .ico:hover { background: var(--color-paper-2); }
 .ventas { gap: var(--space-xl); padding-block: 26px var(--space-xs); }
-.venta { flex: none; width: 270px; }
-.venta-m { width: 228px; }
-.venta-p { width: 190px; }
+.ventas { align-items: start; }
+.venta { flex: none; width: 190px; }
+.venta-f { margin-bottom: var(--space-xs); font-weight: 740; }
 .venta a, .cima a { display: grid; text-decoration: none; -webkit-user-drag: none; }
-b.venta-p { width: auto; margin-top: var(--space-md); font-size: 1.75rem; font-weight: 740; letter-spacing: -0.03em; line-height: 1.1; }
+b.venta-p { margin-top: var(--space-md); font-size: 1.75rem; font-weight: 740; letter-spacing: -0.03em; line-height: 1.1; }
 .venta-n { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .venta-d { overflow: hidden; color: var(--color-ink-2); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
 :is(.venta, .cima, .exp) a:hover .venta-n { text-decoration: underline 1px currentColor; text-underline-offset: 0.2em; }
@@ -913,7 +913,7 @@ tbody th a { font-weight: 600; }
   .vit-act .find { max-width: none; }
 
   .ventas { gap: var(--space-lg); }
-  .venta { width: 208px; } .venta-m { width: 180px; } .venta-p { width: 152px; }
+  .venta { width: 152px; }
   .tira-mandos { display: none; }
   .cima { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg) var(--space-md); padding: var(--space-xs) var(--gutter) 0; overflow: visible; }
   .cima li { width: auto; }

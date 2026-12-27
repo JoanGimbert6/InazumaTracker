@@ -851,9 +851,11 @@ test('toda fuente cae en un mercado, también una nueva', () => {
   assert.equal(en({ src: 'Una nueva', cur: 'JPY' }), 'Japón'); assert.equal(en({ src: 'Una nueva', url: 'https://tienda.co.jp/1' }), 'Japón'); assert.equal(en({ src: 'Una nueva' }), 'Europa');
 });
 
-test('la portada no destaca una venta que ya no representa el precio', async () => {
+test('últimas ventas: todas las que tienen fecha, de la más nueva a la más antigua, debajo de las más caras', async () => {
   assert.ok(D.representa({ value: 10 }, { eur: 20 }) && D.representa({ value: 10 }, { eur: 5 })); assert.ok(!D.representa({ value: 3.06 }, { eur: 39.09 }) && !D.representa({ value: null }, { eur: 5 }));
-  for (const { c, o } of D.lastSold) assert.ok(D.representa(c, o), c.id); assert.match(await (await get('/')).text(), /Lo que se pagó por cada una ese día/);
+  const l = D.lastSold.map((x) => x.o.d); assert.ok(l.length); assert.deepEqual(l, [...l].sort().reverse());
+  const conFecha = D.cards.filter((c) => c.obs.some((o) => o.k === 'venta' && o.d && !o.subasta && !o.danada && !o.espejo_de && !o.otra_edicion && o.seguridad !== 'baja')); assert.equal(l.length, conFecha.length);
+  const casa = await (await get('/')).text(); assert.ok(casa.indexOf('Las más caras vendidas') < casa.indexOf('Últimas ventas')); assert.deepEqual([...casa.matchAll(/class="venta-f" datetime="([^"]+)"/g)].map((m) => m[1]), l.slice(0, 14));
 });
 
 test('/metodo: pocas fuentes, con nombre limpio, y una sola versión sobre los lotes', async () => {
