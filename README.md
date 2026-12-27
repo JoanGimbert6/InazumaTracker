@@ -38,7 +38,7 @@ Con la variable `PRECIOS_AUTO`:
 
 ### Repaso diario
 
-`node herramientas/diario.mjs` vuelve a leer las tiendas que lo permiten en su `robots.txt` (hoy, hatatoy.shop y Card Shop Avalon), eBay por su API oficial si están `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` en `.env.local`, y los precios que la gente ha apuntado en la web. Recalcula, pasa las pruebas, guarda los datos en git y publica. Con `--sin-publicar` se queda en los datos. En Windows lo lanza cada día la tarea programada «InazumaTracker precios», y deja lo que ha hecho en `data/privado/diario.log`.
+`node herramientas/diario.mjs` vuelve a leer las tiendas que lo permiten en su `robots.txt` (hoy, hatatoy.shop y Card Shop Avalon) y los precios que la gente ha apuntado en la web. Recalcula, pasa las pruebas, guarda los datos en git y publica. Con `--sin-publicar` se queda en los datos. En Windows lo lanza cada día la tarea programada «InazumaTracker precios», y deja lo que ha hecho en `data/privado/diario.log`.
 
 ### Evolución mensual
 
@@ -46,7 +46,9 @@ Cada archivo de `data/historial/` es una medición: `{ "carta": [valor, tipo, ú
 
 ### eBay, Vinted y Wallapop
 
-No hay recogida automática: sus normas no la permiten. `data/vistos_eu.txt` es una lista leída a mano el 24 de diciembre de 2026, una línea por anuncio (`web|id|precio|fecha de venta|título con el código`). Se pueden añadir líneas y la app recalcula sola. Los precios por tipo de carta de Wallapop y Vinted están en `data/app/espana.json`. Para que eBay se actualice solo haría falta su API oficial, con claves propias.
+No hay recogida automática: sus normas no la permiten. `data/vistos_eu.txt` es una lista leída a mano el 24 de diciembre de 2026, una línea por anuncio (`web|id|precio|fecha de venta|título con el código`). Se pueden añadir líneas y la app recalcula sola. Los precios por tipo de carta de Wallapop y Vinted están en `data/app/espana.json`. La API oficial de eBay tampoco vale para esto: su contrato prohíbe calcular precios con sus anuncios. Sí se podrían enseñar aparte, con enlace y al momento.
+
+eBay no activa las claves de producción hasta tener una dirección donde avisar de cuentas borradas: es `/ebay/avisos`, con el código en `EBAY_AVISOS` (Vercel y `.env.local`). No guardamos datos de sus usuarios, así que solo contesta.
 
 ## Buzón de anuncios
 

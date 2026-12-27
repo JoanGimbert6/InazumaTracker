@@ -1,6 +1,6 @@
 // El repaso diario de precios: lee lo que se puede leer, recalcula, comprueba y publica.
 //   node herramientas/diario.mjs [--sin-publicar]
-// 1. Tiendas que lo permiten (pipeline/lee_tiendas.py) y, si hay claves, la API oficial de eBay (pipeline/ebay_browse.py).
+// 1. Tiendas que lo permiten (pipeline/lee_tiendas.py). eBay no: el contrato de su API prohíbe usar los anuncios para calcular precios.
 // 2. Los precios que ha apuntado la gente en la web -> data/lecturas/web.json. Solo cuentan los que llevan enlace o en los que coinciden dos personas.
 // 3. Recalcula con las comprobaciones de lib/actualiza.js. Si algo no cuadra, se quedan los de antes.
 // 4. Pasa las pruebas, guarda los datos en git y publica. Con cambios a medias en el código no publica.
@@ -24,7 +24,6 @@ function entorno() { const f = path.join(RAIZ, '.env.local'); return Object.from
 async function main() {
   const env = { ...entorno(), ...process.env }, antes = huellaLecturas(DATA);
   di(corre('python', ['-X', 'utf8', 'pipeline/lee_tiendas.py']).t);
-  if (env.EBAY_CLIENT_ID && env.EBAY_CLIENT_SECRET) di(corre('python', ['-X', 'utf8', 'pipeline/ebay_browse.py'], { env }).t);
   if (env.TURSO_DATABASE_URL) {
     try {
       const { filas } = await turso({ url: env.TURSO_DATABASE_URL, token: env.TURSO_AUTH_TOKEN }).pide('SELECT user_id, card, cents, kind, source, url, seen FROM reports ORDER BY id');

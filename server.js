@@ -413,6 +413,13 @@ function serveFile(c, entry) {
   c.res.end(c.req.method === 'HEAD' ? undefined : payload);
 }
 
+/** eBay exige una dirección donde avisar de las cuentas que se borran para activar las claves. No guardamos nada de sus usuarios: basta con contestar. */
+function avisoEbay(c) {
+  if (c.req.method === 'POST') { c.req.resume(); c.res.writeHead(204, secHeaders()); return c.res.end(); }
+  const reto = str(c.q.get('challenge_code')); if (c.req.method !== 'GET' || !reto || reto.length > 500) throw new Bad(400, 'Falta el código de eBay.');
+  return json(c, { challengeResponse: createHash('sha256').update(reto).update(process.env.EBAY_AVISOS).update('https://inazumatracker.vercel.app/ebay/avisos').digest('hex') });
+}
+
 export const server = http.createServer(async (req, res) => {
   const c = { req, res, ip: clientIp(req) };
   try {
@@ -424,6 +431,7 @@ export const server = http.createServer(async (req, res) => {
     if ((V.SIN_CUENTAS && DE_CUENTAS.test(p)) || (V.SIN_BUZON && delBuzon(p))) throw new Bad(404, 'Esta página no existe.');
     c.token = /(?:^|;\s*)s=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
     c.user = await db.sessionUser(c.token);
+    if (p === '/ebay/avisos' && process.env.EBAY_AVISOS) return avisoEbay(c);
     if (req.method === 'POST' && p === '/buzon/compartir') return await B.compartirSinApp(c, kit); // viene de fuera: no guarda nada
     if (req.method === 'POST') {
       checkCsrf(req);

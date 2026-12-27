@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-26",
+ "updated": "2026-12-27",
  "read": "2026-12-26",
- "lecturas": "cb87497f4725aaad82f6cdc8bf5d084283bb7a86",
+ "lecturas": "4c3aaf1d3859dfea6b68e9d82aa9289b303f90a5",
  "jpy": 173.21,
  "usd": 1.0695,
  "gbp": 0.83718,
@@ -9,7 +9,7 @@
  "lot_cards": 726,
  "fx_date": "2026-12-24",
  "listings": 2714,
- "used": 6457,
+ "used": 6462,
  "sold": 315,
  "cards": 4563,
  "floor": 1.73,
@@ -17,7 +17,7 @@
  "hand": {
   "eBay": 256,
   "Wallapop": 19,
-  "Vinted": 440,
+  "Vinted": 445,
   "Rakuten (anuncio en resultados de búsqueda)": 31,
   "Suruga-ya (vía Yahoo!ショッピング en el buscador)": 4,
   "Amazon.co.jp": 1,

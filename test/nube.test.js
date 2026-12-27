@@ -2,6 +2,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
 const mem = new DatabaseSync(':memory:'); let caida = false; const vistas = [];
@@ -73,4 +74,13 @@ test('borrar la cuenta no deja nada suyo', async () => {
   assert.equal((await form('/cuenta/borrar', { confirmar: 'Mamoru', clave: 'contrasena-larga' }, ck)).status, 303);
   for (const t of ['items', 'sessions', 'reports', 'correos', 'retratos']) assert.equal(mem.prepare(`SELECT count(*) n FROM ${t} WHERE user_id = ?`).get(id).n, 0, t);
   assert.equal(mem.prepare('SELECT count(*) n FROM users WHERE id = ?').get(id).n, 0);
+});
+
+test('avisos de eBay: contesta al reto y acepta los avisos, solo si hay código', async () => {
+  assert.equal((await fetch(`${base}/ebay/avisos?challenge_code=abc`)).status, 404); process.env.EBAY_AVISOS = 'codigo';
+  try {
+    const r = await fetch(`${base}/ebay/avisos?challenge_code=abc`); assert.match(r.headers.get('content-type'), /^application\/json/);
+    assert.equal((await r.json()).challengeResponse, createHash('sha256').update('abccodigohttps://inazumatracker.vercel.app/ebay/avisos').digest('hex'));
+    assert.equal((await fetch(`${base}/ebay/avisos`, { method: 'POST', body: '{}' })).status, 204); assert.equal((await fetch(`${base}/ebay/avisos`)).status, 400);
+  } finally { delete process.env.EBAY_AVISOS; }
 });
