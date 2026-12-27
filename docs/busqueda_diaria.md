@@ -29,3 +29,10 @@ Si falta el precio o la dirección, no la apuntes. No deduzcas, no redondees, no
 Lista JSON en `data/privado/busqueda/encontrado.json`, guardando cada poco:
 {"web","url","titulo","fragmento","busqueda","precio","moneda","cartas":["código"],"codigo_visible":true,"lote":1,"tipo":"oferta|venta|compra_tienda","prueba_venta":"","agotada":false,"fecha":"AAAA-MM-DD o null","edicion":"","duda":""}
 El precio tiene que salir en `titulo` o `fragmento`, o la fila se descarta sola. Unas 40 búsquedas y como mucho 25 minutos. Al acabar di: búsquedas hechas, filas con código, ventas, y qué búsquedas dan más fruto (para repetirlas cada día).
+
+## Búsquedas que dan fruto
+- Ventas de Mercari: `site:jp.mercari.com/item "イナズマイレブンGO" "<nombre japonés>" "イナズマレア" "売り切れ"`, un personaje cada vez, o `"IG-08" "※売り切れのためコメントできません"`. El precio tiene que ser el del anuncio, no el de los recomendados.
+- Ventas con fecha en Yahoo!フリマ: `site:paypayfleamarket.yahoo.co.jp/item "イナズマイレブン" "IG-" "購入日時"`. La fecha de `購入日時` es la de la venta.
+- Suruga-ya, venta y recompra: `site:suruga-ya.jp/product/detail ("IG-08 005" OR "IG-12 002") "イナズマイレブン"`, cinco o seis códigos cada vez. IG-03 e IG-04 salen como `"究極の絆編" "001/054"` (`シャイン` es IG-03 y `ダーク`, IG-04).
+- Wallapop: `site:es.wallapop.com/item "inazuma eleven"` con `"Referencia"`, `"Número de serie"` o `"Edición"`.
+- De Vinted, los buscadores casi no enseñan anuncios sueltos: no insistas.
