@@ -16,6 +16,7 @@ const pon = (f, t) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.w
 export function grupoDe(nombre, setDe) {
   if (nombre.startsWith('dorso-')) return 'eu';
   const id = nombre.replace(/-\d+-\d+\.webp$/, ''), s = setDe.get(id) ?? '';
+  if (id === 'IG-P4-000') return 'sueltas'; // llegó después: aparte, para no rehacer el paquete go-a
   if (s === 'UTC' || s === 'FI' || s === 'GC' || s === 'S2') return 'fr';
   if (s === 'FF' || s === 'S1') return 'eu';
   if (/^(?:1-|2-[12]$)/.test(s)) return 'ie-12';
