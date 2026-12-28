@@ -13,6 +13,8 @@ const { server, resetLimits, hitsSize, MAX_HITS } = await import('../server.js')
 const { db } = await import('../lib/db.js');
 const D = await import('../lib/data.js');
 const { csv, collectionBody } = await import('../lib/views.js');
+/** Los escaneos no están en git: en una copia recién bajada no se puede comprobar qué cartas tienen imagen. */
+const CON_ESCANEOS = fs.existsSync(path.join(import.meta.dirname, '..', 'data', 'escaneos'));
 let base;
 before(async () => { await new Promise((r) => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => { server.close(); server.closeAllConnections(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -737,7 +739,7 @@ test('Cartas: la cabecera con el nombre solo sale si se busca a esa persona', as
 });
 
 test('Cartas y expansión: solo se piden de entrada las primeras imágenes, y desde la página 3 se puede volver', async () => {
-  for (const [u, max] of [['/cartas', 4], ['/set/2-1', 6]]) { const t = await (await get(u)).text(); const i = [...t.matchAll(/<img ([^>]+)>/g)].map((m) => m[1]).filter((x) => /scale-to|revision|\/img\/carta\//.test(x)); assert.ok(i.filter((x) => /(^| )src=/.test(x)).length <= max, u); assert.ok(i.filter((x) => /data-src=/.test(x)).length > 40, u); }
+  for (const [u, max] of [['/cartas', 4], ['/set/2-1', 6]]) { const t = await (await get(u)).text(); const i = [...t.matchAll(/<img ([^>]+)>/g)].map((m) => m[1]).filter((x) => /scale-to|revision|\/img\/carta\//.test(x)); assert.ok(i.filter((x) => /(^| )src=/.test(x)).length <= max, u); if (CON_ESCANEOS) assert.ok(i.filter((x) => /data-src=/.test(x)).length > 40, u); }
   assert.match(await (await get('/cartas?p=3')).text(), /href="\/cartas\?p=2">Ver las anteriores/); assert.doesNotMatch(await (await get('/cartas')).text(), /Ver las anteriores/);
 });
 
@@ -782,8 +784,8 @@ test('marcar todas: añade las que faltan sin pisar las que ya estaban, y deshac
 test('las tres expansiones francesas están completas, con precio, y se encuentran por su nombre impreso', async () => {
   for (const [s, v] of [['UTC', 0], ['FI', 0], ['GC', 33]]) { const l = D.cardsOf.get(s); assert.equal(l.filter((c) => !c.var).length, 102, s); assert.equal(l.filter((c) => c.var).length, v, s); assert.ok(l.every((c) => c.price), s); }
   assert.ok(D.search(new URLSearchParams({ q: 'poing de la justice' })).found.some((c) => c.id === 'FI-101')); assert.ok(D.search(new URLSearchParams({ q: 'GC 055/100' })).found.some((c) => c.id === 'GC-055'));
-  for (const s of ['UTC', 'FI', 'GC', 'S2']) assert.ok(D.cardsOf.get(s).every((c) => c.var || c.set === 'GC' || !c.sinFoto), `${s}: todas con foto`); assert.equal(D.cardsOf.get('S2').length, 35); assert.ok([...D.cardsOf.get('ELR'), ...D.cardsOf.get('ELX')].every((c) => !c.sinFoto), 'licencias sin código: todas con imagen');
-  assert.match(await (await get('/carta/ELR-07')).text(), /está reconstruido/); assert.match(await (await get('/carta/GC-028-secreta')).text(), /versión normal/); for (const id of ['GC-028', 'ELR-04']) assert.doesNotMatch(await (await get(`/carta/${id}`)).text(), /nota-foto/);
+  if (CON_ESCANEOS) for (const s of ['UTC', 'FI', 'GC', 'S2']) assert.ok(D.cardsOf.get(s).every((c) => c.var || c.set === 'GC' || !c.sinFoto), `${s}: todas con foto`); assert.equal(D.cardsOf.get('S2').length, 35); if (CON_ESCANEOS) assert.ok([...D.cardsOf.get('ELR'), ...D.cardsOf.get('ELX')].every((c) => !c.sinFoto), 'licencias sin código: todas con imagen');
+  if (CON_ESCANEOS) { assert.match(await (await get('/carta/ELR-07')).text(), /está reconstruido/); assert.match(await (await get('/carta/GC-028-secreta')).text(), /versión normal/); } for (const id of ['GC-028', 'ELR-04']) assert.doesNotMatch(await (await get(`/carta/${id}`)).text(), /nota-foto/);
   const t = await (await get('/set/UTC')).text(); assert.match(t, /Solo salió en francés/); assert.match(await (await get('/carta/FI-101')).text(), /lang="fr">Poing de la Justice/);
 });
 
