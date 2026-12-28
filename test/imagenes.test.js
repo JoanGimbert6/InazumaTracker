@@ -53,7 +53,7 @@ test('con escaneos se usan los propios, con todas sus caras y tamaños, y el res
 });
 
 test('un escaneo pequeño no quita uno mucho más nítido de la wiki', () => {
-  const w = (a, b) => ['x.png', 1, a, b]; assert.equal(compensa([138, 192], w(1500, 2100)), false); assert.equal(compensa([138, 192], w(138, 192)), true); assert.equal(compensa([192, 138], w(275, 200)), true); assert.equal(compensa([400, 558], w(2000, 2800)), true); assert.equal(compensa([200, 279], undefined), true);
+  const w = (a, b) => ['x.png', 1, a, b]; assert.equal(compensa([138, 192], w(1500, 2100)), false); assert.equal(compensa([138, 192], w(138, 192)), true); assert.equal(compensa([192, 138], w(275, 200)), false); assert.equal(compensa([200, 279], w(220, 307)), true); assert.equal(compensa([400, 558], w(2000, 2800)), true); assert.equal(compensa([200, 279], undefined), true);
 });
 
 test('una dirección ya hecha vuelve a dar su imagen, sea propia o de la wiki', () => {

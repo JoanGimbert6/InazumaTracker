@@ -3,7 +3,7 @@
     python -X utf8 pipeline/prepara_estadios.py [--origen data/privado/estadios]
 
 Son imágenes del anime y de los juegos (Level-5), guardadas en data/privado/estadios, fuera de git. Aquí solo se quitan los rótulos y logos
-de encima y se amplían a 2560 px con Real-ESRGAN (el mismo programa que pipeline/amplia.py). El orden y los nombres están en public/js/estadio.js. Necesita Pillow, numpy y OpenCV.
+de encima y se amplían a 2560 px con Real-ESRGAN. El orden y los nombres están en public/js/estadio.js. Necesita Pillow, numpy y OpenCV.
 """
 import argparse, pathlib, subprocess, tempfile
 

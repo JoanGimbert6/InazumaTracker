@@ -6,7 +6,7 @@ Entrada:  data/privado/escaneos/<carpeta>/<archivo> (pipeline/baja_escaneos.py) 
 Salida:   data/escaneos/<id>-<cara>-<ancho>.webp (fuera de git) y data/app/escaneos.json (en git):
           {id: [[ancho, alto, tono, version], ...una por cara; null si esa cara no esta]}
   tono:    color medio (#rrggbb), para el hueco mientras carga
-  Las ampliadas (pipeline/amplia.py) llevan un quinto dato: el lado corto que tenia el escaneo antes de ampliarlo
+  Siempre la imagen original: no se amplian ni se retocan con IA, aunque sean pequenas
   version: hash del original y de como se ha preparado; cambia la direccion de la imagen si cambia el archivo
 Con --raiz escribe en otra copia del proyecto. Lo que ya esta hecho no se repite. Necesita Pillow y numpy.
 """
@@ -129,12 +129,9 @@ def mapa_de(origen):
 
 
 def prepara(tarea):
-    origen, salida, carta, cara, archivo, arreglo, ampliada, ver = tarea
+    origen, salida, carta, cara, archivo, arreglo, ver = tarea
     cid = carta["id"]
-    if ampliada:
-        im = Image.open(origen / "ampliadas" / f"{cid}-{cara}.png").convert("RGB")
-    else:
-        im = deshaz_ampliacion(abre(origen, archivo, arreglo, carta, cara))
+    im = deshaz_ampliacion(abre(origen, archivo, arreglo, carta, cara))
     if im.width > MAXIMO:
         im = im.resize((MAXIMO, round(im.height * MAXIMO / im.width)), Image.Resampling.LANCZOS)
     w, h = im.size
@@ -149,7 +146,7 @@ def prepara(tarea):
         q.save(tmp, "WEBP", quality=76 if a <= 480 else 80, method=6)
         os.replace(tmp, f)
         pesos[a] = f.stat().st_size
-    return cid, cara, [w, h, tono, ver] + ([ampliada] if ampliada else []), pesos
+    return cid, cara, [w, h, tono, ver], pesos
 
 
 def version(origen, archivo, arreglo):
@@ -168,8 +165,6 @@ def main():
     ficha, mapa, manual, sobran = mapa_de(origen)
     set_de = {i: c["set"] for i, c in ficha.items()}
     cards = list(ficha.values())
-    amp_f = origen / "ampliadas" / "ampliadas.json"
-    ampliadas = json.loads(amp_f.read_text(encoding="utf8")) if amp_f.exists() else {}
     antes = json.loads(indice_f.read_text(encoding="utf8")) if indice_f.exists() else {}
     salida.mkdir(parents=True, exist_ok=True)
     hay = set(os.listdir(salida))
@@ -188,13 +183,10 @@ def main():
                 continue
             arreglo = manual.get("arregla", {}).get(a, {})
             v, ver = antes.get(cid, []), version(origen, a, arreglo)
-            amp = ampliadas.get(f"{cid}-{i}", [0, 0, 0]); ampliada = amp[1] if amp[2] and amp[0] == ver else 0  # su lado corto de verdad
-            if ampliada:
-                ver = version(origen, f"ampliadas/{cid}-{i}.png", {})
             if len(v) > i and v[i] and v[i][3] == ver and all(f"{cid}-{i}-{x}.webp" in hay for x in anchos(v[i][0])):
                 indice.setdefault(cid, {})[i] = v[i]
             else:
-                tareas.append((origen, salida, ficha[cid], i, a, arreglo, ampliada, ver))
+                tareas.append((origen, salida, ficha[cid], i, a, arreglo, ver))
     print(f"{len(mapa)} cartas con escaneo; {len(tareas)} imagenes por preparar; {len(sin_bajar)} sin bajar", flush=True)
     with ProcessPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) - 2)) as ex:
         for n, (cid, cara, v, _) in enumerate(ex.map(prepara, tareas, chunksize=4), 1):
