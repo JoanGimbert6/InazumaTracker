@@ -238,6 +238,7 @@ const get = Object.assign(Object.create(null), {
   '/sets': async (c) => V.setsPage(await loadMine(c)),
   '/coleccion': async (c) => { await loadMine(c); const o = verCol(Object.fromEntries(c.q)); return c.user && c.q.get('parcial') ? V.collectionPart(c, D.summary(c.items), o) : V.collection(c, o); },
   '/perfil': (c) => (V.SIN_CUENTAS ? V.perfil(c) : redirect(c, '/cuenta')),
+  '/colecciones': async (c) => { limit(`cs:${c.ip}`, 120, 6e4); const l = await colecciones(); return V.colecciones(c, l, c.q.get('orden') === 'expansiones' ? 'expansiones' : 'valor'); },
   '/escanear': async (c) => scanner(await loadMine(c)),
   '/api/cartas.json': (c) => { c.res.setHeader('etag', D.etiqueta); if (c.req.headers['if-none-match'] === D.etiqueta) { c.res.writeHead(304, secHeaders()); return c.res.end(); } return send(c, 200, D.escaneables, 'application/json; charset=utf-8'); },
   '/metodo': (c) => V.method(c),
@@ -254,6 +255,15 @@ const get = Object.assign(Object.create(null), {
   '/parcial/ebay': async (c) => { const k = D.cardById.get(c.q.get('carta')); if (!k) throw new Bad(404, 'Esa carta no existe.'); limit(`ebay:${c.ip}`, 120, 10 * 60e3); return V.enEbay(c, await anuncios(k, D.setByCode.get(k.set))); },
   '/robots.txt': (c) => send(c, 200, 'User-agent: *\nDisallow: /api/\nDisallow: /cuenta\nDisallow: /buzon\nDisallow: /*parcial=\nDisallow: /parcial/\n', 'text/plain; charset=utf-8'),
 });
+/** Las colecciones que quieren salir en la lista. Quién sale se mira siempre, para que quitarse valga al momento; sus sumas se repiten un minuto. */
+const sumas = new Map();
+async function colecciones() {
+  const gente = await db.enLista(), ahora = Date.now(), vale = (u) => sumas.get(u.id)?.hasta > ahora && sumas.get(u.id).precios === D.etiqueta;
+  const faltan = gente.filter((u) => !vale(u)).map((u) => u.id);
+  if (faltan.length) { const g = Map.groupBy(await db.cartasDe(faltan), (i) => i.user_id); for (const id of faltan) sumas.set(id, { hasta: ahora + 6e4, precios: D.etiqueta, r: D.resumenLista(g.get(id) ?? []) }); }
+  const estan = new Set(gente.map((u) => u.id)); for (const id of sumas.keys()) if (!estan.has(id)) sumas.delete(id);
+  return gente.map((u) => ({ ...u, ...sumas.get(u.id).r })).filter((x) => x.cartas);
+}
 /** La colección en CSV, igual con cuenta que con lo que manda el navegador. */
 const enCsv = (c, items) => { c.res.setHeader('content-disposition', 'attachment; filename="inazumatracker.csv"'); return send(c, 200, V.csv(D.summary(items)), 'text/csv; charset=utf-8'); };
 /** Lo que ha apuntado la gente de una carta. Si la base falla, la ficha se enseña igual. */
@@ -293,7 +303,7 @@ const post = Object.assign(Object.create(null), {
   },
   '/salir': async (c) => { await db.closeSession(c.token); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
   '/cuenta/salir-todas': async (c) => { await db.closeAllSessions(need(c).id); cookie(c, { token: '', maxAge: 0 }); return redirect(c, '/'); },
-  '/cuenta/publica': async (c) => { const b = await body(c.req, 1000); await db.setPublic(need(c).id, str(b.publica) === '1'); return redirect(c, '/cuenta'); },
+  '/cuenta/publica': async (c) => { const b = await body(c.req, 1000); const nivel = ['0', '1', '2'].indexOf(str(b.publica)); if (nivel < 0) throw new Bad(400, 'Elige quién ve tu colección.'); await db.setPublic(need(c).id, nivel); return redirect(c, b.volver === 'colecciones' ? '/colecciones' : '/cuenta?hecho=publica'); },
   '/cuenta/correo': async (c) => {
     const u = need(c); const b = await body(c.req, 2000); await tope(`co:${c.ip}:${u.id}`, 10, 6e5);
     const escrito = str(b.correo).trim(), correo = db.limpiaCorreo(escrito); const mal = async (correoError) => V.account(await loadMine(c), { correoError, escrito }, 422);
@@ -391,7 +401,7 @@ const cookie = (c, { token, maxAge }) => c.res.setHeader('set-cookie', `s=${toke
 V.wire(send);
 const kit = { Bad, body, json, redirect, limit, secHeaders };
 /** Con SIN_CUENTAS=1 (la versión publicada) la colección vive en cada navegador y el servidor no guarda nada de nadie. */
-const DE_CUENTAS = /^\/(?:entrar|registro|salir|cuenta|u|coleccion\.csv|api\/(?:coleccion|precio))(?:\/|$)/;
+const DE_CUENTAS = /^\/(?:entrar|registro|salir|cuenta|u|colecciones|coleccion\.csv|api\/(?:coleccion|precio))(?:\/|$)/;
 const delBuzon = (p) => /^\/(?:api\/)?buzon(?:\/|$)/.test(p);
 
 function serveFile(c, entry) {

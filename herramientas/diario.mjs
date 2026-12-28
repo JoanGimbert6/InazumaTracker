@@ -19,6 +19,8 @@ export function lecturasWeb(filas) {
   const cerca = (a, b) => a.card === b.card && a.kind === b.kind && a.user_id !== b.user_id && Math.max(a.cents, b.cents) <= 1.5 * Math.min(a.cents, b.cents);
   return filas.map((f) => ({ w: f.source, ...(f.url && { url: f.url }), titulo: '', precio: f.cents / 100, moneda: 'EUR', por: 'carta', n: 1, cartas: f.card, tipo: f.kind, vendida: f.kind === 'venta' ? f.seen : null, visto: f.seen, seguridad: f.url || filas.some((x) => cerca(f, x)) ? 'media' : 'baja', nota: 'Apuntado en la web' }));
 }
+/** Lo que hay sin guardar fuera de data/. `corre` recorta los espacios de los lados, así que a la primera línea le puede faltar uno. */
+export const fueraDeDatos = (estado) => estado.split('\n').filter((l) => l.trim() && !/^\S{1,2}\s+data\//.test(l.trim()));
 function entorno() { const f = path.join(RAIZ, '.env.local'); return Object.fromEntries((fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '').split(/\r?\n/).map((l) => /^(\w+)=["']?(.*?)["']?$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2]])); }
 
 async function main() {
@@ -35,7 +37,7 @@ async function main() {
   const r = await createUpdater().runOnce({ force: true }); if (!r.ok) { process.exitCode = 1; return di(`No se han tocado los precios. ${r.reason}`); }
   di(`Precios recalculados: ${r.summary.priced} cartas con precio, ${r.summary.sold} por venta.`);
   if (process.argv.includes('--sin-publicar')) return;
-  const sucio = corre('git', ['status', '--porcelain']).t.split('\n').filter((l) => l && !/^.. data\//.test(l)), rama = corre('git', ['branch', '--show-current']).t;
+  const sucio = fueraDeDatos(corre('git', ['status', '--porcelain']).t), rama = corre('git', ['branch', '--show-current']).t;
   if (sucio.length || rama !== 'main') return di('Hay cambios a medias en el código: no se publica hasta la próxima vez.');
   const p = corre('npm', ['test'], { shell: true }); if (!p.bien) { process.exitCode = 1; return di(`Las pruebas fallan: no se publica.\n${p.t.slice(-1500)}`); }
   corre('git', ['add', 'data']); if (corre('git', ['commit', '-m', 'Precios al día']).bien) corre('git', ['push', '-q']);

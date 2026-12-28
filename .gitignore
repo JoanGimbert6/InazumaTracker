@@ -8,8 +8,7 @@ data/actualiza.lock
 data/buzon/
 data/actualiza_estado.json
 .env
-.claude/*
-!.claude/skills/
+.claude/
 *.pt
 *.npz
 data/privado/

@@ -863,3 +863,17 @@ test('/metodo: pocas fuentes, con nombre limpio, y una sola versión sobre los l
   assert.ok(webs.length >= 8 && webs.length <= 12, webs.join(', ')); assert.equal(new Set(webs).size, webs.length); for (const w of webs) assert.doesNotMatch(w, /[()぀-ヿ一-龯]|\.(?:com|jp|nl|shop|store)/, w);
   assert.doesNotMatch(t, /los lotes, los mazos y los sobres se descartan/); assert.match(t, /Los lotes solo se usan si la carta no se ha visto suelta/);
 });
+test('colecciones: solo sale quien lo elige, se ordena por valor y por expansiones y no enseña lo privado', async () => {
+  resetLimits(); const caras = D.cards.filter((x) => x.value != null).sort((a, b) => b.value - a.value), corta = D.sets.filter((s) => !s.incompleta && s.main).sort((a, b) => a.total - b.total)[0];
+  const rica = await signup('CopaUno'), llena = await signup('CopaDos'), sola = await signup('CopaTres'), enlace = await signup('CopaCuatro');
+  await api('/api/coleccion', { card: caras[0].id, qty: 3, paid: 12345, note: 'secreto' }, rica); await api('/api/coleccion/varias', { cartas: D.cardsOf.get(corta.code).filter((x) => !x.var).map((x) => x.id), tener: true }, llena);
+  for (const ck of [sola, enlace]) await api('/api/coleccion', { card: caras[1].id, qty: 1 }, ck);
+  const lee = async (u, ck) => { const r = await get(u, ck); assert.equal(r.status, 200); return r.text(); }, orden = (t) => [...t.matchAll(/class="puesto [^"]*"><a href="\/u\/([^"]+)"/g)].map((m) => m[1]);
+  assert.match(await lee('/colecciones', rica), /Añadir la mía/); await form('/cuenta/publica', { publica: '1' }, { cookie: enlace });
+  const r = await form('/cuenta/publica', { publica: '2', volver: 'colecciones' }, { cookie: rica }); assert.equal(r.headers.get('location'), '/colecciones'); await form('/cuenta/publica', { publica: '2' }, { cookie: llena });
+  let t = await lee('/colecciones'); assert.deepEqual(orden(t), ['CopaUno', 'CopaDos']); assert.doesNotMatch(t, /123,45|secreto|CopaTres|CopaCuatro/);
+  assert.deepEqual(orden(await lee('/colecciones?orden=expansiones')), ['CopaDos', 'CopaUno']); assert.match(await lee('/colecciones', llena), /Vas en el puesto 2 de 2/);
+  assert.equal((await get('/u/CopaUno')).status, 200); assert.equal((await get('/u/CopaCuatro')).status, 200); assert.equal((await get('/u/CopaTres')).status, 404);
+  assert.equal((await form('/cuenta/publica', { publica: '7' }, { cookie: rica })).status, 400);
+  await form('/cuenta/publica', { publica: '0' }, { cookie: rica }); t = await lee('/colecciones'); assert.deepEqual(orden(t), ['CopaDos']); assert.equal((await get('/u/CopaUno')).status, 404);
+});

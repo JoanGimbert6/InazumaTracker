@@ -3,7 +3,7 @@
     python -X utf8 pipeline/busqueda.py prepara [--zona N]   escribe el encargo del día en data/privado/busqueda/
     python -X utf8 pipeline/busqueda.py mete ARCHIVO.json…   comprueba las filas y añade las buenas
 
-El agente solo lee resultados de buscador: no abre las webs que lo prohíben (reglas en docs/busqueda_diaria.md).
+El agente solo lee resultados de buscador: no abre las webs que lo prohíben (reglas en data/privado/busqueda/REGLAS.md, fuera de git).
 Una fila entra si trae enlace al anuncio concreto, texto copiado con el precio y una carta del catálogo.
 Queda anotada sin contar para el valor («seguridad» baja) si la carta no lleva el código a la vista o si el precio
 está muy lejos de lo que ya se sabía, salvo que la fila diga "revisado": true, que solo lo pone una persona o quien repasa.
