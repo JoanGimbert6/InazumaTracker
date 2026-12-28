@@ -469,3 +469,27 @@ dialog:is(.panel, .estadios) .btn { background: #fff; color: #0a1238; border-col
 /* el más y las copias, encima de cada carta */
 .tile .step, .tile .step button { border-radius: 0; } .tile .step[data-qty="0"] { box-shadow: none; transform: var(--corte); }
 .tile .step:not([data-qty="0"], .is-abierto, :has(:focus-visible)) output { border-radius: 0; box-shadow: none; transform: var(--corte); }
+
+/* ---------- rayos: cada franja acaba en rojo, cortada por un rayo amarillo, como el marco de las cartas ---------- */
+:root {
+  --franja: linear-gradient(180deg, #1a2f8f 0 48%, #101f66 48% 100%);
+  --rayo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 40' preserveAspectRatio='none'%3E%3Cpath d='M18 0h8l-9 16h8L2 40l7-18H1z' fill='%23fcd836'/%3E%3C/svg%3E");
+  --rayo-fin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40' preserveAspectRatio='none'%3E%3Cpath d='M22 0h38v19.2H14z' fill='%23d42a3c'/%3E%3Cpath d='M14 19.2h46V40H2z' fill='%23a81a2b'/%3E%3Cpath d='M18 0h8l-9 16h8L2 40l7-18H1z' fill='%23fcd836'/%3E%3C/svg%3E");
+  --fin: 60px;
+}
+.hoja table:not(.hist) thead th { background: var(--color-rayo); color: #0a1238; }
+.hoja table:not(.hist) tbody tr, .hoja .chart table tbody tr:nth-child(even), .puesto a { background: var(--rayo-fin) right / var(--fin) 100% no-repeat, var(--franja); }
+.hoja table:not(.hist) :is(th, td):last-child { padding-right: calc(var(--fin) + 8px); }
+.hoja .market { --fin: 34px; } .hoja .obs tr.no-cuenta { background: oklch(28% 0.09 268 / 0.85); }
+.puesto a { padding-right: calc(var(--fin) + 14px); } .puesto a:hover, .puesto.is-tuya a { background: var(--rayo-fin) right / var(--fin) 100% no-repeat, var(--pieza-on); }
+.hoja .facts dt, .vit-nom { position: relative; }
+.hoja .facts dt::after, .vit-nom::after { content: ""; position: absolute; z-index: 1; inset-block: 0; right: -11px; width: 22px; background: var(--rayo) center / 100% 100% no-repeat; }
+.vit-nom { box-shadow: none; padding-right: 20px; } .vit-nom::after { right: -15px; width: 30px; } .vit-pie .price { padding-left: 26px; }
+.hoja .facts dd { padding-left: 22px; }
+.card-info .alias { padding-right: 58px; background: var(--rayo-fin) right / 46px 100% no-repeat, #0a1238; }
+@media (max-width: 960px) { :root { --fin: 30px; } .hoja .market { --fin: 22px; } .hoja .obs tr { padding-right: 40px; } .hoja .obs :is(td, td:last-child) { padding-inline: 0; } .hoja table.obs tbody td:last-child { padding-right: 0; } .card-info .alias { padding-right: 44px; background-size: 32px 100%, auto; } }
+.hoja table:not(.hist) thead tr { background: var(--color-rayo); } .hoja table:not(.hist) thead th { background: none; }
+@media (min-width: 961px) { :root { --fin: 46px; } .hoja .obs :is(td, th) { padding-inline: 10px; } .hoja .obs :is(td, th):last-child { padding-right: calc(var(--fin) + 2px); } .hoja .obs td:last-child > span { letter-spacing: -0.015em; } .hoja .obs td:nth-child(3) a { white-space: nowrap; } }
+@media (max-width: 960px) { .hoja .facts > div { grid-template-columns: 7.75rem minmax(0, 1fr); } }
+.hoja table:not(.hist) thead th:not(:last-child) { box-shadow: 1px 0 0 var(--color-rayo); }
+.puesto a:hover, .puesto.is-tuya a { background: var(--rayo-fin) right / var(--fin) 100% no-repeat, linear-gradient(180deg, #1c4bd0 0 48%, #1239ae 48% 100%); }
