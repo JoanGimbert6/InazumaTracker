@@ -43,6 +43,10 @@ La base de datos es un archivo SQLite que se crea solo. Los escaneos no están e
 
 El detalle está en [docs/desarrollo.md](docs/desarrollo.md), y el del escáner, en [entrena/README.md](entrena/README.md).
 
+## Licencia
+
+El código es [MIT](LICENSE). La licencia no cubre lo que no es nuestro: las imágenes de cartas, personajes y estadios (`docs/portada.jpg`, `public/img/campo-*`, `entrena/tiras`), los textos de la wiki que hay en `data/` (CC BY-SA) y las tipografías (OFL).
+
 ## Créditos
 
 - Escaneos de [inazumaelevencartas.com](https://inazumaelevencartas.com), con permiso de su autor.

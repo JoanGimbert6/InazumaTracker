@@ -2,6 +2,7 @@
   "name": "inazumatracker",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Coleccion y precios de cartas de Inazuma Eleven TCG",
   "engines": {
