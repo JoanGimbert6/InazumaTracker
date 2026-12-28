@@ -502,3 +502,5 @@ dialog:is(.panel, .estadios) .btn { background: #fff; color: #0a1238; border-col
 .card-scan .c3d.is-mini { width: 230px; margin-inline: auto; } .card-scan .c3d.is-mini.is-wide { width: 300px; }
 /* las filas inclinadas sobresalen unos píxeles: sin barra */
 .hoja .scroll:has(> .obs) { overflow: visible; }
+/* en el móvil, el título del anuncio de eBay ocupa todo el ancho y parte la línea */
+@media (max-width: 960px) { [data-ebay] .obs tbody tr { grid-template-columns: minmax(0, 1fr) auto; } [data-ebay] .obs td:nth-child(3) { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; } }
