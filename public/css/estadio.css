@@ -500,3 +500,5 @@ dialog:is(.panel, .estadios) .btn { background: #fff; color: #0a1238; border-col
 }
 /* las imágenes originales muy pequeñas, a un tamaño en el que no se deshacen */
 .card-scan .c3d.is-mini { width: 230px; margin-inline: auto; } .card-scan .c3d.is-mini.is-wide { width: 300px; }
+/* las filas inclinadas sobresalen unos píxeles: sin barra */
+.hoja .scroll:has(> .obs) { overflow: visible; }
