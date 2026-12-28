@@ -12,7 +12,7 @@ if ('serviceWorker' in navigator) {
       banner.setAttribute('aria-live', 'polite');
 
       const msg = document.createElement('span');
-      msg.textContent = 'Hay una versión nueva de InazumaTracker.';
+      msg.textContent = 'Hay una versión nueva';
 
       const actions = document.createElement('div');
       actions.className = 'pwa-update-actions';

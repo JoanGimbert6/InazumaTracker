@@ -1,39 +1,18 @@
+/* aviso de versión nueva: una pieza del menú, con el botón de actualizar en amarillo */
 .pwa-update {
-  position: fixed;
-  inset: auto var(--space-md) calc(var(--tabs-h) + var(--space-md)) var(--space-md);
-  max-width: 460px;
-  margin-inline: auto;
-  z-index: calc(var(--z-toast) + 10);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-card);
-  background: var(--color-navy);
-  color: var(--color-on-navy);
-  font-size: var(--text-sm);
+  position: fixed; inset: auto var(--space-lg) calc(var(--tabs-h) + var(--space-lg)); z-index: calc(var(--z-toast) + 10);
+  display: flex; align-items: stretch; width: fit-content; max-width: calc(100% - 2 * var(--space-lg)); margin-inline: auto; overflow: hidden;
+  border: 2px solid #fff; border-radius: 2px; background: #0a1238; color: #fff;
+  box-shadow: 0 0 0 3px #0a1238, 3px 6px 0 3px oklch(20% 0.08 268 / 0.55); transform: var(--corte);
 }
 .pwa-update[hidden] { display: none; }
-.pwa-update-actions { display: flex; gap: var(--space-xs); flex-shrink: 0; }
-.pwa-update button {
-  font: inherit;
-  font-weight: 700;
-  min-height: 44px;
-  padding: 0 var(--space-md);
-  border-radius: var(--radius-control);
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-.pwa-update .pwa-reload {
-  background: var(--color-sile);
-  color: var(--color-navy);
-}
-.pwa-update .pwa-dismiss {
-  background: transparent;
-  color: var(--color-on-navy-2);
-  border-color: var(--color-navy-rule);
-}
+.pwa-update > span { flex: 1 1 auto; align-self: stretch; display: flex; align-items: center; padding: 10px 20px; background: var(--pieza-on); font: 900 1.125rem/1.15 var(--font-titulo); text-transform: uppercase; text-shadow: 2px 2px 0 oklch(20% 0.08 268 / 0.8); }
+.pwa-update-actions { display: flex; flex-shrink: 0; }
+.pwa-update button { min-height: 56px; padding: 0 18px; border: 0; border-left: 3px solid #0a1238; border-radius: 0; font: 900 1rem/1 var(--font-titulo); text-transform: uppercase; cursor: pointer; }
+.pwa-update button:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.pwa-update .pwa-reload { background: var(--color-rayo); color: #0a1238; } .pwa-update .pwa-reload:hover { background: var(--color-rayo-2); } .pwa-update .pwa-reload:focus-visible { outline-color: #0a1238; }
+.pwa-update .pwa-dismiss { background: var(--pieza); color: #fff; text-shadow: 2px 2px 0 oklch(20% 0.08 20 / 0.7); } .pwa-update .pwa-dismiss:hover { background: linear-gradient(180deg, #ec3f51 0 48%, #c02236 48% 100%); }
+@media (max-width: 480px) { .pwa-update { width: auto; } .pwa-update > span { padding: 8px 12px; font-size: 1rem; } .pwa-update button { padding-inline: 12px; font-size: 0.9375rem; } }
 
 .offline-banner {
   padding: var(--space-lg) 0 0;

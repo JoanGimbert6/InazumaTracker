@@ -246,11 +246,21 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
 .vit-suma .value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-block: 6px var(--space-xs); }
 .vit-suma .cifra { color: #5fe681; font-family: var(--font-titulo); font-weight: 900; font-size: clamp(3.25rem, 1.8rem + 5vw, 5.75rem); line-height: 1; -webkit-text-stroke: 0.13em var(--color-ink); paint-order: stroke fill; text-shadow: 0.04em 0.06em 0 var(--color-ink); }
 .vit-suma .cifra.is-larga { font-size: clamp(2.75rem, 1.6rem + 4vw, 4.75rem); }
-/* rótulo de la carta de la portada */
+/* rótulo de la carta de la portada: placa de jugador, el nombre en la pieza roja y el precio en el marcador */
 .vit-pie {
-  --color-ink: #fff; --color-ink-2: #c9d6ff; --color-control: #8fa3e6; --color-paper-2: #1c2f86;
-  color: #fff; border: 2px solid #fff; border-radius: 3px; box-shadow: 0 0 0 3px #0a1238, 4px 7px 0 3px oklch(20% 0.08 268 / 0.55); background: #0d1b5e;
+  --color-ink: #fff; --color-ink-2: #fff; --color-control: #8fa3e6; --color-paper-2: #1c2f86;
+  align-items: stretch; gap: 0; margin-inline: 8px; padding: 0; overflow: hidden; border: 2px solid #fff; border-radius: 2px; background: var(--color-noche); color: #fff;
+  box-shadow: 0 0 0 3px #0a1238, 3px 6px 0 3px oklch(20% 0.08 268 / 0.55); transform: var(--corte);
 }
+.vit-nom { flex: 1 1 0; min-width: 0; align-content: center; padding: 8px 14px 10px 18px; background: var(--pieza); box-shadow: 3px 0 0 #0a1238; }
+.vit-nom a { min-height: 32px; font: 900 clamp(1.25rem, 1rem + 0.9vw, 1.75rem)/1.1 var(--font-titulo); text-transform: uppercase; text-shadow: 2px 3px 0 oklch(20% 0.08 20 / 0.8); overflow-wrap: anywhere; }
+.vit-nom span { font-weight: 640; }
+.vit-pie .price { flex: none; align-content: center; justify-content: center; padding: 8px 16px 8px 19px; }
+.vit-pie .price:is(.price-v, .price-o) b { font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem); line-height: 1.1; }
+@media (max-width: 960px) { .vit-pie .price { flex-direction: column; flex-wrap: nowrap; padding-inline: 15px 12px; } .vit-nom { padding-left: 14px; } }
+/* avisos que salen abajo: la misma pieza */
+.toast { border: 2px solid #fff; border-radius: 2px; background: var(--pieza-on); color: #fff; font-weight: 640; box-shadow: 0 0 0 3px #0a1238, 3px 6px 0 3px oklch(20% 0.08 268 / 0.55); transform: translateX(-50%) var(--corte); }
+.toast button { font: 900 1rem/1 var(--font-titulo); text-transform: uppercase; color: var(--color-rayo); text-decoration: none; } .toast button:focus-visible { outline-color: var(--color-rayo); }
 .vit-pie .price b { color: var(--color-rayo); } .vit-pie .pk { background: transparent; } .vit-pie .pk-v { background: #fff; color: #0a1238; }
 
 /* ---------- pie: sin franja, las mismas piezas de la cabecera sobre el estadio ---------- */
@@ -399,3 +409,63 @@ dialog:is(.panel, .estadios) .btn { background: #fff; color: #0a1238; border-col
   .puesto a { grid-template-columns: 1.5rem 48px minmax(0, 1fr); gap: 4px 10px; padding: 10px 12px 10px 8px; } .puesto-n { font-size: 1.375rem; } .puesto-foto { width: 48px; height: 48px; } .puesto-txt > b { font-size: 1.1875rem; }
   .puesto-cartas { display: none; } .puesto-valor { grid-column: 3; min-width: 0; text-align: left; font-size: 1.375rem; } .puestos-orden { display: flex; } .puestos-orden a { flex: 1; justify-content: center; }
 }
+
+/* ---------- sin recuadros: nada lleva filo de caja ni esquinas redondas. El precio va suelto sobre el estadio y los datos, en franjas inclinadas como las del menú ---------- */
+:root { --franja: linear-gradient(180deg, #1f3aa6 0 48%, #15297f 48% 100%); --contorno: 0 0 0 3px #0a1238; }
+.placa { border: 0; border-radius: 0; box-shadow: none; padding-inline: calc(var(--space-lg) + 8px); clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+.hoja .cod, .placa .cod { box-shadow: none; }
+/* cómo se sabe el precio: chapa lisa */
+.pk:is(.pk-v, .pk-o, .pk-t, .pk-l, .pk-s) { border: 0; border-radius: 2px; padding: 2px 9px; font-weight: 700; transform: var(--corte); }
+:is(.hoja, .placa, .vit-pie, dialog) .pk:is(.pk-o, .pk-t, .pk-l, .pk-s) { background: #0a1238; color: #fff; } .vit-pie .pk { font-weight: 700; }
+.vit-pie .pk, .hoja tr .pk { transform: none; }
+/* la carta: nombre, precio y botón */
+.card-info .placa { padding: 0; background: none; clip-path: none; }
+.card-info .alias, .card-info .placa > .why { width: fit-content; max-width: 100%; padding: 8px 18px 9px 14px; background: oklch(20% 0.09 268 / 0.86); color: #fff; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.card-info .placa > .why { max-width: 62ch; padding: 11px 24px 12px 20px; }
+.card-info .value:not(.value-none) { gap: 6px 18px; margin-top: var(--space-md); }
+.card-info .placa .cifra { color: #5fe681; font-family: var(--font-titulo); font-weight: 900; font-size: clamp(3.25rem, 1.8rem + 4.4vw, 5.25rem); line-height: 1; -webkit-text-stroke: 0.13em #0a1238; paint-order: stroke fill; text-shadow: 0.04em 0.06em 0 #0a1238; transform: var(--corte); }
+.card-info .value-none { color: #fff; font: 900 clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem)/1.1 var(--font-titulo); -webkit-text-stroke: 0.15em #0a1238; paint-order: stroke fill; }
+.card-info .value a { color: #fff; font-weight: 700; -webkit-text-stroke: 4px #0a1238; paint-order: stroke fill; }
+.card-info .own { padding-inline: 6px; }
+.card-info .own .step { overflow: hidden; border-radius: 0; background: var(--pieza-on); color: #fff; box-shadow: var(--contorno), 3px 6px 0 3px oklch(20% 0.08 268 / 0.55); transform: var(--corte); }
+.card-info .own .step button { border-radius: 0; } .card-info .own .step:not([data-qty="0"]) button { background: var(--pieza); }
+.card-info .own .step button:hover { background: linear-gradient(180deg, #ec3f51 0 48%, #c02236 48% 100%); box-shadow: none; }
+.card-info .own .step:not([data-qty="0"]) [data-step="-1"] { box-shadow: 3px 0 0 #0a1238; } .card-info .own .step:not([data-qty="0"]) [data-step="1"] { box-shadow: -3px 0 0 #0a1238; }
+.card-info .own .step output { color: #fff; font: 900 1.25rem/1 var(--font-titulo); text-transform: uppercase; text-shadow: 2px 2px 0 oklch(20% 0.08 268 / 0.8); }
+.card-info .own .step[data-qty="0"] { background: var(--pieza); box-shadow: var(--contorno), 3px 6px 0 3px oklch(20% 0.08 268 / 0.55); }
+:is(.vitrina, .card-top) .mando { border-radius: 2px; transform: var(--corte); }
+/* tablas: cada fila, una franja */
+.hoja table:not(.hist) { border: 0; border-collapse: separate; border-spacing: 0 5px; background: none; }
+.hoja .scroll:has(> table:not(.hist)) { padding-inline: 5px; }
+.hoja table:not(.hist) :is(thead, tbody) tr { transform: var(--corte); }
+.hoja table:not(.hist) thead th { background: #0a1238; }
+.hoja table:not(.hist) tbody tr, .hoja .chart table tbody tr:nth-child(even) { background: var(--franja); }
+.hoja table:not(.hist) tbody tr > * { border: 0; }
+.hoja table:not(.hist) tbody :is(td, th) > span:not(.pk, .vh) { color: #dbe4ff; }
+.hoja .obs tr.no-cuenta { background: oklch(28% 0.09 268 / 0.85); }
+/* ficha: rótulo rojo y dato, como en un marcador */
+.hoja .facts { grid-template-columns: minmax(0, 1fr); gap: 5px; padding-inline: 5px; }
+.hoja .facts > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: stretch; padding: 0; border: 0; background: var(--franja); transform: var(--corte); }
+.hoja .facts dt { display: flex; align-items: center; padding: 8px 12px; background: var(--pieza); color: #fff; font: 900 0.9375rem/1.15 var(--font-titulo); text-transform: uppercase; text-shadow: 1px 2px 0 oklch(20% 0.08 20 / 0.7); }
+.hoja .facts dd { align-self: center; padding: 8px 14px; }
+/* campos y botones de tienda: blancos y lisos */
+.hoja :is(.field input, .field select) { border: 0; border-radius: 0; box-shadow: none; transform: var(--corte); } .hoja .field { padding-inline: 3px; }
+.hoja .field :is(input, select):focus-visible { outline: 3px solid var(--color-rayo); } .hoja .field input[aria-invalid="true"] { box-shadow: 0 0 0 3px #ff8f8f; }
+.hoja .shops li a { border: 0; font-family: var(--font-titulo); font-weight: 800; } .hoja .shops h3 { font: 900 1rem/1.2 var(--font-titulo); text-transform: uppercase; }
+.hoja .chart { border: 0; border-radius: 0; }
+.puesto a { border: 0; border-radius: 0; box-shadow: none; background: var(--franja); transform: var(--corte); } .puesto a:hover { background: var(--pieza-on); } .puesto.is-tuya a { background: var(--pieza-on); }
+.puesto-foto { border: 0; border-radius: 0; }
+@media (max-width: 960px) {
+  .hoja .obs tbody { display: grid; gap: 7px; } .hoja .obs tr { padding: 11px 14px; border: 0; } .hoja .obs tr + tr { margin-top: 0; border: 0; }
+  .card-info .placa { padding: 0; } .hoja .facts > div { grid-template-columns: 7rem minmax(0, 1fr); }
+  .hoja .scroll:has(> .obs) { overflow: visible; padding-inline: 6px; }
+}
+/* selectores y enlaces de cabecera */
+.hoja .seg { border-radius: 0; box-shadow: none; background: #0a1238; transform: var(--corte); } .hoja .seg :is(button, a, span) { border-radius: 0; } .hoja .seg [aria-pressed="true"], .hoja .seg [aria-current="true"], .hoja .orden-seg :checked + span { background: var(--pieza-on); }
+.colec .orden { padding-inline: 5px; border-radius: 0; background: none; }
+.cab .head-links :is(a, button) { border-radius: 0; background: var(--pieza); font: 900 0.9375rem/1.1 var(--font-titulo); text-align: center; justify-content: center; text-transform: uppercase; text-decoration: none; transform: var(--corte); }
+@media (max-width: 960px) { .cab .head-links { gap: 8px; } .cab .head-links :is(a, button) { padding: 4px 10px; font-size: 0.8125rem; } }
+.hoja .hist tbody .is-here { outline: 0; background: none; } .hist rect { rx: 0; }
+/* el más y las copias, encima de cada carta */
+.tile .step, .tile .step button { border-radius: 0; } .tile .step[data-qty="0"] { box-shadow: none; transform: var(--corte); }
+.tile .step:not([data-qty="0"], .is-abierto, :has(:focus-visible)) output { border-radius: 0; box-shadow: none; transform: var(--corte); }

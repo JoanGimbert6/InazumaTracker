@@ -67,7 +67,7 @@ function paint(root = document) {
     if (el.dataset.qty === String(n) || el.closest('[data-ajena]')) continue; // la colección de otra persona no se toca
     el.dataset.qty = n;
     if ('toggle' in el.dataset) { el.setAttribute('aria-pressed', n > 0); continue; }
-    for (const s of $$('.step', el)) { const menos = $('[data-step="-1"]', s); if (!n && document.activeElement === menos) $('[data-step="1"]', s).focus(); s.dataset.qty = n; $('output', s).replaceChildren(...word(n)); menos.disabled = !n; }
+    for (const s of $$('.step', el)) { if (s.closest('[data-card]') !== el) continue; const menos = $('[data-step="-1"]', s); if (!n && document.activeElement === menos) $('[data-step="1"]', s).focus(); s.dataset.qty = n; $('output', s).replaceChildren(...word(n)); menos.disabled = !n; }
     if (el.matches('.ranura')) ranura(el, n); if (el.dataset.u && n) importe(el, n);
     const f = $('[data-item]', el); if (f) { f.hidden = !n; if (!n) for (const x of f.elements) if (x.name) x.value = ''; }
   }
