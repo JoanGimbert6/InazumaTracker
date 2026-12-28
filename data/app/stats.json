@@ -1,16 +1,16 @@
 {
  "updated": "2026-12-28",
- "read": "2026-12-27",
- "lecturas": "f4945b44506fd6040aea7fb8c1a8c562d1ff2b67",
- "jpy": 173.21,
- "usd": 1.0695,
- "gbp": 0.83718,
- "lots": 96,
- "lot_cards": 703,
- "fx_date": "2026-12-24",
+ "read": "2026-12-28",
+ "lecturas": "f5547623a19e5621bcb1e7442900a30e98e24e7e",
+ "jpy": 173.58,
+ "usd": 1.0677,
+ "gbp": 0.83538,
+ "lots": 97,
+ "lot_cards": 706,
+ "fx_date": "2026-12-28",
  "listings": 2714,
- "used": 6755,
- "sold": 332,
+ "used": 6777,
+ "sold": 333,
  "cards": 4564,
  "floor": 1.73,
  "commons_at_floor": 72,
@@ -19,11 +19,11 @@
   "Wallapop": 33,
   "Vinted": 445,
   "Rakuten": 36,
-  "Suruga-ya": 272,
+  "Suruga-ya": 291,
   "Amazon Japón": 1,
   "Hatatoy": 103,
-  "Yahoo! Subastas": 28,
-  "Mercari Japón": 412,
+  "Yahoo! Subastas": 29,
+  "Mercari Japón": 416,
   "au PAY Market": 33,
   "Todocolección": 27,
   "magi": 1,
@@ -50,8 +50,8 @@
    0
   ],
   "Mercari Japón": [
-   1575,
-   316
+   1578,
+   317
   ],
   "UltraJeux": [
    500,
@@ -62,7 +62,7 @@
    0
   ],
   "Suruga-ya": [
-   260,
+   275,
    0
   ],
   "eBay": [
@@ -93,13 +93,13 @@
    32,
    0
   ],
+  "Yahoo! Subastas": [
+   27,
+   4
+  ],
   "Todocolección": [
    27,
    0
-  ],
-  "Yahoo! Subastas": [
-   26,
-   4
   ],
   "Kleinanzeigen": [
    24,
@@ -155,21 +155,21 @@
   ]
  },
  "sold_by": {
-  "Mercari Japón": 316,
+  "Mercari Japón": 317,
   "Yahoo! Segunda mano": 1,
   "Rakuma": 3,
   "eBay": 8,
   "Yahoo! Subastas": 4
  },
  "kinds": {
-  "v": 315,
-  "o": 2187,
-  "r": 1625,
-  "l": 241
+  "v": 316,
+  "o": 2198,
+  "r": 1612,
+  "l": 242
  },
- "moderadas": 150,
+ "moderadas": 151,
  "estimadas": 2,
- "obs_without_price": 69,
+ "obs_without_price": 70,
  "drop": {
   "sin código": 1465,
   "promo dudosa": 9,
@@ -177,8 +177,8 @@
   "denominador incorrecto": 4,
   "variante": 13,
   "varias cartas": 3,
-  "duplicado url": 38,
-  "lectura anterior": 5,
+  "duplicado url": 39,
+  "lectura anterior": 8,
   "lote espejo": 5,
   "lote relación absurda": 24,
   "lote no usable": 9,
