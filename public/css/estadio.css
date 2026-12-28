@@ -489,7 +489,7 @@ dialog:is(.panel, .estadios) .btn { background: #fff; color: #0a1238; border-col
 .card-info .alias { padding-right: 58px; background: var(--rayo-fin) right / 46px 100% no-repeat, #0a1238; }
 @media (max-width: 960px) { :root { --fin: 30px; } .hoja .market { --fin: 22px; } .hoja .obs tr { padding-right: 40px; } .hoja .obs :is(td, td:last-child) { padding-inline: 0; } .hoja table.obs tbody td:last-child { padding-right: 0; } .card-info .alias { padding-right: 44px; background-size: 32px 100%, auto; } }
 .hoja table:not(.hist) thead tr { background: var(--color-rayo); } .hoja table:not(.hist) thead th { background: none; }
-@media (min-width: 961px) { :root { --fin: 46px; } .hoja .obs :is(td, th) { padding-inline: 10px; } .hoja .obs :is(td, th):last-child { padding-right: calc(var(--fin) + 2px); } .hoja .obs td:last-child > span { letter-spacing: -0.015em; } .hoja .obs td:nth-child(3) a { white-space: nowrap; } }
+@media (min-width: 961px) { :root { --fin: 46px; } .hoja .obs :is(td, th) { padding-inline: 10px; } .hoja .obs :is(td, th):last-child { padding-right: calc(var(--fin) + 2px); } .hoja .obs td:last-child > span { letter-spacing: -0.015em; } #precios .obs td:nth-child(3) a, [data-ebay] .obs td:first-child > span { white-space: nowrap; } }
 @media (max-width: 960px) { .hoja .facts > div { grid-template-columns: 7.75rem minmax(0, 1fr); } }
 .hoja table:not(.hist) thead th:not(:last-child) { box-shadow: 1px 0 0 var(--color-rayo); }
 .puesto a:hover, .puesto.is-tuya a { background: var(--rayo-fin) right / var(--fin) 100% no-repeat, linear-gradient(180deg, #1c4bd0 0 48%, #1239ae 48% 100%); }
