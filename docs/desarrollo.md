@@ -113,6 +113,14 @@ En https://inazumatracker.vercel.app, sin buzón (`SIN_CUENTAS=1`). Si el proyec
 
 `/colecciones` ordena las colecciones por valor o por expansiones completas (`resumenLista` y `ordenaColecciones`, en `lib/data.js`). Cada cuenta elige en su perfil quién ve la suya, y se guarda en `users.public`: 0, solo su dueño (así empiezan todas); 1, quien tenga el enlace `/u/nombre`; 2, además sale en la lista. Nunca se enseña lo pagado, el estado, las notas ni el correo. Las sumas se guardan un minuto; quién sale se mira en cada visita.
 
+## La carta del día
+
+`/reto` enseña cada día un trozo ampliado de la misma carta para todo el mundo (cambia a medianoche en `Europe/Madrid`, con el n.º 1 el 2026-12-29) y da 6 intentos para adivinar el jugador por su nombre europeo o japonés romanizado.
+
+- La lista fija está en `data/app/reto.json` y se amplía con `node herramientas/reto.mjs`, que solo añade al final sin reordenar ni quitar. Elige cartas con escaneo propio de al menos 600 px, de pie, de un solo jugador y sin repetir jugador en menos de 30 días.
+- `lib/reto.js` lleva la fecha, las pistas (posición, atributo o tipo, equipo, expansión e inicial), el encuadre determinista sin enseñar la franja superior del nombre y la entrega de `/reto/foto?d=<día>`, que lee de `data/escaneos` en local o reenvía desde `FOTOS` (`public/js/imagen.js`) en la versión publicada, sin poner el id de la carta en ninguna cabecera.
+- `POST /api/reto` corrige en el servidor y solo revela la carta al acertar o tras el sexto fallo. Con cuenta se guarda en la tabla `retos` (una transacción atómica impide colar más de 6 intentos o repetir jugador); sin cuenta, en `localStorage` bajo `inazumatracker:reto`. El service worker no guarda en caché `/reto` ni `/reto/foto`.
+
 ## Datos
 
 - Catálogo: Inazuma Eleven Wiki (Fandom), texto CC BY-SA. Los escaneos se cargan desde su servidor, no están copiados aquí.

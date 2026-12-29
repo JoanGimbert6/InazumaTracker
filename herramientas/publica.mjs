@@ -20,7 +20,7 @@ export function preparaSubida({
   for (const d of ['lib', 'public', 'data/historial']) fs.cpSync(path.join(raiz, d), path.join(destino, d), { recursive: true });
   for (const f of [
     'server.js', 'package.json', 'data/arte_manual.json', 'herramientas/construye.mjs',
-    ...['arte', 'cards', 'dorsos', 'escaneos', 'espana', 'reparto', 'sets', 'stats'].map((x) => `data/app/${x}.json`),
+    ...['arte', 'cards', 'dorsos', 'escaneos', 'espana', 'reparto', 'reto', 'sets', 'stats'].map((x) => `data/app/${x}.json`),
   ]) pon(path.join(destino, f), fs.readFileSync(path.join(raiz, f)));
 
   // Los títulos de los anuncios tampoco salen en la subida

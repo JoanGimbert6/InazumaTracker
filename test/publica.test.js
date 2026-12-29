@@ -28,7 +28,7 @@ function proyectoFalso() {
   const d = tmpDir();
   for (const dir of ['lib', 'public', 'data/historial']) fs.cpSync(path.join(RAIZ, dir), path.join(d, dir), { recursive: true });
   for (const f of ['server.js', 'package.json', 'data/arte_manual.json', 'herramientas/construye.mjs',
-    ...['arte', 'espana', 'reparto', 'sets', 'stats'].map((x) => `data/app/${x}.json`)]) {
+    ...['arte', 'espana', 'reparto', 'reto', 'sets', 'stats'].map((x) => `data/app/${x}.json`)]) {
     pon(path.join(d, f), fs.readFileSync(path.join(RAIZ, f)));
   }
   pon(path.join(d, 'data/app/cards.json'), JSON.stringify([
@@ -67,7 +67,7 @@ function proyectoFalso() {
 test('la versión publicada no tiene cuentas ni buzón, ni enlaces a ellos', async () => {
   for (const u of ['/entrar', '/registro', '/cuenta', '/u/alguien', '/buzon', '/buzon/nuevo', '/coleccion.csv', '/api/coleccion']) assert.equal((await fetch(base + u, { redirect: 'manual' })).status, 404, u);
   for (const u of ['/registro', '/entrar', '/buzon/compartir', '/api/precio', '/api/coleccion/varias']) assert.equal((await fetch(base + u, { method: 'POST', headers: { origin: base }, body: 'nombre=prueba&clave=contrasena-larga' })).status, 404, u);
-  for (const u of ['/', '/cartas', '/coleccion', '/metodo', '/carta/GC-055', '/set/GC']) { const r = await fetch(base + u); assert.equal(r.status, 200, u); assert.doesNotMatch(await r.text(), /href="\/(?:entrar|registro|cuenta|buzon)/, u); }
+  for (const u of ['/', '/cartas', '/coleccion', '/metodo', '/reto', '/carta/GC-055', '/set/GC']) { const r = await fetch(base + u); assert.equal(r.status, 200, u); assert.doesNotMatch(await r.text(), /href="\/(?:entrar|registro|cuenta|buzon)/, u); }
 });
 
 test('sin cuenta, la colección del navegador se sigue sumando', async () => {
@@ -109,7 +109,7 @@ test('lista blanca y filtro de privacidad: nunca entran .db*, privado, lecturas,
   for (const rel of archivos) {
     assert.doesNotMatch(rel, /\.db|privado|lecturas|^data\/buzon\/|(?:^|\/)\.env/i, `no debe entrar: ${rel}`);
   }
-  assert.ok(archivos.includes('vercel.json') && archivos.includes('herramientas/construye.mjs'));
+  assert.ok(archivos.includes('vercel.json') && archivos.includes('herramientas/construye.mjs') && archivos.includes('data/app/reto.json'));
   // Los títulos o.t se quitan ya en la subida
   const preciosSub = JSON.parse(fs.readFileSync(path.join(subida, 'data/app/prices.json'), 'utf8'));
   assert.equal(preciosSub['FF-001'].obs[0].t, undefined);
@@ -128,6 +128,7 @@ test('construcción remota: monta .vercel/output sin las fotos, que se piden a s
   const out = path.join(subida, '.vercel/output');
   // Ni una foto dentro, pero sí su lista y la ruta que las trae; manifest sin share_target y sw.js fuera de static
   assert.ok(!fs.existsSync(path.join(out, 'static/img/carta')));
+  assert.ok(fs.existsSync(path.join(out, 'functions/app.func/data/app/reto.json')));
   assert.equal(JSON.parse(fs.readFileSync(path.join(out, 'functions/app.func/data/escaneos/lista.json'), 'utf8')).length, 16);
   const { routes } = JSON.parse(fs.readFileSync(path.join(out, 'config.json'), 'utf8')), ruta = routes.find((x) => x.dest?.startsWith(FOTOS));
   assert.equal('/img/carta/FF-001-0-640.webp'.replace(new RegExp(`^${ruta.src}$`), ruta.dest), `${FOTOS}/img/carta/FF-001-0-640.webp`); assert.doesNotMatch('/img/carta/../x.webp', new RegExp(`^${ruta.src}$`));

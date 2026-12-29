@@ -1,5 +1,7 @@
 // Direcciones de las imágenes de carta. Lo usan el servidor y las páginas, para que las dos partes pidan lo mismo.
 // Una imagen es [ruta, versión, ancho, alto, tono]. Si la ruta empieza por /img/carta/ es un escaneo propio; si no, está en la wiki.
+/** Proyecto de Vercel donde viven las fotos en la versión publicada. */
+export const FOTOS = 'https://inazumatracker-fotos.vercel.app';
 const WIKI = 'https://static.wikia.nocookie.net/inazuma-eleven/images';
 /** Anchos a los que se guardan los escaneos propios, además del original (pipeline/prepara_escaneos.py usa los mismos). */
 export const ANCHOS = [160, 240, 320, 480, 640, 960];

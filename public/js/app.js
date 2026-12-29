@@ -557,9 +557,30 @@ function mejor() {
   tira.replaceChildren(...[...suyas, ...resto].slice(0, 6)); if (!igual) ponVitrina(suyas[0], { seco: true });
 }
 const small = $('[data-mini]'); const inicial = small?.innerHTML;
+const RETO_KEY = 'inazumatracker:reto';
+/** Sin cuenta, el botón de la portada dice si ya se ha hecho la carta de hoy y la racha actual. */
+function pintaRetoMenu() {
+  if (user) return;
+  const el = $('[data-reto-estado]'); if (!el) return;
+  const hoy = el.dataset.retoDia; if (!hoy) return;
+  try {
+    const raw = JSON.parse(localStorage.getItem(RETO_KEY));
+    const partidas = raw?.partidas && typeof raw.partidas === 'object' ? raw.partidas : null;
+    if (!partidas) return;
+    const deHoy = partidas[hoy];
+    const acabado = Boolean(deHoy && (deHoy.acierto || (deHoy.dichos?.length ?? 0) >= 6));
+    const ganados = new Set(Object.entries(partidas).filter(([, p]) => p?.acierto).map(([d]) => d));
+    const perdidoHoy = Boolean(deHoy && !deHoy.acierto && (deHoy.dichos?.length ?? 0) >= 6);
+    const ayer = (d) => { const [a, m, x] = d.split('-').map(Number); return new Date(Date.UTC(a, m - 1, x - 1)).toISOString().slice(0, 10); };
+    let racha = 0;
+    if (!perdidoHoy) { let c = ganados.has(hoy) ? hoy : ayer(hoy); while (ganados.has(c)) { racha++; c = ayer(c); } }
+    if (acabado) el.textContent = racha > 0 ? `Hecha hoy, racha de ${racha}` : 'Hecha hoy';
+    else if (racha > 0) el.textContent = `Adivina el jugador, racha de ${racha}`;
+  } catch { /* sin permiso para leer */ }
+}
 async function drawHome() {
   const t = Object.keys(mine).length ? await post('/parcial/resumen', { items: soloCopias() }).then((r) => (r.ok ? r.text() : '')).catch(() => '') : '';
-  small.innerHTML = t || inicial; small.classList.remove('is-cargando'); mejor(); cercanas(); rueda($('[data-cifra]', small));
+  small.innerHTML = t || inicial; small.classList.remove('is-cargando'); pintaRetoMenu(); mejor(); cercanas(); rueda($('[data-cifra]', small));
 }
 /** Lo que hay en eBay de esta carta: se pide al llegar a los precios, y si no hay nada no se enseña el apartado. */
 const enEbay = $('[data-ebay]');
@@ -579,10 +600,10 @@ function progreso() {
 if (!sabe) deAntes();
 
 if (!user) {
-  const dibuja = () => { paint(); progreso(); if (small) drawHome(); if (box) drawCollection(); };
+  const dibuja = () => { paint(); progreso(); if (small) drawHome(); else pintaRetoMenu(); if (box) drawCollection(); };
   if (small && Object.keys(mine).length) small.classList.add('is-cargando');
   dibuja(); const relee = () => { mine = readLocal(); dibuja(); };
-  addEventListener('storage', (e) => { if (e.key === KEY) relee(); }); addEventListener('pageshow', (e) => { if (e.persisted) relee(); });
+  addEventListener('storage', (e) => { if (e.key === KEY) relee(); else if (e.key === RETO_KEY) pintaRetoMenu(); }); addEventListener('pageshow', (e) => { if (e.persisted) relee(); });
 } else {
   if (sabe) progreso();
   if (small) { mejor(); cercanas(); rueda($('[data-cifra]', small)); } else if ($('[data-merge]')) { history.replaceState(null, '', '/coleccion'); merge(); }

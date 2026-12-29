@@ -8,7 +8,7 @@ const KEEP_CACHES = new Set([SHELL_CACHE, DATA_CACHE, PAGE_CACHE, CARD_CACHE]);
 
 const SHELL_URLS = /*__SW_SHELL__*/[];
 const SHELL_SET = new Set(SHELL_URLS);
-const PRIVATE_PREFIXES = ['/cuenta', '/perfil', '/entrar', '/registro', '/salir', '/coleccion', '/u/', '/parcial/', '/buzon'];
+const PRIVATE_PREFIXES = ['/cuenta', '/perfil', '/entrar', '/registro', '/salir', '/coleccion', '/u/', '/parcial/', '/buzon', '/reto'];
 
 function isPrivatePath(pathname) {
   return PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
@@ -169,6 +169,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (req.method === 'POST' && url.pathname === '/buzon/compartir') { event.respondWith(recibeCompartido(req)); return; }
   if (req.method !== 'GET' || url.pathname.startsWith('/buzon/captura/')) return;
+  if (url.pathname.startsWith('/reto/')) return;
   if (url.pathname === '/sw.js') return;
   if (url.pathname.startsWith('/img/carta/')) { event.respondWith(handleCardImage(event, req)); return; }
 

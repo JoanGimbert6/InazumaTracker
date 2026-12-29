@@ -1,0 +1,120 @@
+/* La carta del día (/reto): estética Inazuma sobre el estadio, sin recuadros ni sombras difusas. */
+main > .hoja.reto-hoja:first-child { padding-block: var(--space-md) var(--space-2xl); }
+.reto { max-width: 960px; }
+.reto-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 10px 18px; margin-bottom: var(--space-md); }
+.reto-cab h1 { margin: 0; font-size: clamp(1.75rem, 1.1rem + 2.4vw, 3rem); }
+.reto-num { padding: 4px 14px 5px; background: var(--color-rayo); color: #0a1238; font: 900 clamp(0.9375rem, 0.85rem + 0.4vw, 1.1875rem)/1 var(--font-titulo); text-transform: uppercase; box-shadow: 0 0 0 2.5px #0a1238; transform: var(--corte); }
+
+.reto-juego { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 460px); justify-content: center; align-items: start; gap: var(--space-lg) clamp(24px, 4vw, 48px); }
+.reto-carta { display: grid; gap: 14px; justify-items: center; }
+
+/* Marco de la carta: pieza sólida con contorno de tinta, sin sombras difusas ni bordes finos redondeados */
+.reto-marco { position: relative; width: 100%; aspect-ratio: 5 / 7; overflow: hidden; background: #0a1238; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #0a1238, 4px 8px 0 6px oklch(20% 0.08 268 / 0.55); }
+.reto-escena { position: relative; width: 100%; height: 100%; transform-origin: 0 0; opacity: 0; transition: transform 420ms var(--ease-out), opacity 160ms ease-out; will-change: transform; }
+.reto-escena.is-listo { opacity: 1; }
+.reto-escena > img { width: 100%; height: 100%; max-width: none; object-fit: cover; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+/* Tapa de seguridad sobre la franja superior del nombre impreso mientras se juega */
+.reto-tapa { position: absolute; inset: 0 0 auto; height: 16%; background: repeating-linear-gradient(118deg, #0d1b5e 0 10px, #162b84 10px 20px); border-bottom: 3px solid var(--color-rayo); transition: opacity 320ms var(--ease-out); pointer-events: none; }
+.reto-marco.is-fin .reto-tapa { opacity: 0; }
+
+/* Marcador de los 6 intentos */
+.reto-barra { display: flex; align-items: center; gap: 12px; width: 100%; padding-inline: 4px; }
+.reto-marcador { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.reto-marcador li { height: 18px; background: #0a1238; box-shadow: inset 0 0 0 2px oklch(100% 0 0 / 0.28); transform: var(--corte); }
+.reto-marcador li.is-mal { background: var(--rojo); box-shadow: 0 0 0 2px #0a1238; }
+.reto-marcador li.is-bien { background: var(--color-rayo); box-shadow: 0 0 0 2px #0a1238; }
+.reto-cuenta { font: 900 1.125rem/1 var(--font-titulo); color: #fff; -webkit-text-stroke: 0.16em #0a1238; paint-order: stroke fill; white-space: nowrap; }
+
+/* Panel de respuesta, pistas y resultado */
+.reto-panel { min-width: 0; display: grid; gap: 14px; align-content: start; }
+.reto-intro { margin: 0 4px; padding: 10px 18px 11px; background: #0a1238; color: #fff; font-weight: 600; transform: var(--corte); }
+.reto-intro b { display: block; color: var(--color-rayo); font: 900 1.25rem/1.2 var(--font-titulo); text-transform: uppercase; }
+.reto-form { display: flex; gap: 10px; align-items: stretch; padding-inline: 4px; }
+.reto-campo { position: relative; flex: 1; min-width: 0; }
+.reto-campo input { width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: 0; background: #fff; color: #0a1238; font-weight: 660; transform: var(--corte); }
+.reto-campo input::placeholder { color: #5a658f; opacity: 1; }
+.reto-campo input:focus-visible { outline: 3px solid var(--color-rayo); outline-offset: 2px; }
+.reto-form .btn { min-height: 48px; padding-inline: 20px; flex: none; }
+
+/* Sugerencias: lista azul noche con la opción activa en amarillo */
+.reto-sug { position: absolute; z-index: 30; top: calc(100% + 5px); left: -4px; right: -4px; max-height: 248px; overflow-y: auto; background: #0d1b5e; box-shadow: 0 0 0 2px #fff, 0 0 0 5px #0a1238; }
+.reto-sug li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 10px 14px; color: #fff; cursor: pointer; font-weight: 660; border-top: 1px solid oklch(100% 0 0 / 0.14); }
+.reto-sug li:first-child { border-top: 0; }
+.reto-sug li small { color: #cdd8ff; font-size: var(--text-xs); font-weight: 500; }
+.reto-sug li:is(:hover, [aria-selected="true"]) { background: var(--color-rayo); color: #0a1238; }
+.reto-sug li:is(:hover, [aria-selected="true"]) small { color: #0a1238; }
+.reto-sug li.is-dicho { opacity: 0.45; }
+
+.reto-err { margin: 0; }
+
+/* Bloques de pistas e intentos */
+.reto-bloque { display: grid; gap: 8px; }
+.reto-bloque > h2 { width: fit-content; margin: 0 0 2px 4px; padding: 0.24em 0.9em 0.3em 0.7em; border-left: 6px solid #fff; background: var(--pieza); box-shadow: 0 0 0 2.5px #0a1238; color: #fff; font: 900 1.0625rem/1.15 var(--font-titulo); text-transform: uppercase; text-shadow: 2px 2px 0 oklch(20% 0.08 20 / 0.7); transform: var(--corte); }
+.hoja .facts.reto-pistas { gap: 5px; padding-inline: 4px; }
+.hoja .facts.reto-pistas > div { grid-template-columns: 7rem minmax(0, 1fr); }
+.hoja .facts.reto-pistas dt { padding: 6px 10px; font-size: 0.875rem; }
+.hoja .facts.reto-pistas dd { padding: 6px 12px; font-size: 0.9375rem; }
+
+.reto-dichos { display: grid; gap: 5px; padding-inline: 4px; }
+.reto-dichos li { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 46px 6px 12px; background: var(--franja); color: #fff; font-weight: 660; transform: var(--corte); }
+.reto-dichos li::after { content: ""; position: absolute; right: 10px; top: 50%; width: 28px; aspect-ratio: 1; background: var(--simbolo) center / contain no-repeat; transform: translateY(-50%) skewX(7deg) rotate(-6deg); pointer-events: none; }
+.reto-dichos li.is-bien { background: var(--pieza-on); }
+.reto-dichos-n { font: 900 0.9375rem/1 var(--font-titulo); color: var(--color-rayo); min-width: 1.25rem; }
+
+/* Resultado final */
+.reto-fin { display: grid; gap: 12px; }
+.reto-veredicto { color: #fff; font: 900 clamp(1.5rem, 1.1rem + 1.5vw, 2.25rem)/1.05 var(--font-titulo); text-transform: uppercase; -webkit-text-stroke: 0.15em #0a1238; paint-order: stroke fill; text-shadow: 0.05em 0.07em 0 #0a1238; transform: var(--corte); transform-origin: 0 100%; }
+.reto-fin.is-bien .reto-veredicto { color: var(--color-rayo); }
+.reto-alias { position: relative; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: center; width: fit-content; max-width: 100%; margin-left: 4px; padding: 8px 52px 9px 14px; background: #0a1238; color: #fff; font-size: var(--text-sm); font-weight: 600; transform: var(--corte); }
+.reto-alias::after { content: ""; position: absolute; z-index: 1; top: 50%; right: -6px; width: 42px; aspect-ratio: 1; background: var(--simbolo) center / contain no-repeat; transform: translateY(-50%) skewX(7deg) rotate(-6deg); pointer-events: none; }
+.reto-alias b { font: 900 1.125rem/1.15 var(--font-titulo); text-transform: uppercase; }
+.reto-acciones { display: flex; flex-wrap: wrap; gap: 10px; padding-inline: 4px; }
+.reto-reloj { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; width: fit-content; padding: 7px 14px; background: #0a1238; color: #cdd8ff; font-size: var(--text-sm); font-weight: 600; transform: var(--corte); margin-left: 4px; }
+.reto-reloj strong { color: var(--color-rayo); font: 900 1.125rem/1 var(--font-titulo); font-variant-numeric: tabular-nums; }
+.reto-global { color: #cdd8ff; font-size: var(--text-sm); font-weight: 600; }
+
+/* Estadísticas sueltas con contorno + histograma azul noche sin borde */
+.reto-cifras { display: flex; flex-wrap: wrap; gap: 10px 24px; padding-inline: 4px; }
+.reto-cifras > div { display: grid; gap: 2px; }
+.reto-cifras dt { color: #cdd8ff; font-size: var(--text-xs); font-weight: 660; text-transform: uppercase; }
+.reto-cifras dd { color: #fff; font: 900 2rem/1 var(--font-titulo); -webkit-text-stroke: 0.14em #0a1238; paint-order: stroke fill; text-shadow: 0.05em 0.07em 0 #0a1238; transform: var(--corte); }
+.reto-cifras .is-racha dd { color: var(--color-rayo); }
+
+.reto-hist { display: grid; gap: 6px; padding: 12px 14px; background: #0d1b5e; }
+.reto-hist-f { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) 2rem; align-items: center; gap: 10px; font-size: var(--text-sm); }
+.reto-hist-n { font: 900 0.9375rem/1 var(--font-titulo); color: #cdd8ff; text-align: center; }
+.reto-hist-pista { height: 18px; background: #0a1238; overflow: hidden; }
+.reto-hist-barra { display: block; height: 100%; background: var(--color-rayo); min-width: 0; }
+.reto-hist-f.is-hoy .reto-hist-barra { background: #fff; }
+.reto-hist-v { font: 900 0.875rem/1 var(--font-titulo); color: #fff; text-align: right; }
+
+/* Móvil (390×844): todo el juego visible de un vistazo sin tener que buscar */
+@media (max-width: 859px) {
+  main > .hoja.reto-hoja:first-child { padding-block: 8px var(--space-lg); }
+  .reto-cab { gap: 8px 12px; margin-bottom: 8px; }
+  .reto-cab h1 { font-size: 1.625rem; }
+  .reto-num { font-size: 0.875rem; padding: 3px 10px 4px; }
+  .reto-juego { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .reto-carta { gap: 8px; }
+  .reto-marco { width: min(50vw, 196px); }
+  .reto-barra { max-width: 290px; }
+  .reto-marcador li { height: 14px; }
+  .reto-panel { gap: 8px; }
+  .reto-form { gap: 8px; }
+  .reto-campo input { height: 42px; padding-inline: 12px; font-size: 0.9375rem; }
+  .reto-form .btn { min-height: 42px; padding-inline: 16px; font-size: 0.9375rem; }
+  .reto-bloque { gap: 5px; }
+  .reto-bloque > h2 { font-size: 0.8125rem; padding: 0.16em 0.7em 0.2em 0.55em; }
+  .hoja .facts.reto-pistas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
+  .hoja .facts.reto-pistas > div { grid-template-columns: minmax(0, 1fr); }
+  .hoja .facts.reto-pistas dt { padding: 2px 8px; font-size: 0.75rem; border-right: 0; border-bottom: 2.5px solid var(--color-rayo); }
+  .hoja .facts.reto-pistas dd { padding: 3px 8px; font-size: 0.8125rem; line-height: 1.25; }
+  .reto-dichos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
+  .reto-dichos li { padding: 4px 34px 4px 8px; font-size: 0.8125rem; }
+  .reto-dichos li::after { width: 22px; right: 6px; }
+  .reto-cifras dd { font-size: 1.625rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reto-escena, .reto-tapa { transition: none; }
+}

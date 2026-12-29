@@ -11,6 +11,7 @@ import * as B from './lib/buzon.js';
 import { esRuta, sirve } from './lib/imagenes.js';
 import { scanner } from './lib/vista-escaner.js';
 import { anuncios } from './lib/ebay.js';
+import * as R from './lib/reto.js';
 
 const PORT = Number(process.env.PORT || 4311);
 const HOST = process.env.HOST || undefined;
@@ -229,7 +230,26 @@ const MAX_COLLECTION_BODY = 2 * 1024 * 1024;
 const verCol = (x) => ({ orden: x?.orden === 'set' ? 'set' : 'valor', q: str(x?.q).slice(0, 80), repes: String(x?.repes ?? '') === '1', desde: Math.max(0, Math.min(1e5, Math.trunc(Number(x?.desde)) || 0)), album: D.setByCode.has(x?.album) ? x.album : '', solo: ['valor', 'cartas'].includes(x?.solo) ? x.solo : '' });
 const parsePage = (v) => Math.max(1, Math.min(200, Math.trunc(Number(v)) || 1));
 const get = Object.assign(Object.create(null), {
-  '/': async (c) => V.home(await loadMine(c)),
+  '/': async (c) => { await loadMine(c); if (c.user) try { const e = await estadoRetoUsuario(c.user.id); c.reto = { acabado: e.acabado, racha: e.stats.racha }; } catch (e) { console.error(e); /* la portada sale igual */ } return V.home(c); },
+  '/reto': async (c) => {
+    const dia = R.diaMadrid(), card = R.cartaDeDia(dia); if (!card) throw new Bad(500, 'No hay carta para hoy.');
+    let estado = null;
+    if (c.user) {
+      const { hoyRow, stats, acabado } = await estadoRetoUsuario(c.user.id, dia);
+      const dichos = hoyRow?.dichos ?? [], acierto = Boolean(hoyRow?.acierto), todas = R.pistasDe(card);
+      estado = { dichos, pistas: acabado ? todas : todas.slice(0, dichos.length), acierto, acabado, carta: acabado ? R.revelaCarta(card) : null, stats, global: acabado && !V.SIN_CUENTAS ? await globalReto(dia) : null };
+    }
+    return V.reto(c, { dia, num: R.numeroReto(dia), hasta: R.proximaMedianoche(dia), encuadre: R.encuadre(card.id), estado });
+  },
+  '/reto/foto': async (c) => {
+    limit(`rf:${c.ip}`, 120, 6e4); const dia = str(c.q.get('d'));
+    if (!validIsoDate(dia) || !(await R.sirveFoto(c, dia))) throw new Bad(404, 'Esta imagen no existe.');
+  },
+  '/api/reto/jugadores': (c) => {
+    c.res.setHeader('etag', R.jugadoresEtag);
+    if (etagMatch(c.req.headers['if-none-match'], R.jugadoresEtag)) { c.res.writeHead(304, secHeaders()); return c.res.end(); }
+    return send(c, 200, R.jugadoresJson, 'application/json; charset=utf-8');
+  },
   '/cartas': async (c) => {
     await loadMine(c); D.cuadraSerie(c.q);
     const r = D.search(c.q, c.mine); const page = parsePage(c.q.get('p'));
@@ -268,6 +288,13 @@ async function colecciones() {
 const enCsv = (c, items) => { c.res.setHeader('content-disposition', 'attachment; filename="inazumatracker.csv"'); return send(c, 200, V.csv(D.summary(items)), 'text/csv; charset=utf-8'); };
 /** Lo que ha apuntado la gente de una carta. Si la base falla, la ficha se enseña igual. */
 const apuntados = async (k) => { if (V.SIN_CUENTAS) return []; try { return await db.reportsOf(k.id); } catch (e) { console.error(e); return []; } };
+async function estadoRetoUsuario(uid, dia = R.diaMadrid()) {
+  const todas = await db.retosDe(uid), hoyRow = todas.find((x) => x.dia === dia) ?? null;
+  return { hoyRow, stats: R.estadisticas(todas, dia), acabado: Boolean(hoyRow && (hoyRow.acierto || hoyRow.dichos.length >= R.MAX_INTENTOS)) };
+}
+async function globalReto(dia) {
+  try { const r = await db.resumenDiaReto(dia); return r.jugados >= 3 ? r : null; } catch { return null; }
+}
 const need = (c) => { if (!c.user) throw new Bad(401, 'Entra en tu cuenta para guardar esto.'); return c.user; };
 const MAX_RETRATO = 400_000;
 /** La foto de perfil. La dirección lleva su versión, así que se puede guardar; solo en el navegador de quien la ve. */
@@ -385,6 +412,32 @@ const post = Object.assign(Object.create(null), {
     const u = need(c); const b = await body(c.req, 1000);
     if (!(await db.deleteReport(Number(str(b.id)) || 0, u.id))) throw new Bad(404, 'Ese precio no existe o no es tuyo.');
     const k = D.cardById.get(str(b.card)); return redirect(c, k ? `/carta/${k.id}#precios` : '/');
+  },
+  '/api/reto': async (c) => {
+    limit(`reto:${c.ip}`, 40, 6e4);
+    const b = await body(c.req, 2000), dia = str(b.dia).trim(), hoy = R.diaMadrid();
+    if (!validIsoDate(dia)) throw new Bad(400, 'La fecha no es válida.');
+    if (dia > hoy) throw new Bad(400, 'Ese reto todavía no está abierto.');
+    if (dia < hoy) throw new Bad(400, 'El reto ha cambiado de día. Recarga la página.');
+    const jugador = R.resuelveJugador(str(b.nombre));
+    if (!jugador) throw new Bad(400, 'Ese jugador no está en el catálogo.');
+    const card = R.cartaDeDia(dia); if (!card) throw new Bad(500, 'No hay carta para hoy.');
+    const acierto = R.esAcierto(jugador, card), todasPistas = R.pistasDe(card);
+    if (c.user) {
+      const r = await db.intentaReto(c.user.id, dia, jugador.name, acierto);
+      if (!r.aplicado) {
+        if (r.acierto || r.dichos.length >= R.MAX_INTENTOS) throw new Bad(409, 'Ya has terminado el reto de hoy.');
+        throw new Bad(400, 'Ya has dicho a ese jugador.');
+      }
+      const intento = r.dichos.length, acabado = r.acierto || intento >= R.MAX_INTENTOS;
+      if (!acabado) return json(c, { acierto: false, acabado: false, intento, jugador: jugador.name, pista: todasPistas[intento - 1] });
+      const stats = R.estadisticas(await db.retosDe(c.user.id), dia);
+      return json(c, { acierto: r.acierto, acabado: true, intento, jugador: jugador.name, carta: R.revelaCarta(card), pistas: todasPistas, stats, global: !V.SIN_CUENTAS ? await globalReto(dia) : null });
+    }
+    if (typeof b.n !== 'number' || !Number.isInteger(b.n) || b.n < 1 || b.n > R.MAX_INTENTOS) throw new Bad(400, 'El número de intento no es válido.');
+    const acabado = acierto || b.n >= R.MAX_INTENTOS;
+    if (!acabado) return json(c, { acierto: false, acabado: false, intento: b.n, jugador: jugador.name, pista: todasPistas[b.n - 1] });
+    return json(c, { acierto, acabado: true, intento: b.n, jugador: jugador.name, carta: R.revelaCarta(card), pistas: todasPistas, global: !V.SIN_CUENTAS ? await globalReto(dia) : null });
   },
 });
 

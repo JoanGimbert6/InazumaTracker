@@ -83,7 +83,7 @@ test('con la base caída se siguen viendo las cartas, y a quien tiene sesión no
 test('borrar la cuenta no deja nada suyo', async () => {
   const ck = galleta(await form('/entrar', { nombre: 'Mamoru', clave: 'contrasena-larga' })), { id } = mem.prepare("SELECT id FROM users WHERE name = 'Mamoru'").get();
   assert.equal((await form('/cuenta/borrar', { confirmar: 'Mamoru', clave: 'contrasena-larga' }, ck)).status, 303);
-  for (const t of ['items', 'sessions', 'reports', 'correos', 'retratos']) assert.equal(mem.prepare(`SELECT count(*) n FROM ${t} WHERE user_id = ?`).get(id).n, 0, t);
+  for (const t of ['items', 'sessions', 'reports', 'correos', 'retratos', 'retos']) assert.equal(mem.prepare(`SELECT count(*) n FROM ${t} WHERE user_id = ?`).get(id).n, 0, t);
   assert.equal(mem.prepare('SELECT count(*) n FROM users WHERE id = ?').get(id).n, 0);
 });
 

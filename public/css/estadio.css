@@ -229,6 +229,14 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
 .top :is(.top-nav a, .who, .ico):hover { background: linear-gradient(180deg, #ec3f51 0 48%, #c02236 48% 100%); }
 .top .top-nav [aria-current="page"], .top .who[aria-current="page"] { background: var(--pieza-on); }
 .menu a { background: var(--pieza); } .menu a:first-child { background: var(--pieza-on); } .menu a:is(:hover, :focus-visible) { background: linear-gradient(180deg, #ec3f51 0 48%, #c02236 48% 100%); }
+/* con seis botones en el menú de la portada, se ajusta el aire superior para que quepan todos a 1440×900 */
+@media (min-width: 961px) {
+  .vit-in { grid-template-rows: auto minmax(0, 1fr) auto; padding-top: var(--space-md); }
+  .vit-txt { padding-top: var(--space-xs); }
+  .vit-act { padding-top: var(--space-md); }
+  .menu { gap: 8px; }
+  .menu a { min-height: 58px; }
+}
 .menu b { font-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem); -webkit-text-stroke: 0; text-shadow: 2px 3px 0 oklch(20% 0.08 20 / 0.8); }
 .hoja :is(.head, .familia) > h2, .hoja .block:not(.card-more .block) > h2 { background: var(--pieza); font-size: clamp(1.25rem, 1.05rem + 1vw, 1.75rem); font-weight: 900; text-shadow: 2px 2px 0 oklch(20% 0.08 20 / 0.7); }
 .btn { font-family: var(--font-titulo); font-weight: 900; font-size: 1.0625rem; letter-spacing: 0.01em; }

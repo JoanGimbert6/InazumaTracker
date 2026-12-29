@@ -2,10 +2,10 @@
 // Lo ejecuta Vercel en remoto (buildCommand) y también sirve para probar en local sin --prebuilt.
 import fs from 'node:fs';
 import path from 'node:path';
-import { anchosDe } from '../public/js/imagen.js';
+import { FOTOS, anchosDe } from '../public/js/imagen.js';
 
 /** El proyecto de las fotos. */
-export const FOTOS = 'https://inazumatracker-fotos.vercel.app';
+export { FOTOS };
 export const NOMBRE_WEBP = /^[\w-]{1,40}-\d-\d{2,4}\.webp$/;
 const PROHIBIDO = /(?:^|[\\/])(?:\.env(?:[.\\/]|$)|(?:[^\\/]*\.db(?:[-.].*)?$)|privado(?:[\\/]|$)|lecturas(?:[\\/]|$)|data[\\/]buzon(?:[\\/]|$))/i;
 const lee = (f) => fs.readFileSync(f, 'utf8');
@@ -52,7 +52,7 @@ export function construye({
 
   /* La función: el servidor de siempre, sin cuentas ni buzón */
   for (const d of ['lib', 'public', 'data/historial']) fs.cpSync(path.join(raiz, d), path.join(FUN, d), { recursive: true });
-  for (const f of ['server.js', 'package.json', 'data/arte_manual.json', ...['arte', 'cards', 'dorsos', 'escaneos', 'espana', 'reparto', 'sets', 'stats'].map((x) => `data/app/${x}.json`)]) {
+  for (const f of ['server.js', 'package.json', 'data/arte_manual.json', ...['arte', 'cards', 'dorsos', 'escaneos', 'espana', 'reparto', 'reto', 'sets', 'stats'].map((x) => `data/app/${x}.json`)]) {
     pon(path.join(FUN, f), fs.readFileSync(path.join(raiz, f)));
   }
   const precios = JSON.parse(lee(path.join(raiz, 'data/app/prices.json')));
