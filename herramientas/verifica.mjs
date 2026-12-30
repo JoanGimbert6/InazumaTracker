@@ -40,7 +40,7 @@ async function abre(pantalla, red) {
 }
 const lee = (f) => JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'app', f), 'utf8')), cartas = lee('cards.json'), indice = lee('escaneos.json');
 const conEscaneo = cartas.filter((c) => indice[c.id]?.[0]), reparte = (l, n) => Array.from({ length: Math.min(n, l.length) }, (_, i) => l[Math.floor((i + .5) * l.length / n)]);
-const muestra = conEscaneo[Math.floor(conEscaneo.length / 2)] ?? cartas[0], PAGINAS = ['/', '/cartas', '/set/GC', '/set/UTC', '/set/S2', '/set/ELR', '/coleccion', '/perfil', '/carta/GC-055', `/set/${muestra.set}`, `/carta/${muestra.id}`, '/escanear', '/reto', '/sets', '/set/1-1', '/carta/3-5-37-atari', '/carta/EPS-01-003']; // las cuatro últimas, con imágenes de la wiki
+const muestra = conEscaneo[Math.floor(conEscaneo.length / 2)] ?? cartas[0], PAGINAS = ['/', '/cartas', '/set/GC', '/set/UTC', '/set/S2', '/set/ELR', '/coleccion', '/perfil', '/carta/GC-055', `/set/${muestra.set}`, `/carta/${muestra.id}`, '/escanear', '/reto', '/colecciones', '/sets', '/set/1-1', '/carta/3-5-37-atari', '/carta/EPS-01-003']; // las cuatro últimas, con imágenes de la wiki
 /** Imágenes de carta que caen dentro de la pantalla */
 const VISTAS = `[...document.images].filter((i)=>{const r=i.getBoundingClientRect();return r.width>8&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth&&(i.dataset.src||/\\/img\\/carta\\/|\\/reto\\/foto|wikia/.test(i.currentSrc||i.src))})`;
 /** Las que no han llegado, en toda la página. app.js las esconde al darlas por perdidas: hay que contarlas aunque no se vean */
