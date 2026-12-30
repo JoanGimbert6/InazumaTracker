@@ -273,4 +273,6 @@ test('el service worker no guarda en caché /reto ni /reto/foto y la portada col
   const hoy = R.cartaDeDia(R.diaMadrid());
   const retoBtn = menu.slice(menu.indexOf('href="/reto"'), menu.indexOf('</a>', menu.indexOf('href="/reto"')));
   assert.ok(!retoBtn.includes(hoy.id), 'el arte del botón nunca es la carta de hoy');
+  const arte = retoBtn.match(/ arte-([^" ]+)/)[1];
+  assert.ok(!fs.readFileSync(new URL('../data/app/reto.json', import.meta.url), 'utf8').includes(`"${arte}"`), 'ni lo será ningún día');
 });

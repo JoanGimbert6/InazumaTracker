@@ -111,7 +111,10 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
 .menu b { display: block; font: 400 clamp(1.0625rem, 0.9rem + 0.7vw, 1.4375rem)/1.15 var(--font-titulo); -webkit-text-stroke: 0.2em var(--color-ink); paint-order: stroke fill; }
 .menu small { display: block; font-size: var(--text-sm); font-weight: 560; }
 .menu-arte { position: absolute; inset: 0 0 0 auto; width: 140px; overflow: hidden; border-left: 3px solid var(--color-ink); }
-.menu-arte img { position: absolute; left: -16px; top: -44px; width: 176px; max-width: none; height: auto; transform: skewX(7deg); }
+/* --x y --y: el punto de la carta que queda en el centro de la franja; --z: ancho de la carta respecto al hueco */
+.menu-arte img { position: absolute; left: 50%; top: 50%; width: var(--z, 138%); max-width: none; height: auto; transform-origin: var(--x, 50%) var(--y, 30%); transform: translate(calc(-1 * var(--x, 50%)), calc(-1 * var(--y, 30%))) skewX(7deg); }
+.arte-FF-001 { --x: 54%; --y: 31%; } .arte-S2-14 { --x: 52%; --y: 24%; } .arte-FF-017 { --x: 52%; --y: 27%; }
+.arte-GC-027 { --x: 57%; --y: 29%; } .arte-S1-03 { --x: 50%; --y: 30%; } .arte-IG-08-026 { --x: 50%; --y: 31%; }
 .vit-pie { padding: var(--space-xs) var(--space-md); border: 3px solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-surface); align-items: center; margin-top: var(--space-md); }
 .vit-nom { margin: 0; } .vit-nom a { min-height: 32px; }
 .vit-op .scan { box-shadow: 0 0 0 2px var(--color-ink); }
@@ -170,7 +173,7 @@ progress::-webkit-progress-bar { background: var(--color-surface); }
   .cab .head-col h1 { font-size: 1.875rem; }
   .vitrina { padding-bottom: var(--space-lg); }
   .vit-act > .menu { grid-area: btns; margin-top: var(--space-md); gap: 8px; color: #fff; }
-  .menu a { min-height: 56px; padding-right: 116px; } .menu-arte { width: 108px; } .menu-arte img { width: 142px; top: -34px; }
+  .menu a { min-height: 56px; padding-right: 116px; } .menu-arte { width: 108px; }
   .vit-in { padding-top: var(--space-lg); }
   .placa { padding: var(--space-md); }
   .set-hero, .card-top { padding-bottom: var(--space-md); }
@@ -396,7 +399,7 @@ dialog:is(.panel, .estadios) .btn { background: #fff; color: #0a1238; border-col
 .ajustes .vit-btns + .aviso-bien { margin-top: var(--space-md); }
 @media (max-width: 359px) {
   .top-in { gap: 6px; } .top .mark { gap: 5px; font-size: 0.875rem; } .top .simbolo { width: 30px; height: 30px; } .top .who, .top .ico { width: 38px; height: 38px; }
-  .menu a { padding-right: 84px; } .menu-arte { width: 78px; } .menu b { font-size: 1.0625rem; }
+  .menu a { padding-right: 84px; } .menu-arte { width: 78px; --z: 215%; } .menu b { font-size: 1.0625rem; }
 }
 
 /* ---------- colecciones de otros: una clasificación, cada fila lleva a la suya ---------- */
