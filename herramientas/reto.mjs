@@ -5,7 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 
 const RAIZ = path.join(import.meta.dirname, '..');
-const JUEGAN = new Set(['Jugador', 'Titular', 'Reserva', 'Portero']);
+const JUEGAN = new Set(['Jugador', 'Inicial', 'Reserva', 'Portero']);
 const SEPARACION = 30;
 const PRIMEROS = 14;
 const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFKC').toLowerCase();

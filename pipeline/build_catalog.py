@@ -5,7 +5,7 @@ W = D / "wiki"
 load = lambda n: json.loads((W / n).read_text(encoding="utf8"))
 pages, sandbox, usage, names = load("pages.json"), load("sandbox.json"), load("usage.json"), load("names.json")
 
-TYPES = {"goalkeeper": "Portero", "field": "Titular", "starting": "Titular", "level": "Reserva", "reserve": "Reserva",
+TYPES = {"goalkeeper": "Portero", "field": "Inicial", "starting": "Inicial", "level": "Reserva", "reserve": "Reserva",
          "hissatsu tactic": "Táctica", "hissatsu": "Supertécnica", "super": "Supertécnica", "keshin technique": "Técnica de espíritu",
          "keshin": "Espíritu guerrero", "kehin": "Espíritu guerrero", "soul": "Técnica de tótem", "staff": "Staff", "coach": "Entrenador", "item": "Objeto"}
 ATTR = {"Hotblooded": "F", "Gale": "V", "Organized": "E", "Specialized": "T", "Lightning": "R"}

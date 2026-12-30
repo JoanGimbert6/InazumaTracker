@@ -38,7 +38,7 @@ Los nombres de las webs se limpian en `FUENTES` (`build_prices.py`) y su mercado
 
 ### Lecturas de buscador
 
-`data/lecturas/busqueda.json` y `buscador.json` guardan precios vistos en resultados de un buscador, sin abrir el anuncio. `pipeline/busqueda.py prepara` escribe qué toca buscar cada día y `mete` comprueba lo encontrado: enlace al anuncio, precio copiado y carta del catálogo. Las cartas deducidas y los precios muy raros se anotan sin contar, y nunca llevan seguridad alta.
+`data/lecturas/busqueda.json` y `buscador.json` guardan precios vistos en resultados de un buscador, sin abrir el anuncio. `pipeline/busqueda.py prepara` escribe qué toca buscar cada día y `mete` comprueba lo encontrado: enlace al anuncio, precio copiado y carta del catálogo. Las cartas deducidas y los precios muy raros se anotan sin contar, y nunca llevan seguridad alta. Con `--si-toca` solo se hace una búsqueda al día, y una que se quedó a medias se retoma.
 
 ### Evolución mensual
 
@@ -87,7 +87,7 @@ En la ficha, «Usar mi foto» sustituye el escaneo por una foto recortada del us
 
 - `server.js`: rutas, sesiones y API. `lib/data.js`: catálogo, búsqueda y sumas. `lib/views.js`: HTML. `lib/db.js`: SQLite.
 - `public/`: CSS, scripts, dorsos y la tipografía Archivo (licencia OFL).
-- `pipeline/build_catalog.py` y `build_app_data.py`: catálogo a partir del wiki. `collect_mercari.py` y `build_prices.py`: precios. `build_art.py`: color y cartas de cada expansión. Los nombres de las expansiones se cambian en `build_app_data.py`; los anteriores van en `ANTES`, para que se sigan encontrando.
+- `pipeline/build_catalog.py` y `build_app_data.py`: catálogo a partir del wiki. `collect_mercari.py` y `build_prices.py`: precios. `build_art.py`: color y cartas de cada expansión. Los nombres de las expansiones se cambian en `build_app_data.py`; los anteriores van en `ANTES`, para que se sigan encontrando. El tipo que la wiki no da (Inicial, Reserva o Portero) está leído de la carta en `data/tipos_leidos.tsv`; el de las francesas, en su lista.
 
 ## Escaneos de las cartas
 
@@ -118,7 +118,7 @@ En https://inazumatracker.vercel.app, sin buzón (`SIN_CUENTAS=1`). Si el proyec
 `/reto` enseña cada día un trozo ampliado de la misma carta para todo el mundo (cambia a medianoche en `Europe/Madrid`, con el n.º 1 el 2026-12-29) y da 6 intentos para adivinar el jugador por su nombre europeo o japonés romanizado.
 
 - La lista fija está en `data/app/reto.json` y se amplía con `node herramientas/reto.mjs`, que solo añade al final sin reordenar ni quitar. Elige cartas con escaneo propio de al menos 600 px, de pie, de un solo jugador y sin repetir jugador en menos de 30 días.
-- `lib/reto.js` lleva la fecha, las pistas (posición, atributo o tipo, equipo, expansión e inicial), el encuadre determinista sin enseñar la franja superior del nombre y la entrega de `/reto/foto?d=<día>`, que lee de `data/escaneos` en local o reenvía desde `FOTOS` (`public/js/imagen.js`) en la versión publicada, sin poner el id de la carta en ninguna cabecera.
+- `lib/reto.js` lleva la fecha, las pistas (posición, atributo o tipo, equipo, expansión y primera letra), el encuadre determinista sin enseñar la franja superior del nombre y la entrega de `/reto/foto?d=<día>`, que lee de `data/escaneos` en local o reenvía desde `FOTOS` (`public/js/imagen.js`) en la versión publicada, sin poner el id de la carta en ninguna cabecera.
 - `POST /api/reto` corrige en el servidor y solo revela la carta al acertar o tras el sexto fallo. Con cuenta se guarda en la tabla `retos` (una transacción atómica impide colar más de 6 intentos o repetir jugador); sin cuenta, en `localStorage` bajo `inazumatracker:reto`. El service worker no guarda en caché `/reto` ni `/reto/foto`.
 
 ## Datos

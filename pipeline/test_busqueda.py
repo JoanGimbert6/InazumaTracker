@@ -1,3 +1,4 @@
+import datetime as dt
 import unittest
 
 import busqueda as b
@@ -29,6 +30,12 @@ class Busqueda(unittest.TestCase):
 
     def test_une(self):
         v, _ = prueba(); o = {**v, "tipo": "oferta"}; self.assertEqual(b.une([v], [o])[0], [v]); self.assertEqual(b.une([o], [v])[0], [v]); self.assertEqual(b.une([v], [{**v, "seguridad": "baja"}])[0], [v])
+
+    def test_una_al_dia(self):
+        ya = dt.datetime(2026, 12, 30, 12); e = {"dia": "2026-12-30", "empezada": "2026-12-30T11:30:00", "hecha": False}
+        self.assertIsNone(b.por_que_no({}, ya)); self.assertIsNone(b.por_que_no({**e, "dia": "2026-12-29", "hecha": True}, ya))
+        self.assertIn("HECHA", b.por_que_no({**e, "hecha": True}, ya)); self.assertIn("EN MARCHA", b.por_que_no(e, ya))
+        self.assertIsNone(b.por_que_no({**e, "empezada": "2026-12-30T09:00:00"}, ya))
 
 
 if __name__ == "__main__":

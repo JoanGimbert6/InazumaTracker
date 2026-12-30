@@ -171,10 +171,11 @@ test('nombre europeo, japonés, sin acentos y mayúsculas valen; inexistente o r
 
 test('pistas en orden exacto (con respaldo de tipo si falta atributo)', () => {
   const conAtr = D.cards.find((c) => R.listaReto.includes(c.id) && c.attr);
-  assert.deepEqual(R.pistasDe(conAtr).map((p) => p.etiqueta), ['Posición', 'Atributo', 'Equipo', 'Expansión', 'Inicial']);
+  assert.deepEqual(R.pistasDe(conAtr).map((p) => p.etiqueta), ['Posición', 'Atributo', 'Equipo', 'Expansión', 'Empieza por']);
+  assert.deepEqual(['F', 'E', 'FR', 'RV'].map(D.atributos), ['Potencia', 'Trabajo en equipo', 'Potencia e Inazuma', 'Inazuma y Velocidad']);
   const sinAtr = D.cards.find((c) => R.listaReto.includes(c.id) && !c.attr);
   assert.ok(sinAtr);
-  assert.deepEqual(R.pistasDe(sinAtr).map((p) => p.etiqueta), ['Posición', 'Tipo', 'Equipo', 'Expansión', 'Inicial']);
+  assert.deepEqual(R.pistasDe(sinAtr).map((p) => p.etiqueta), ['Posición', 'Tipo', 'Equipo', 'Expansión', 'Empieza por']);
   assert.equal(R.pistasDe(sinAtr)[1].valor, sinAtr.type);
 });
 

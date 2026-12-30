@@ -44,7 +44,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -70,7 +70,7 @@
 864
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -96,7 +96,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -122,7 +122,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -148,7 +148,7 @@
 1000
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -174,7 +174,7 @@
 548
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -200,7 +200,7 @@
 543
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -226,7 +226,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -694,7 +694,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Nose",
@@ -720,7 +720,7 @@
 1032
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Nose",
@@ -746,7 +746,7 @@
 1497
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Nose",
@@ -772,7 +772,7 @@
 545
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Nose",
@@ -798,7 +798,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Nose",
@@ -824,7 +824,7 @@
 549
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Inazuma KFC",
@@ -850,7 +850,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Nose",
@@ -876,7 +876,7 @@
 554
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Inazuma KFC",
@@ -1292,7 +1292,7 @@
 1427
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Teikoku",
@@ -1318,7 +1318,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Mikage Sennou",
@@ -1344,7 +1344,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Teikoku",
@@ -1370,7 +1370,7 @@
 531
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Teikoku",
@@ -1396,7 +1396,7 @@
 1429
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Teikoku",
@@ -1422,7 +1422,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Mikage Sennou",
@@ -1448,7 +1448,7 @@
 537
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Teikoku",
@@ -1474,7 +1474,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Mikage Sennou",
@@ -1916,7 +1916,7 @@
 1396
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Shuuyou Meito",
@@ -1942,7 +1942,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Occult",
@@ -1968,7 +1968,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Occult",
@@ -1994,7 +1994,7 @@
 543
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Shuuyou Meito",
@@ -2020,7 +2020,7 @@
 543
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Occult",
@@ -2046,7 +2046,7 @@
 1462
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Occult",
@@ -2072,7 +2072,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Shuuyou Meito",
@@ -2098,7 +2098,7 @@
 552
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Occult",
@@ -2644,7 +2644,7 @@
 2890
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -2670,7 +2670,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -2696,7 +2696,7 @@
 2750
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -2722,7 +2722,7 @@
 2689
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -3060,7 +3060,7 @@
 3044
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Senbayama",
@@ -3086,7 +3086,7 @@
 3026
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Kidokawa Seishuu",
@@ -3112,7 +3112,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Nose",
@@ -3138,7 +3138,7 @@
 2931
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Senbayama",
@@ -3161,7 +3161,7 @@
 2871
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Kidokawa Seishuu",
@@ -3470,7 +3470,7 @@
 2988
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Zeus",
@@ -3496,7 +3496,7 @@
 2813
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Zeus",
@@ -3522,7 +3522,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Zeus",
@@ -3548,7 +3548,7 @@
 2848
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Zeus",
@@ -3912,7 +3912,7 @@
 2750
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Shuuyou Meito",
@@ -3938,7 +3938,7 @@
 859
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Sengoku Igajima",
@@ -3964,7 +3964,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Sengoku Igajima",
@@ -3990,7 +3990,7 @@
 1337
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -4016,7 +4016,7 @@
 2907
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Shuuyou Meito",
@@ -4042,7 +4042,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Sengoku Igajima",
@@ -4432,7 +4432,7 @@
 991
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "FE",
 "team": "Raimon",
@@ -4458,7 +4458,7 @@
 1334
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "VT",
 "team": "Aliea Gakuen",
@@ -4484,7 +4484,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "ET",
 "team": "Zeus",
@@ -4952,7 +4952,7 @@
 2472
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW/DF",
 "attr": "V",
 "team": "Hakuren",
@@ -4978,7 +4978,7 @@
 2816
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW/DF",
 "attr": "V",
 "team": "Raimon",
@@ -5004,7 +5004,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -5030,7 +5030,7 @@
 801
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Aliea Gakuen",
@@ -5056,7 +5056,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -5082,7 +5082,7 @@
 845
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Aliea Gakuen",
@@ -5342,7 +5342,7 @@
 1438
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Zeus",
@@ -5368,7 +5368,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "SP Fixers",
@@ -5394,7 +5394,7 @@
 690
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "SP Fixers",
@@ -5420,7 +5420,7 @@
 1376
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "SP Fixers",
@@ -5654,7 +5654,7 @@
 2929
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -5680,7 +5680,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -5706,7 +5706,7 @@
 3097
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Zeus",
@@ -6174,7 +6174,7 @@
 3135
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW/DF",
 "attr": "V",
 "team": "Raimon",
@@ -6200,7 +6200,7 @@
 2966
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Manyuuji",
@@ -6226,7 +6226,7 @@
 2906
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Oosaka Gals",
@@ -6252,7 +6252,7 @@
 2791
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Oosaka Gals",
@@ -6278,7 +6278,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Oosaka Gals",
@@ -6304,7 +6304,7 @@
 1255
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Manyuuji",
@@ -6538,7 +6538,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Aliea Gakuen",
@@ -6564,7 +6564,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Shin Teikoku",
@@ -6590,7 +6590,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Shin Teikoku",
@@ -6616,7 +6616,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Aliea Gakuen",
@@ -6928,7 +6928,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -6954,7 +6954,7 @@
 879
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -6980,7 +6980,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -7214,7 +7214,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "FE",
 "team": "Raimon",
@@ -7240,7 +7240,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "FE",
 "team": "Raimon",
@@ -7682,7 +7682,7 @@
 2829
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -7708,7 +7708,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -7734,7 +7734,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -7760,7 +7760,7 @@
 2556
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Aliea Gakuen",
@@ -8072,7 +8072,7 @@
 2903
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -8098,7 +8098,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Aliea Gakuen",
@@ -8124,7 +8124,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Aliea Gakuen",
@@ -8150,7 +8150,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -8176,7 +8176,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Aliea Gakuen",
@@ -8384,7 +8384,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Aliea Gakuen",
@@ -8410,7 +8410,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Aliea Gakuen",
@@ -8436,7 +8436,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Aliea Gakuen",
@@ -8462,7 +8462,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Aliea Gakuen",
@@ -8696,7 +8696,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Oumihara",
@@ -8722,7 +8722,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Yokato",
@@ -8748,7 +8748,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Yokato",
@@ -8774,7 +8774,7 @@
 537
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -9060,7 +9060,7 @@
 1516
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "FE",
 "team": "Raimon",
@@ -9086,7 +9086,7 @@
 2792
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "FT",
 "team": "Oumihara",
@@ -9112,7 +9112,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "VE",
 "team": "Raimon",
@@ -9138,7 +9138,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "FV",
 "team": "Raimon",
@@ -9164,7 +9164,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "VE",
 "team": "Aliea Gakuen",
@@ -9190,7 +9190,7 @@
 2612
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF/DF",
 "attr": "VE",
 "team": "Raimon",
@@ -9408,7 +9408,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Aliea Gakuen",
@@ -9434,7 +9434,7 @@
 2631
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -9460,7 +9460,7 @@
 788
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF/DF",
 "attr": "F",
 "team": "Raimon",
@@ -9486,7 +9486,7 @@
 1524
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Aliea Gakuen",
@@ -9512,7 +9512,7 @@
 2958
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -9538,7 +9538,7 @@
 2654
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Aliea Gakuen",
@@ -9564,7 +9564,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Aliea Gakuen",
@@ -9590,7 +9590,7 @@
 1504
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -9954,7 +9954,7 @@
 2654
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -9980,7 +9980,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Aliea Gakuen",
@@ -10058,7 +10058,7 @@
 1510
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -10136,7 +10136,7 @@
 1531
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Aliea Gakuen",
@@ -10162,7 +10162,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Aliea Gakuen",
@@ -10188,7 +10188,7 @@
 3054
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Raimon",
@@ -10214,7 +10214,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Raimon",
@@ -10344,7 +10344,7 @@
 2614
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Raimon",
@@ -10370,7 +10370,7 @@
 1040
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -10396,7 +10396,7 @@
 1521
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -10422,7 +10422,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -10448,7 +10448,7 @@
 2767
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Aliea Gakuen",
@@ -10578,7 +10578,7 @@
 2811
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "FE",
 "team": "Raimon",
@@ -10604,7 +10604,7 @@
 2616
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW/MF",
 "attr": "ET",
 "team": "Raimon",
@@ -10630,7 +10630,7 @@
 1466
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "FV",
 "team": "Raimon",
@@ -11238,7 +11238,7 @@
 2046
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -11316,7 +11316,7 @@
 1798
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -11342,7 +11342,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -11394,7 +11394,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -11576,7 +11576,7 @@
 548
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -11628,7 +11628,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -11680,7 +11680,7 @@
 2107
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -11732,7 +11732,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -11966,7 +11966,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -12018,7 +12018,7 @@
 1386
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -12070,7 +12070,7 @@
 2088
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -12096,7 +12096,7 @@
 345
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -12361,7 +12361,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -12413,7 +12413,7 @@
 1856
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -12465,7 +12465,7 @@
 1348
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -12491,7 +12491,7 @@
 467
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -12725,7 +12725,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "FV",
 "team": "Inazuma Japan",
@@ -12777,7 +12777,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "ET",
 "team": "Inazuma Japan",
@@ -12829,7 +12829,7 @@
 724
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF/DF",
 "attr": "VE",
 "team": "Inazuma Japan",
@@ -12881,7 +12881,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "FT",
 "team": "Inazuma Japan",
@@ -13011,7 +13011,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF/DF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -13063,7 +13063,7 @@
 775
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -13354,7 +13354,7 @@
 1519
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Desert Lion",
@@ -13432,7 +13432,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Desert Lion",
@@ -13458,7 +13458,7 @@
 1514
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Desert Lion",
@@ -13775,7 +13775,7 @@
 3071
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Neo Japan",
@@ -13827,7 +13827,7 @@
 1533
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Neo Japan",
@@ -13879,7 +13879,7 @@
 546
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Neo Japan",
@@ -14118,7 +14118,7 @@
 1494
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Big Waves",
@@ -14144,7 +14144,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Big Waves",
@@ -14196,7 +14196,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Big Waves",
@@ -14248,7 +14248,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Big Waves",
@@ -14404,7 +14404,7 @@
 792
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "FT",
 "team": "Inazuma Japan",
@@ -14508,7 +14508,7 @@
 2785
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "The Card",
@@ -14534,7 +14534,7 @@
 730
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "The Card",
@@ -14560,7 +14560,7 @@
 1015
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "The Card",
@@ -14586,7 +14586,7 @@
 1532
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "The Card",
@@ -14799,7 +14799,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Fire Dragon",
@@ -14851,7 +14851,7 @@
 2633
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Orpheus",
@@ -15007,7 +15007,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -15085,7 +15085,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -15137,7 +15137,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Unicorn",
@@ -15189,7 +15189,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Unicorn",
@@ -15345,7 +15345,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -15402,7 +15402,7 @@
 1527
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Fire Dragon",
@@ -15454,7 +15454,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Fire Dragon",
@@ -15740,7 +15740,7 @@
 2493
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -15844,7 +15844,7 @@
 543
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Fire Dragon",
@@ -15896,7 +15896,7 @@
 606
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Knights of Queen",
@@ -15948,7 +15948,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "The Empire",
@@ -16052,7 +16052,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW/DF",
 "attr": "FV",
 "team": "Inazuma Japan",
@@ -16208,7 +16208,7 @@
 1544
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "The Card",
@@ -16260,7 +16260,7 @@
 1024
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "The Card",
@@ -16286,7 +16286,7 @@
 2290
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "The Card",
@@ -16390,7 +16390,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Unicorn",
@@ -17066,7 +17066,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Team K",
@@ -17092,7 +17092,7 @@
 1520
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Team K",
@@ -17118,7 +17118,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Team K",
@@ -17222,7 +17222,7 @@
 1024
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Orpheus",
@@ -17357,7 +17357,7 @@
 1520
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Knights of Queen",
@@ -17487,7 +17487,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "The Empire",
@@ -17513,7 +17513,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "The Empire",
@@ -17539,7 +17539,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "The Empire",
@@ -17799,7 +17799,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "FV",
 "team": "Unicorn",
@@ -18090,7 +18090,7 @@
 651
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -18282,7 +18282,7 @@
 1533
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -18516,7 +18516,7 @@
 2762
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -18646,7 +18646,7 @@
 1513
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Unicorn",
@@ -18698,7 +18698,7 @@
 1527
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Unicorn",
@@ -18750,7 +18750,7 @@
 1549
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "The Kingdom",
@@ -18776,7 +18776,7 @@
 1533
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Tenkuu no Shito",
@@ -18984,7 +18984,7 @@
 2661
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Ogre",
@@ -19067,7 +19067,7 @@
 2465
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Orpheus",
@@ -19171,7 +19171,7 @@
 1522
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Makai Gundan Z",
@@ -19436,7 +19436,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -19462,7 +19462,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -19618,7 +19618,7 @@
 1532
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Knights of Queen",
@@ -19670,7 +19670,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "",
 "attr": "T",
 "team": "",
@@ -19852,7 +19852,7 @@
 550
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "",
 "team": "The Card",
@@ -20075,7 +20075,7 @@
 3005
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -20158,7 +20158,7 @@
 2653
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Little Gigant",
@@ -20236,7 +20236,7 @@
 2632
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Little Gigant",
@@ -20262,7 +20262,7 @@
 2795
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Little Gigant",
@@ -20470,7 +20470,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF/DF",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -20496,7 +20496,7 @@
 2811
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -20522,7 +20522,7 @@
 2704
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -20605,7 +20605,7 @@
 1516
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "The Kingdom",
@@ -20631,7 +20631,7 @@
 2800
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "The Kingdom",
@@ -20683,7 +20683,7 @@
 2481
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "The Kingdom",
@@ -20735,7 +20735,7 @@
 2638
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Little Gigant",
@@ -21047,7 +21047,7 @@
 3000
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -21073,7 +21073,7 @@
 2536
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Team Garshield",
@@ -21312,7 +21312,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -21338,7 +21338,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -21499,7 +21499,7 @@
 1024
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "ET",
 "team": "Team Garshield",
@@ -34388,7 +34388,7 @@
 1056
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -34414,7 +34414,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -34440,7 +34440,7 @@
 1060
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -34466,7 +34466,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -34492,7 +34492,7 @@
 1008
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -34518,7 +34518,7 @@
 1052
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -34544,7 +34544,7 @@
 1052
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -34570,7 +34570,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -35038,7 +35038,7 @@
 473
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Wild",
@@ -35064,7 +35064,7 @@
 1052
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Wild",
@@ -35090,7 +35090,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Wild",
@@ -35116,7 +35116,7 @@
 1044
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Wild",
@@ -35142,7 +35142,7 @@
 1044
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Wild",
@@ -35168,7 +35168,7 @@
 1044
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Inazuma KFC",
@@ -35194,7 +35194,7 @@
 1044
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Wild",
@@ -35220,7 +35220,7 @@
 898
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Inazuma KFC",
@@ -35636,7 +35636,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Royal Academy",
@@ -35662,7 +35662,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Brainwashing",
@@ -35688,7 +35688,7 @@
 1044
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Royal Academy",
@@ -35714,7 +35714,7 @@
 1052
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Royal Academy",
@@ -35740,7 +35740,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Royal Academy",
@@ -35766,7 +35766,7 @@
 1052
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Brainwashing",
@@ -35792,7 +35792,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Royal Academy",
@@ -35818,7 +35818,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Brainwashing",
@@ -36260,7 +36260,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Otaku",
@@ -36286,7 +36286,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Occult",
@@ -36312,7 +36312,7 @@
 1068
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Occult",
@@ -36338,7 +36338,7 @@
 1048
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Otaku",
@@ -36364,7 +36364,7 @@
 960
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Occult",
@@ -36390,7 +36390,7 @@
 909
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Occult",
@@ -36416,7 +36416,7 @@
 1052
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Otaku",
@@ -36442,7 +36442,7 @@
 960
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Occult",
@@ -36962,7 +36962,7 @@
 1031
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Fire Dragon",
@@ -36988,7 +36988,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Fire Dragon",
@@ -37014,7 +37014,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -37040,7 +37040,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -37066,7 +37066,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Fire Dragon",
@@ -37118,7 +37118,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -37144,7 +37144,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "FV",
 "team": "Inazuma Japan",
@@ -37170,7 +37170,7 @@
 792
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Fire Dragon",
@@ -37196,7 +37196,7 @@
 3044
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Desert Lion",
@@ -37222,7 +37222,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -37248,7 +37248,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Big Waves",
@@ -37612,7 +37612,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -37638,7 +37638,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -37664,7 +37664,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -37690,7 +37690,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -37716,7 +37716,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -38054,7 +38054,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -38080,7 +38080,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -38106,7 +38106,7 @@
 1957
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -38132,7 +38132,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -38158,7 +38158,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -38184,7 +38184,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -38418,7 +38418,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Kuro no Kishidan",
@@ -38444,7 +38444,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Kuro no Kishidan",
@@ -38470,7 +38470,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Kuro no Kishidan",
@@ -38496,7 +38496,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Kuro no Kishidan",
@@ -38522,7 +38522,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Kuro no Kishidan",
@@ -38808,7 +38808,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -38834,7 +38834,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -38860,7 +38860,7 @@
 1276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -39120,7 +39120,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Tengawara",
@@ -39146,7 +39146,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Tengawara",
@@ -39172,7 +39172,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Tengawara",
@@ -39198,7 +39198,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Tengawara",
@@ -39224,7 +39224,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Tengawara",
@@ -39510,7 +39510,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Mannouzaka",
@@ -39536,7 +39536,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Mannouzaka",
@@ -39562,7 +39562,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Mannouzaka",
@@ -39588,7 +39588,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Mannouzaka",
@@ -39614,7 +39614,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Mannouzaka",
@@ -39874,7 +39874,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Eito Gakuen",
@@ -39900,7 +39900,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Eito Gakuen",
@@ -39926,7 +39926,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Eito Gakuen",
@@ -39952,7 +39952,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Eito Gakuen",
@@ -39978,7 +39978,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Eito Gakuen",
@@ -40004,7 +40004,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Eito Gakuen",
@@ -40420,7 +40420,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -40446,7 +40446,7 @@
 1714
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -40472,7 +40472,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -40498,7 +40498,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -40732,7 +40732,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Gassan Kunimitsu",
@@ -40758,7 +40758,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Gassan Kunimitsu",
@@ -40784,7 +40784,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Gassan Kunimitsu",
@@ -40992,7 +40992,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Teikoku",
@@ -41018,7 +41018,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Teikoku",
@@ -41044,7 +41044,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Teikoku",
@@ -41070,7 +41070,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Teikoku",
@@ -41252,7 +41252,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Kaiou",
@@ -41278,7 +41278,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Kaiou",
@@ -41304,7 +41304,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Kaiou",
@@ -41330,7 +41330,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Kaiou",
@@ -41356,7 +41356,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Kaiou",
@@ -42136,7 +42136,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -42162,7 +42162,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -42188,7 +42188,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -42500,7 +42500,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Unlimited Shining",
@@ -42526,7 +42526,7 @@
 280
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Unlimited Shining",
@@ -42552,7 +42552,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Unlimited Shining",
@@ -42578,7 +42578,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Unlimited Shining",
@@ -42604,7 +42604,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Unlimited Shining",
@@ -42630,7 +42630,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -42656,7 +42656,7 @@
 2043
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -42942,7 +42942,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Hakuren",
@@ -42968,7 +42968,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Hakuren",
@@ -42994,7 +42994,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Hakuren",
@@ -43020,7 +43020,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Hakuren",
@@ -43566,7 +43566,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -43592,7 +43592,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -43618,7 +43618,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -43644,7 +43644,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -43878,7 +43878,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Ancient Dark",
@@ -43904,7 +43904,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Ancient Dark",
@@ -43930,7 +43930,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -43956,7 +43956,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Ancient Dark",
@@ -43982,7 +43982,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Ancient Dark",
@@ -44008,7 +44008,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Ancient Dark",
@@ -44346,7 +44346,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Kidokawa Seishuu",
@@ -44372,7 +44372,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Kidokawa Seishuu",
@@ -44398,7 +44398,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Kidokawa Seishuu",
@@ -44424,7 +44424,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Raimon",
@@ -44450,7 +44450,7 @@
 2163
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Raimon",
@@ -44476,7 +44476,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Kidokawa Seishuu",
@@ -44996,7 +44996,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -45022,7 +45022,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -45048,7 +45048,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -45074,7 +45074,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -45100,7 +45100,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -45126,7 +45126,7 @@
 1413
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -45152,7 +45152,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -45464,7 +45464,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Arakumo Gakuen",
@@ -45490,7 +45490,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Arakumo Gakuen",
@@ -45516,7 +45516,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Arakumo Gakuen",
@@ -45542,7 +45542,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Arakumo Gakuen",
@@ -45750,7 +45750,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Seidouzan",
@@ -45776,7 +45776,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Seidouzan",
@@ -45802,7 +45802,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Seidouzan",
@@ -45828,7 +45828,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Seidouzan",
@@ -46088,7 +46088,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Genei Gakuen",
@@ -46114,7 +46114,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Genei Gakuen",
@@ -46140,7 +46140,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Genei Gakuen",
@@ -46166,7 +46166,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Genei Gakuen",
@@ -46868,7 +46868,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Prominence",
@@ -46894,7 +46894,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -46920,7 +46920,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -46946,7 +46946,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -47232,7 +47232,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Dark Emperors",
@@ -47258,7 +47258,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -47284,7 +47284,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Inazuma Japan",
@@ -47596,7 +47596,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Orpheus",
@@ -47622,7 +47622,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Raimon",
@@ -47648,7 +47648,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "The Genesis",
@@ -47960,7 +47960,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Zeus",
@@ -47986,7 +47986,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Gemini Storm",
@@ -48012,7 +48012,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Diamond Dust",
@@ -48038,7 +48038,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -48064,7 +48064,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Knights of Queen",
@@ -48636,7 +48636,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -48662,7 +48662,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -48688,7 +48688,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -48714,7 +48714,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -48922,7 +48922,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Tenmas",
@@ -48948,7 +48948,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -48974,7 +48974,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -49000,7 +49000,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -49337,7 +49337,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -49363,7 +49363,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Tenmas",
@@ -49389,7 +49389,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "",
@@ -49727,7 +49727,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -49753,7 +49753,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -49779,7 +49779,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -49805,7 +49805,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Protocol Omega",
@@ -49831,7 +49831,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Protocol Omega",
@@ -50429,7 +50429,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -50455,7 +50455,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -50481,7 +50481,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -50507,7 +50507,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -50533,7 +50533,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -50923,7 +50923,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -50949,7 +50949,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -50975,7 +50975,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -51261,7 +51261,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -51287,7 +51287,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Protocol Omega",
@@ -51313,7 +51313,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Protocol Omega",
@@ -51339,7 +51339,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Protocol Omega",
@@ -51729,7 +51729,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -51755,7 +51755,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -51781,7 +51781,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -51807,7 +51807,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Protocol Omega",
@@ -52483,7 +52483,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -52509,7 +52509,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -52535,7 +52535,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -52561,7 +52561,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -52587,7 +52587,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -52613,7 +52613,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -52795,7 +52795,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -52821,7 +52821,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -52847,7 +52847,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -52873,7 +52873,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Tenmas",
@@ -52899,7 +52899,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -53107,7 +53107,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Raimon",
@@ -53133,7 +53133,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -54141,7 +54141,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Prominence",
@@ -54453,7 +54453,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Unlimited Shining",
@@ -54583,7 +54583,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Protocol Omega",
@@ -54609,7 +54609,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Protocol Omega",
@@ -54635,7 +54635,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Ancient Dark",
@@ -54661,7 +54661,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "The Genesis",
@@ -54687,7 +54687,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Orpheus",
@@ -54713,7 +54713,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Teikoku",
@@ -55129,7 +55129,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Zeus",
@@ -55155,7 +55155,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Diamond Dust",
@@ -55181,7 +55181,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Hakuren",
@@ -55207,7 +55207,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -55233,7 +55233,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -55799,7 +55799,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Teikoku",
@@ -55825,7 +55825,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Zeus",
@@ -56007,7 +56007,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Shin Teikoku",
@@ -56085,7 +56085,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Epsilon",
@@ -56319,7 +56319,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "The Genesis",
@@ -56345,7 +56345,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -56501,7 +56501,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -56709,7 +56709,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -56865,7 +56865,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Ogre",
@@ -56891,7 +56891,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Ogre",
@@ -56995,7 +56995,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -57177,7 +57177,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -57307,7 +57307,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -57385,7 +57385,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Gassan Kunimitsu",
@@ -57619,7 +57619,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Hakuren",
@@ -57671,7 +57671,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Kidokawa Seishuu",
@@ -57827,7 +57827,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -57905,7 +57905,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Arakumo Gakuen",
@@ -57931,7 +57931,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -58035,7 +58035,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Seidouzan",
@@ -58191,7 +58191,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Zero",
@@ -58451,7 +58451,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -58477,7 +58477,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -58503,7 +58503,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -58529,7 +58529,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -58555,7 +58555,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -58581,7 +58581,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -58607,7 +58607,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -58633,7 +58633,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -58659,7 +58659,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Inazuma Legend Japan",
@@ -58685,7 +58685,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Inazuma Legend Japan",
@@ -58945,7 +58945,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Garu",
@@ -59283,7 +59283,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "El Dorado Team 02",
@@ -59517,7 +59517,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "El Dorado Team 02",
@@ -59543,7 +59543,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "El Dorado Team 02",
@@ -59569,7 +59569,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "El Dorado Team 02",
@@ -59595,7 +59595,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "El Dorado Team 02",
@@ -59621,7 +59621,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "El Dorado Team 02",
@@ -60476,7 +60476,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -60502,7 +60502,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -60528,7 +60528,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Fire Dragon",
@@ -60710,7 +60710,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Unicorn",
@@ -60736,7 +60736,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Unicorn",
@@ -60762,7 +60762,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Unicorn",
@@ -60788,7 +60788,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "The Kingdom",
@@ -60814,7 +60814,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Tsukigami no Ichizoku",
@@ -61126,7 +61126,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -61152,7 +61152,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -61178,7 +61178,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -61204,7 +61204,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Inazuma Japan",
@@ -61230,7 +61230,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Team K",
@@ -61256,7 +61256,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Orpheus",
@@ -61282,7 +61282,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "The Lagoon",
@@ -61516,7 +61516,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "The Empire",
@@ -61542,7 +61542,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Inazuma Japan",
@@ -61568,7 +61568,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Knights of Queen",
@@ -61594,7 +61594,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Fire Dragon",
@@ -61620,7 +61620,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Fire Dragon",
@@ -61646,7 +61646,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Vamptym",
@@ -61672,7 +61672,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "The Lagoon",
@@ -61698,7 +61698,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "The Lagoon",
@@ -62504,7 +62504,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62530,7 +62530,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62556,7 +62556,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62582,7 +62582,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62608,7 +62608,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62634,7 +62634,7 @@
 273
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62660,7 +62660,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62686,7 +62686,7 @@
 274
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62712,7 +62712,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62738,7 +62738,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -62764,7 +62764,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -62790,7 +62790,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -63440,7 +63440,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -63466,7 +63466,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -63492,7 +63492,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -63596,7 +63596,7 @@
 274
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -65104,7 +65104,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65130,7 +65130,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65156,7 +65156,7 @@
 274
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65182,7 +65182,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65208,7 +65208,7 @@
 274
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65234,7 +65234,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65260,7 +65260,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65286,7 +65286,7 @@
 500
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65312,7 +65312,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65338,7 +65338,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65364,7 +65364,7 @@
 274
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -65650,7 +65650,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Mach Tiger",
@@ -65858,7 +65858,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Fire Dragon",
@@ -65884,7 +65884,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Resistance Japan",
@@ -66300,7 +66300,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Big Waves",
@@ -66326,7 +66326,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Shamshir",
@@ -66352,7 +66352,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Storm Wolf",
@@ -67210,7 +67210,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -67236,7 +67236,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -67262,7 +67262,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -67288,7 +67288,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -67834,7 +67834,7 @@
 274
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Sandorius",
@@ -67860,7 +67860,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Gurdon",
@@ -67886,7 +67886,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Gurdon",
@@ -68120,7 +68120,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Resistance Japan",
@@ -68146,7 +68146,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Resistance Japan",
@@ -68172,7 +68172,7 @@
 275
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Resistance Japan",
@@ -68198,7 +68198,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Resistance Japan",
@@ -68224,7 +68224,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Ratoniik",
@@ -68250,7 +68250,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Ratoniik",
@@ -68458,7 +68458,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Sazanaara",
@@ -68484,7 +68484,7 @@
 274
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Sazanaara",
@@ -68510,7 +68510,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Sazanaara",
@@ -70361,7 +70361,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Ixal Fleet",
@@ -70647,7 +70647,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -70699,7 +70699,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -70725,7 +70725,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -70751,7 +70751,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -70777,7 +70777,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -70959,7 +70959,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Tenmas",
@@ -71022,7 +71022,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Unlimited Shining",
@@ -71048,7 +71048,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -71074,7 +71074,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -71126,7 +71126,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -71152,7 +71152,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -71178,7 +71178,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Hakuren",
@@ -71204,7 +71204,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -71230,7 +71230,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -71386,7 +71386,7 @@
 537
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -71412,7 +71412,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -71438,7 +71438,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -71516,7 +71516,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -71542,7 +71542,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -71854,7 +71854,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -71880,7 +71880,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -71917,7 +71917,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Unlimited Shining",
@@ -71969,7 +71969,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -72021,7 +72021,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -72047,7 +72047,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -72073,7 +72073,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -72099,7 +72099,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Teikoku",
@@ -72125,7 +72125,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -72151,7 +72151,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -72177,7 +72177,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -72203,7 +72203,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -72229,7 +72229,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -72333,7 +72333,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -72359,7 +72359,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -72385,7 +72385,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -72437,7 +72437,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -72463,7 +72463,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -72489,7 +72489,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -72515,7 +72515,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -72541,7 +72541,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -72567,7 +72567,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -72593,7 +72593,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -72619,7 +72619,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -72671,7 +72671,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -72801,7 +72801,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -72827,7 +72827,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -72853,7 +72853,7 @@
 274
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -72879,7 +72879,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -72905,7 +72905,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -72931,7 +72931,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -73113,7 +73113,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -73139,7 +73139,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -73165,7 +73165,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Kuro no Kishidan",
@@ -73191,7 +73191,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -73217,7 +73217,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -73243,7 +73243,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -73269,7 +73269,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -73295,7 +73295,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -73321,7 +73321,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -73347,7 +73347,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -73763,7 +73763,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -73789,7 +73789,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -73815,7 +73815,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -73841,7 +73841,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -73867,7 +73867,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -73893,7 +73893,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -73919,7 +73919,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -73945,7 +73945,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -73971,7 +73971,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -73997,7 +73997,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -74439,7 +74439,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -74476,7 +74476,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -74502,7 +74502,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -74528,7 +74528,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -74554,7 +74554,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -74580,7 +74580,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -74606,7 +74606,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -74643,7 +74643,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -74680,7 +74680,7 @@
 287
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -74717,7 +74717,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -75228,7 +75228,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -75254,7 +75254,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Kaiou",
@@ -75280,7 +75280,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Teikoku",
@@ -75306,7 +75306,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Mannouzaka",
@@ -75332,7 +75332,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Mannouzaka",
@@ -75358,7 +75358,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Kaiou",
@@ -75384,7 +75384,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Teikoku",
@@ -75410,7 +75410,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Mannouzaka",
@@ -75436,7 +75436,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Kaiou",
@@ -75462,7 +75462,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Teikoku",
@@ -75952,7 +75952,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -75989,7 +75989,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -76026,7 +76026,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -76063,7 +76063,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -76100,7 +76100,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -76137,7 +76137,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -76174,7 +76174,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -76211,7 +76211,7 @@
 289
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -76248,7 +76248,7 @@
 281
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -76285,7 +76285,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -77013,7 +77013,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -77039,7 +77039,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -77065,7 +77065,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -77091,7 +77091,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -77117,7 +77117,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -77169,7 +77169,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -77195,7 +77195,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -77221,7 +77221,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -77247,7 +77247,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -77273,7 +77273,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -77715,7 +77715,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -77741,7 +77741,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -77767,7 +77767,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -77793,7 +77793,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -77819,7 +77819,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -77845,7 +77845,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -77871,7 +77871,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -77897,7 +77897,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -77923,7 +77923,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "",
@@ -77949,7 +77949,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -78391,7 +78391,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -78417,7 +78417,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -78443,7 +78443,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -78469,7 +78469,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -78495,7 +78495,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -78521,7 +78521,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Raimon",
@@ -78547,7 +78547,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -78573,7 +78573,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -78599,7 +78599,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -78625,7 +78625,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -79041,7 +79041,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -79067,7 +79067,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -79093,7 +79093,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -79119,7 +79119,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -79145,7 +79145,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -79171,7 +79171,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -79197,7 +79197,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -79223,7 +79223,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -79249,7 +79249,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -79275,7 +79275,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -79743,7 +79743,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -79769,7 +79769,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Orpheus",
@@ -79795,7 +79795,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Unicorn",
@@ -79821,7 +79821,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "The Kingdom",
@@ -79847,7 +79847,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Knights of Queen",
@@ -79873,7 +79873,7 @@
 1031
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -79899,7 +79899,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Unicorn",
@@ -79925,7 +79925,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Unicorn",
@@ -79951,7 +79951,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "The Empire",
@@ -79977,7 +79977,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Inazuma Japan",
@@ -80419,7 +80419,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Protocol Omega",
@@ -80445,7 +80445,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -80471,7 +80471,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Protocol Omega",
@@ -80497,7 +80497,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -80523,7 +80523,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -80549,7 +80549,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "T",
 "team": "Protocol Omega",
@@ -80575,7 +80575,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Protocol Omega",
@@ -80601,7 +80601,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "T",
 "team": "Protocol Omega",
@@ -80627,7 +80627,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Protocol Omega",
@@ -80653,7 +80653,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Protocol Omega",
@@ -81173,7 +81173,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -81199,7 +81199,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -81225,7 +81225,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -81251,7 +81251,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -81277,7 +81277,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -81303,7 +81303,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -81329,7 +81329,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -81355,7 +81355,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -81381,7 +81381,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -81407,7 +81407,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "E",
 "team": "Raimon",
@@ -81459,7 +81459,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -81485,7 +81485,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -81511,7 +81511,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -81537,7 +81537,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -81563,7 +81563,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -81589,7 +81589,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -81615,7 +81615,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -81641,7 +81641,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -81667,7 +81667,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -81719,7 +81719,7 @@
 277
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -81745,7 +81745,7 @@
 276
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -81771,7 +81771,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -81797,7 +81797,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -81823,7 +81823,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -81849,7 +81849,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Shinsei Inazuma Japan",
@@ -82265,7 +82265,7 @@
 278
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -82291,7 +82291,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "V",
 "team": "Raimon",
@@ -82317,7 +82317,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -82343,7 +82343,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -82369,7 +82369,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -82395,7 +82395,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -85983,7 +85983,7 @@
 3268
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -86009,7 +86009,7 @@
 3149
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -86035,7 +86035,7 @@
 2853
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -86061,7 +86061,7 @@
 3248
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -86087,7 +86087,7 @@
 3303
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -86113,7 +86113,7 @@
 688
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -93870,7 +93870,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -93896,7 +93896,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF/DF",
 "attr": "F",
 "team": "Raimon",
@@ -93922,7 +93922,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "V",
 "team": "Raimon",
@@ -93948,7 +93948,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Raimon",
@@ -94000,7 +94000,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -94026,7 +94026,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -94052,7 +94052,7 @@
 1024
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "E",
 "team": "Raimon",
@@ -94078,7 +94078,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "E",
 "team": "Raimon",
@@ -94104,7 +94104,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "V",
 "team": "Raimon",
@@ -94156,7 +94156,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "T",
 "team": "Raimon",
@@ -94806,7 +94806,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -94832,7 +94832,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "FW",
 "attr": "F",
 "team": "Raimon",
@@ -94858,7 +94858,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -94884,7 +94884,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -94910,7 +94910,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -94936,7 +94936,7 @@
 512
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "MF",
 "attr": "F",
 "team": "Raimon",
@@ -94962,7 +94962,7 @@
 279
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -94988,7 +94988,7 @@
 384
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -95014,7 +95014,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",
@@ -95040,7 +95040,7 @@
 192
 ]
 ],
-"type": "Titular",
+"type": "Inicial",
 "pos": "DF",
 "attr": "F",
 "team": "Raimon",

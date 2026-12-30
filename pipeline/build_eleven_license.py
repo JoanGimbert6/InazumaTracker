@@ -196,7 +196,7 @@ def build_el_data(existing_cards, wiki_path=WIKI_PATH, names_path=ROOT / "data" 
     # Mapa de personajes ya existentes en el catalogo para conservar exactamente name/romaji/jp/eu
     canon = {}
     for c in existing_cards:
-        if c["type"] not in ("Jugador", "Titular", "Reserva", "Portero"):
+        if c["type"] not in ("Jugador", "Inicial", "Reserva", "Portero"):
             continue
         ns = c["name"].split(" / ")
         rs = (c["romaji"] or c["name"]).split(" / ")

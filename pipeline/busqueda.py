@@ -1,18 +1,20 @@
 """Lo que un agente encuentra en buscadores -> data/lecturas/busqueda.json
 
-    python -X utf8 pipeline/busqueda.py prepara [--zona N]   escribe el encargo del día en data/privado/busqueda/
+    python -X utf8 pipeline/busqueda.py prepara [--zona N] [--si-toca]   escribe el encargo del día en data/privado/busqueda/
     python -X utf8 pipeline/busqueda.py mete ARCHIVO.json…   comprueba las filas y añade las buenas
 
 El agente solo lee resultados de buscador: no abre las webs que lo prohíben (reglas en data/privado/busqueda/REGLAS.md, fuera de git).
 Una fila entra si trae enlace al anuncio concreto, texto copiado con el precio y una carta del catálogo.
 Queda anotada sin contar para el valor («seguridad» baja) si la carta no lleva el código a la vista o si el precio
 está muy lejos de lo que ya se sabía, salvo que la fila diga "revisado": true, que solo lo pone una persona o quien repasa.
+Con --si-toca no hace nada si la de hoy ya está metida o hay otra en marcha; una a medias se retoma con lo que ya encontró.
 Solo usa la librería estándar.
 """
 import argparse, datetime as dt, json, os, pathlib, re, sys, urllib.parse
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DATA, SALIDA = RAIZ / "data", RAIZ / "data" / "lecturas" / "busqueda.json"
+ESTADO = DATA / "privado" / "busqueda" / "estado.json"
 SITIOS = {  # dominio -> (nombre, qué dirección es de un anuncio concreto)
     "vinted.": ("Vinted", r"/items/\d+"), "wallapop.com": ("Wallapop", r"/item/[^/?]+-\d+"), "mercari.com": ("Mercari Japón", r"/items?/m\d+|/shops/product/\w+"),
     "paypayfleamarket.yahoo.co.jp": ("Yahoo!フリマ", r"/item/\w+"), "auctions.yahoo.co.jp": ("Yahoo!オークション", r"/auction/\w+"), "fril.jp": ("Rakuma", r"/\w{20,}"),
@@ -86,6 +88,14 @@ def guarda(ruta, texto):
     ruta.parent.mkdir(parents=True, exist_ok=True); tmp = ruta.with_suffix(".tmp"); tmp.write_text(texto, encoding="utf8", newline="\n"); os.replace(tmp, ruta)
 
 
+def por_que_no(estado, ahora):
+    """Por qué no toca buscar ahora, o None si toca. `estado`: {"dia", "empezada", "hecha"} de la última vez."""
+    if estado.get("dia") != ahora.date().isoformat(): return None
+    if estado.get("hecha"): return "HECHA: la búsqueda de hoy ya está metida."
+    if ahora - dt.datetime.fromisoformat(estado["empezada"]) < dt.timedelta(minutes=70): return "EN MARCHA: hay una búsqueda empezada hace poco."
+    return None
+
+
 def mete(archivos):
     hoy = dt.date.today().isoformat(); cartas = {c["id"] for c in lee(DATA / "app" / "cards.json", [])}
     valores = {k: p["v"] for k, p in lee(DATA / "app" / "prices.json", {}).items() if p.get("v") and p.get("k") != "r"}
@@ -99,10 +109,15 @@ def mete(archivos):
             else: fuera[no] = fuera.get(no, 0) + 1; print(f"  fuera ({no}): {f.get('cartas')} {f.get('precio')} {f.get('url')}", file=sys.stderr)
     todas, suma, cambia = une(lee(SALIDA, []), nuevas)
     if nuevas: guarda(SALIDA, json.dumps(todas, ensure_ascii=False, indent=1) + "\n")
+    guarda(ESTADO, json.dumps({**lee(ESTADO, {}), "dia": hoy, "hecha": True}))
     print(json.dumps({"nuevas": suma, "cambian": cambia, "ventas": sum(l["tipo"] == "venta" for l in nuevas), "sin_contar": sum(l["seguridad"] == "baja" for l in nuevas), "fuera": fuera}, ensure_ascii=False))
 
 
-def prepara(zona=None):
+def prepara(zona=None, si_toca=False):
+    ahora = dt.datetime.now().replace(microsecond=0); antes = lee(ESTADO, {}); no = si_toca and por_que_no(antes, ahora)
+    if no: return print(no)
+    retoma = si_toca and antes.get("dia") == ahora.date().isoformat()
+    guarda(ESTADO, json.dumps({"dia": ahora.date().isoformat(), "empezada": ahora.isoformat(), "hecha": False}))
     d = DATA / "privado" / "busqueda"; n = (dt.date.today().toordinal() if zona is None else zona) % len(ZONAS); nombre, que = ZONAS[n]
     cartas = lee(DATA / "app" / "cards.json", []); precios = lee(DATA / "app" / "prices.json", {})
     v = lambda c: precios.get(c["id"], {}).get("v") or 0
@@ -110,10 +125,10 @@ def prepara(zona=None):
     guarda(d / "prioridad.txt", "\n".join(f"{c['id']}|{c['name']}|{c.get('jp') or ''}|{v(c)} €|{len(precios[c['id']].get('obs', []))} lecturas" for c in sorted(cartas, key=v, reverse=True)[:80] if v(c)))
     urls = {l.get("url") for f in (DATA / "lecturas").glob("*.json") for l in (lambda x: x if isinstance(x, list) else [])(json.loads(f.read_text(encoding="utf8"))) if isinstance(l, dict) and l.get("url")}
     guarda(d / "ya_vistos.txt", "\n".join(sorted(urls)))
-    guarda(d / "zona.txt", f"{nombre}\n{que}\n"); (d / "encontrado.json").unlink(missing_ok=True); print(f"Zona de hoy: {nombre}. {que}")
+    guarda(d / "zona.txt", f"{nombre}\n{que}\n"); retoma or (d / "encontrado.json").unlink(missing_ok=True); print(f"Zona de hoy: {nombre}. {que}")
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); s = p.add_subparsers(dest="que", required=True)
-    a = s.add_parser("prepara"); a.add_argument("--zona", type=int); b = s.add_parser("mete"); b.add_argument("archivos", nargs="+")
-    o = p.parse_args(); prepara(o.zona) if o.que == "prepara" else mete(o.archivos)
+    a = s.add_parser("prepara"); a.add_argument("--zona", type=int); a.add_argument("--si-toca", action="store_true"); b = s.add_parser("mete"); b.add_argument("archivos", nargs="+")
+    o = p.parse_args(); prepara(o.zona, o.si_toca) if o.que == "prepara" else mete(o.archivos)

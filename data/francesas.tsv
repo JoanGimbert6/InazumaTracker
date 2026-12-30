@@ -1,11 +1,11 @@
 # Cartas francesas de Upper Deck. Lista y rareza: tarifa de UltraJeux de 2015; GC-028, 031, 043, 070, 085 y 089 y las secretas: fotos de anuncios.
 # id	rareza	nombre impreso	tipo	posicion
 UTC-000	SR	Phénix	Supertécnica	
-UTC-001	C	Mark Evans	Jugador	
-UTC-002	SR	Mark Evans	Jugador	
-UTC-003	R	Jude Sharp	Titular	
-UTC-004	C	Janus	Jugador	
-UTC-005	R	Byron Love	Jugador	
+UTC-001	C	Mark Evans	Portero	
+UTC-002	SR	Mark Evans	Reserva	
+UTC-003	R	Jude Sharp	Inicial	
+UTC-004	C	Janus	Inicial	
+UTC-005	R	Byron Love	Inicial	
 UTC-006	SR	Jude Sharp	Reserva	
 UTC-007	SR	Janus	Reserva	
 UTC-008	SR	Byron Love	Reserva	MF
@@ -13,62 +13,62 @@ UTC-009	R	Tir Puissance Deux	Supertécnica
 UTC-010	SR	Frappe Cosmique	Supertécnica	
 UTC-011	SR	Blizzard Éternel	Supertécnica	
 UTC-012	R	Flèche Céleste	Supertécnica	
-UTC-013	C	Bobby Shearer	Jugador	
-UTC-014	C	Erik Eagle	Jugador	
-UTC-015	C	Bobby Shearer	Jugador	
-UTC-016	C	Jack Wallside	Jugador	
-UTC-017	C	Erik Eagle	Jugador	
+UTC-013	C	Bobby Shearer	Inicial	
+UTC-014	C	Erik Eagle	Inicial	
+UTC-015	C	Bobby Shearer	Reserva	
+UTC-016	C	Jack Wallside	Reserva	
+UTC-017	C	Erik Eagle	Reserva	
 UTC-018	R	Axel Blaze	Reserva	
 UTC-019	R	Axel Blaze	Reserva	
-UTC-020	R	Shawn Froste	Jugador	
-UTC-021	C	Nelly & Silvia & Celia	Jugador	
+UTC-020	R	Shawn Froste	Reserva	
+UTC-021	C	Nelly & Silvia & Celia	Reserva	
 UTC-022	R	Main Magique	Supertécnica	
 UTC-023	C	Oiseau de Feu	Supertécnica	
 UTC-024	R	Éclair Pulvérisant	Supertécnica	
 UTC-025	R	Foudre	Supertécnica	
 UTC-026	R	Inazuma-1 Drop	Supertécnica	
 UTC-027	R	Albert Green	Portero	
-UTC-028	C	Mark Hillvalley	Jugador	
-UTC-029	C	Malcolm Night	Jugador	
-UTC-030	C	Cham Lion	Jugador	
-UTC-031	C	Tom Walters	Jugador	
-UTC-032	R	Shawn Froste	Titular	
-UTC-033	C	Nathan Swift	Jugador	
-UTC-034	C	Pat Box	Jugador	
-UTC-035	C	Kevin Dragonfly	Jugador	
-UTC-036	C	R. Countdown	Jugador	
-UTC-037	C	Mark Hillvalley	Jugador	
+UTC-028	C	Mark Hillvalley	Inicial	
+UTC-029	C	Malcolm Night	Inicial	
+UTC-030	C	Cham Lion	Inicial	
+UTC-031	C	Tom Walters	Inicial	
+UTC-032	R	Shawn Froste	Inicial	
+UTC-033	C	Nathan Swift	Inicial	
+UTC-034	C	Pat Box	Inicial	
+UTC-035	C	Kevin Dragonfly	Inicial	
+UTC-036	C	R. Countdown	Inicial	
+UTC-037	C	Mark Hillvalley	Reserva	
 UTC-038	C	Malcolm Night	Reserva	DF
-UTC-039	C	Cham Lion	Jugador	
-UTC-040	C	Tom Walters	Jugador	
-UTC-041	R	Shawn Froste	Jugador	
-UTC-042	C	Nathan Swift	Jugador	
-UTC-043	C	Pat Box	Jugador	
-UTC-044	SR	Kevin Dragonfly	Jugador	
-UTC-045	C	R. Countdown	Jugador	
-UTC-046	C	Maddie Moonlight	Jugador	
+UTC-039	C	Cham Lion	Reserva	
+UTC-040	C	Tom Walters	Reserva	
+UTC-041	R	Shawn Froste	Reserva	
+UTC-042	C	Nathan Swift	Reserva	
+UTC-043	C	Pat Box	Reserva	
+UTC-044	SR	Kevin Dragonfly	Reserva	
+UTC-045	C	R. Countdown	Reserva	
+UTC-046	C	Maddie Moonlight	Reserva	
 UTC-047	C	Tir Aveuglant	Supertécnica	
 UTC-048	C	Choc de la Vouivre	Supertécnica	
 UTC-049	C	Patinoire	Supertécnica	
 UTC-050	R	Tunnel Alternatif	Supertécnica	
 UTC-051	R	Paul Siddon	Portero	
-UTC-052	C	Ken Ironwall	Jugador	
-UTC-053	C	Lane War	Jugador	
-UTC-054	C	Arion Matlock	Jugador	
-UTC-055	C	Jonas Demetrius	Jugador	
-UTC-056	C	Danny Wood	Jugador	
-UTC-057	C	Ian Smith	Jugador	
-UTC-058	C	Victoria Vanguard	Jugador	
-UTC-059	C	H. Mirror	Jugador	
-UTC-060	C	Lane War	Jugador	
-UTC-061	C	Arion Matlock	Jugador	
-UTC-062	C	Jonas Demetrius	Jugador	
-UTC-063	R	David Samford	Jugador	
-UTC-064	C	Danny Wood	Jugador	
-UTC-065	C	Ian Smith	Jugador	
-UTC-066	C	Victoria Vanguard	Jugador	
-UTC-067	C	H. Mirror	Jugador	
-UTC-068	C	Aquilina Schiller	Jugador	
+UTC-052	C	Ken Ironwall	Portero	
+UTC-053	C	Lane War	Inicial	
+UTC-054	C	Arion Matlock	Inicial	
+UTC-055	C	Jonas Demetrius	Inicial	
+UTC-056	C	Danny Wood	Inicial	
+UTC-057	C	Ian Smith	Inicial	
+UTC-058	C	Victoria Vanguard	Inicial	
+UTC-059	C	H. Mirror	Inicial	
+UTC-060	C	Lane War	Reserva	
+UTC-061	C	Arion Matlock	Reserva	
+UTC-062	C	Jonas Demetrius	Reserva	
+UTC-063	R	David Samford	Reserva	
+UTC-064	C	Danny Wood	Reserva	
+UTC-065	C	Ian Smith	Reserva	
+UTC-066	C	Victoria Vanguard	Reserva	
+UTC-067	C	H. Mirror	Reserva	
+UTC-068	C	Aquilina Schiller	Reserva	
 UTC-069	C	Pied Céleste	Supertécnica	
 UTC-070	R	Manchot Empereur Numéro 2	Supertécnica	
 UTC-071	C	Tir Ricochet	Supertécnica	
@@ -76,24 +76,24 @@ UTC-072	C	Instant Céleste	Supertécnica
 UTC-073	R	Savoir Suprême	Supertécnica	
 UTC-074	C	Tir de Sécurité	Supertécnica	
 UTC-075	R	La Tour	Supertécnica	
-UTC-076	C	Gordon Star	Jugador	
+UTC-076	C	Gordon Star	Portero	
 UTC-077	SR	Gordon Star	Reserva	
-UTC-078	C	Walter Valiant	Jugador	
-UTC-079	C	Phil Wingate	Jugador	
-UTC-080	C	Hank Sullivan	Jugador	
-UTC-081	C	Theodore Master	Jugador	
-UTC-082	R	Sail Bluesea	Jugador	
-UTC-083	C	Grant Icewater	Jugador	
-UTC-084	R	Dylan Bluemoon	Titular	
-UTC-085	C	Henry House	Jugador	
-UTC-086	C	Walter Valiant	Jugador	
-UTC-087	C	Phil Wingate	Jugador	
-UTC-088	C	Hank Sullivan	Jugador	
-UTC-089	R	Theodore Master	Jugador	
+UTC-078	C	Walter Valiant	Inicial	
+UTC-079	C	Phil Wingate	Inicial	
+UTC-080	C	Hank Sullivan	Inicial	
+UTC-081	C	Theodore Master	Inicial	
+UTC-082	R	Sail Bluesea	Inicial	
+UTC-083	C	Grant Icewater	Inicial	
+UTC-084	R	Dylan Bluemoon	Inicial	
+UTC-085	C	Henry House	Inicial	
+UTC-086	C	Walter Valiant	Reserva	
+UTC-087	C	Phil Wingate	Reserva	
+UTC-088	C	Hank Sullivan	Reserva	
+UTC-089	R	Theodore Master	Reserva	
 UTC-090	R	Sail Bluesea	Reserva	
-UTC-091	C	Grant Icewater	Jugador	
-UTC-092	C	Dylan Bluemoon	Jugador	
-UTC-093	C	Henry House	Jugador	
+UTC-091	C	Grant Icewater	Reserva	
+UTC-092	C	Dylan Bluemoon	Reserva	
+UTC-093	C	Henry House	Reserva	
 UTC-094	C	Tornades	Supertécnica	
 UTC-095	C	Holo-dribble	Supertécnica	
 UTC-096	R	Batte Toute-Puissante	Supertécnica	
@@ -103,41 +103,41 @@ UTC-099	C	Astéroïdes	Supertécnica
 UTC-100	SR	Shadow Cimmerian	Reserva	
 UTC-101	SR	Tornade Finale	Supertécnica	
 FI-000	SR	Mark Evans	Portero	
-FI-001	C	Victoria Vanguard	Jugador	
-FI-002	C	Shadow Cimmerian	Jugador	
-FI-003	C	Rob Cardson	Jugador	
-FI-004	C	Hurley Kane	Jugador	
-FI-005	C	Colin Binder	Jugador	
-FI-006	C	Larry Pogue	Jugador	
-FI-007	C	Xavier Foster	Jugador	
-FI-008	C	Victoria Vanguard	Jugador	
-FI-009	R	Hurley Kane	Jugador	
+FI-001	C	Victoria Vanguard	Inicial	
+FI-002	C	Shadow Cimmerian	Inicial	
+FI-003	C	Rob Cardson	Inicial	
+FI-004	C	Hurley Kane	Inicial	
+FI-005	C	Colin Binder	Inicial	
+FI-006	C	Larry Pogue	Inicial	
+FI-007	C	Xavier Foster	Inicial	
+FI-008	C	Victoria Vanguard	Reserva	
+FI-009	R	Hurley Kane	Reserva	
 FI-010	R	Jude Sharp	Reserva	
 FI-011	R	Xavier Foster	Reserva	
-FI-012	SR	Shadow Cimmerian	Jugador	
-FI-013	C	Nathan Swift	Jugador	
-FI-014	C	Bobby Shearer	Jugador	
+FI-012	SR	Shadow Cimmerian	Reserva	
+FI-013	C	Nathan Swift	Reserva	
+FI-014	C	Bobby Shearer	Reserva	
 FI-015	R	Jude Sharp	Reserva	MF
-FI-016	R	Nathan Swift	Jugador	
+FI-016	R	Nathan Swift	Reserva	
 FI-017	R	Tir Tsunami	Supertécnica	
 FI-018	R	Manchot Empereur Numéro 2	Supertécnica	
 FI-019	SR	Main Magique	Supertécnica	
 FI-020	R	Frappe de Gaïa	Supertécnica	
 FI-021	SR	Blizzard de la Vouivre	Supertécnica	
 FI-022	R	Météore Géant	Supertécnica	
-FI-023	C	Mark Evans	Jugador	
-FI-024	C	Darren LaChance	Jugador	
+FI-023	C	Mark Evans	Portero	
+FI-024	C	Darren LaChance	Portero	
 FI-025	R	Darren LaChance	Portero	
-FI-026	R	Mark Evans	Jugador	
-FI-027	C	Bobby Shearer	Jugador	
-FI-028	C	Erik Eagle	Jugador	
-FI-029	R	Axel Blaze	Jugador	
-FI-030	C	Claude Beacons	Jugador	
-FI-031	C	Erik Eagle	Jugador	
-FI-032	C	Axel Blaze	Jugador	
+FI-026	R	Mark Evans	Reserva	
+FI-027	C	Bobby Shearer	Inicial	
+FI-028	C	Erik Eagle	Inicial	
+FI-029	R	Axel Blaze	Inicial	
+FI-030	C	Claude Beacons	Inicial	
+FI-031	C	Erik Eagle	Reserva	
+FI-032	C	Axel Blaze	Reserva	
 FI-033	R	Shawn Froste	Reserva	
-FI-034	C	Jack Wallside	Jugador	
-FI-035	C	Victoria Vanguard	Jugador	
+FI-034	C	Jack Wallside	Reserva	
+FI-035	C	Victoria Vanguard	Reserva	
 FI-036	R	Claude Beacons	Reserva	
 FI-037	SR	Axel Blaze	Reserva	
 FI-038	R	Shawn Froste	Reserva	FW
@@ -146,90 +146,90 @@ FI-040	C	Danse Ardente	Supertécnica
 FI-041	C	Main Céleste	Supertécnica	
 FI-042	R	Tête Explosive	Supertécnica	
 FI-043	SR	Tempête de Feu	Supertécnica	
-FI-044	C	Nelson Rockwell	Jugador	
-FI-045	C	Gen Fenced	Jugador	
-FI-046	C	Shawn Froste	Jugador	
-FI-047	C	Scott Banyan	Jugador	
-FI-048	C	Gail Baker	Jugador	
-FI-049	C	Connor Murray	Jugador	
-FI-050	C	Suzette Hartland	Jugador	
-FI-051	C	Wilbur Watkins	Jugador	
-FI-052	C	Scott Banyan	Jugador	
-FI-053	C	Keaton Brown	Jugador	
-FI-054	C	Wilbur Watkins	Jugador	
-FI-055	C	Suzette Hartland	Jugador	
+FI-044	C	Nelson Rockwell	Portero	
+FI-045	C	Gen Fenced	Portero	
+FI-046	C	Shawn Froste	Inicial	
+FI-047	C	Scott Banyan	Inicial	
+FI-048	C	Gail Baker	Inicial	
+FI-049	C	Connor Murray	Inicial	
+FI-050	C	Suzette Hartland	Inicial	
+FI-051	C	Wilbur Watkins	Inicial	
+FI-052	C	Scott Banyan	Reserva	
+FI-053	C	Keaton Brown	Reserva	
+FI-054	C	Wilbur Watkins	Reserva	
+FI-055	C	Suzette Hartland	Reserva	
 FI-056	R	Shawn Froste	Reserva	
 FI-057	C	Tourbillon Vivant	Supertécnica	
 FI-058	C	Souffle de Feu	Supertécnica	
-FI-059	C	Joseph King	Jugador	
-FI-060	R	Joseph King	Jugador	
-FI-061	C	Tytan	Jugador	
-FI-062	R	Caleb Stonewall	Titular	
-FI-063	C	David Samford	Jugador	
-FI-064	C	Zell	Jugador	
-FI-065	C	Zack Cummings	Jugador	
-FI-066	C	Ashton Malone	Jugador	
-FI-067	C	Bellatrix	Jugador	
-FI-068	R	Dave Quagmire	Titular	
-FI-069	C	Kayson	Jugador	
-FI-070	C	Krypto	Jugador	
-FI-071	C	Caleb Stonewall	Jugador	
+FI-059	C	Joseph King	Portero	
+FI-060	R	Joseph King	Reserva	
+FI-061	C	Tytan	Inicial	
+FI-062	R	Caleb Stonewall	Inicial	
+FI-063	C	David Samford	Inicial	
+FI-064	C	Zell	Inicial	
+FI-065	C	Zack Cummings	Inicial	
+FI-066	C	Ashton Malone	Inicial	
+FI-067	C	Bellatrix	Inicial	
+FI-068	R	Dave Quagmire	Inicial	
+FI-069	C	Kayson	Reserva	
+FI-070	C	Krypto	Reserva	
+FI-071	C	Caleb Stonewall	Reserva	
 FI-072	SR	David Samford	Reserva	
-FI-073	C	Aquilina Schiller	Jugador	
-FI-074	C	Ashton Malone	Jugador	
+FI-073	C	Aquilina Schiller	Reserva	
+FI-074	C	Ashton Malone	Reserva	
 FI-075	R	Bellatrix	Reserva	
-FI-076	C	Zell	Jugador	
-FI-077	C	Kenville	Jugador	
-FI-078	C	Keith Powell	Jugador	
-FI-079	R	Shadow Cimmerian	Jugador	
+FI-076	C	Zell	Reserva	
+FI-077	C	Kenville	Reserva	
+FI-078	C	Keith Powell	Reserva	
+FI-079	R	Shadow Cimmerian	Reserva	
 FI-080	SR	Dave Quagmire	Reserva	
 FI-081	SR	Manchot Empereur Numéro 1	Supertécnica	
 FI-082	R	Morsure Sauvage	Supertécnica	
 FI-083	SR	Gungnir	Supertécnica	
 FI-084	C	Tornade Noire	Supertécnica	
-FI-085	C	Mole	Jugador	
-FI-086	C	Metron	Jugador	
-FI-087	C	Mercury	Jugador	
-FI-088	R	Cadence Soundtown	Titular	
-FI-089	R	Bryce Whitingale	Jugador	
-FI-090	C	Metron	Jugador	
-FI-091	C	Mole	Jugador	
-FI-092	C	Mercury	Jugador	
-FI-093	C	Metron	Jugador	
+FI-085	C	Mole	Inicial	
+FI-086	C	Metron	Inicial	
+FI-087	C	Mercury	Inicial	
+FI-088	R	Cadence Soundtown	Inicial	
+FI-089	R	Bryce Whitingale	Inicial	
+FI-090	C	Metron	Reserva	
+FI-091	C	Mole	Reserva	
+FI-092	C	Mercury	Reserva	
+FI-093	C	Metron	Reserva	
 FI-094	R	Bryce Whitingale	Reserva	
-FI-095	C	Cadence Soundtown	Jugador	
-FI-096	C	Mercury	Jugador	
+FI-095	C	Cadence Soundtown	Reserva	
+FI-096	C	Mercury	Reserva	
 FI-097	C	Trou Noir	Supertécnica	
 FI-098	C	Attaque de l'Aigle	Supertécnica	
 FI-099	C	Tacle Périlleux	Supertécnica	
 FI-100	C	Rayon Ganymède	Supertécnica	
 FI-101	SR	Poing de la Justice	Supertécnica	
 GC-000	SR	La Terre	Supertécnica	
-GC-001	C	Rob Cardson	Jugador	
-GC-002	C	Colin Binder	Titular	MF
-GC-003	C	Jude Sharp	Jugador	
-GC-004	C	Maxwell Carson	Jugador	
-GC-005	C	Steve Grim	Jugador	
-GC-006	C	Kevin Dragonfly	Jugador	
-GC-007	C	Larry Pogue	Titular	FW
-GC-008	C	Byron Love	Titular	
-GC-009	C	Nathan Swift	Titular	
-GC-010	C	Malcolm Night	Jugador	
-GC-011	C	Maxwell Carson	Jugador	
-GC-012	C	Victoria Vanguard	Jugador	
+GC-001	C	Rob Cardson	Inicial	
+GC-002	C	Colin Binder	Inicial	MF
+GC-003	C	Jude Sharp	Inicial	
+GC-004	C	Maxwell Carson	Inicial	
+GC-005	C	Steve Grim	Inicial	
+GC-006	C	Kevin Dragonfly	Inicial	
+GC-007	C	Larry Pogue	Inicial	FW
+GC-008	C	Byron Love	Inicial	
+GC-009	C	Nathan Swift	Inicial	
+GC-010	C	Malcolm Night	Reserva	
+GC-011	C	Maxwell Carson	Reserva	
+GC-012	C	Victoria Vanguard	Reserva	
 GC-013	C	Steve Grim	Reserva	MF
-GC-014	C	Tim Saunders	Jugador	
+GC-014	C	Tim Saunders	Reserva	
 GC-015	R	Shawn Froste	Reserva	
-GC-016	C	Kevin Dragonfly	Jugador	
+GC-016	C	Kevin Dragonfly	Reserva	
 GC-017	R	Shadow Cimmerian	Reserva	
-GC-018	C	Hurley Kane	Jugador	
+GC-018	C	Hurley Kane	Reserva	
 GC-019	R	Jude Sharp	Reserva	
 GC-020	R	Byron Love	Reserva	
-GC-021	C	Shawn Froste	Jugador	
+GC-021	C	Shawn Froste	Reserva	
 GC-022	R	Xavier Foster	Reserva	FW
-GC-023	C	Aquilina Schiller	Jugador	
+GC-023	C	Aquilina Schiller	Reserva	
 GC-024	R	Bellatrix	Reserva	
-GC-025	C	Shadow Cimmerian	Jugador	
+GC-025	C	Shadow Cimmerian	Reserva	
 GC-026	R	Shawn Froste	Reserva	
 GC-027	R	Xavier Foster	Reserva	
 GC-028	SR	Nathan Swift	Reserva	
@@ -249,26 +249,26 @@ GC-041	R	Manchot Spatial	Supertécnica
 GC-042	R	Supernova	Supertécnica	
 GC-043	SR	Blizzard de la Vouivre	Supertécnica	
 GC-044	SR	Mark Evans	Portero	
-GC-045	C	Mark Evans	Jugador	
+GC-045	C	Mark Evans	Reserva	
 GC-046	SR	Darren LaChance	Portero	
 GC-047	R	Darren LaChance	Portero	
-GC-048	C	Ben Blowton	Titular	DF
-GC-049	C	Mark Evans	Titular	
-GC-050	C	Ethan Withering	Titular	MF
-GC-051	C	Erik Eagle	Titular	MF
-GC-052	C	Jude Sharp	Jugador	
-GC-053	R	Claude Beacons	Titular	
-GC-054	C	Nigel August	Jugador	
-GC-055	R	Axel Blaze	Titular	FW
-GC-056	C	Ben Blowton	Jugador	
+GC-048	C	Ben Blowton	Inicial	DF
+GC-049	C	Mark Evans	Inicial	
+GC-050	C	Ethan Withering	Inicial	MF
+GC-051	C	Erik Eagle	Inicial	MF
+GC-052	C	Jude Sharp	Inicial	
+GC-053	R	Claude Beacons	Inicial	
+GC-054	C	Nigel August	Inicial	
+GC-055	R	Axel Blaze	Inicial	FW
+GC-056	C	Ben Blowton	Reserva	
 GC-057	C	Jack Wallside	Reserva	DF
 GC-058	SR	Mark Evans	Reserva	
 GC-059	R	Mark Evans	Reserva	
-GC-060	C	Brendan Firequest	Jugador	
-GC-061	C	Ethan Withering	Jugador	
-GC-062	C	Nigel August	Jugador	
+GC-060	C	Brendan Firequest	Reserva	
+GC-061	C	Ethan Withering	Reserva	
+GC-062	C	Nigel August	Reserva	
 GC-063	R	Claude Beacons	Reserva	
-GC-064	C	Axel Blaze	Jugador	
+GC-064	C	Axel Blaze	Reserva	
 GC-065	R	Axel Blaze	Reserva	FW
 GC-066	SR	Shawn Froste	Reserva	
 GC-067	R	Mains de l'Infini	Supertécnica	
@@ -276,33 +276,33 @@ GC-068	C	Carbonisation	Supertécnica
 GC-069	C	Tête Explosive	Supertécnica	
 GC-070	R	Mains de l'Infini G4	Supertécnica	
 GC-071	R	Tir de Barrage	Supertécnica	
-GC-072	C	Scott Banyan	Titular	DF
-GC-073	C	Keaton Brown	Jugador	
-GC-074	C	Scott Banyan	Jugador	
-GC-075	C	Connor Murray	Jugador	
+GC-072	C	Scott Banyan	Inicial	DF
+GC-073	C	Keaton Brown	Inicial	
+GC-074	C	Scott Banyan	Reserva	
+GC-075	C	Connor Murray	Reserva	
 GC-076	C	Lancer de Planète	Supertécnica	
-GC-077	C	Thomas Feldt	Jugador	
-GC-078	C	Keith Powell	Jugador	
-GC-079	C	Hunt Mercer	Jugador	
-GC-080	C	Bobby Shearer	Jugador	
-GC-081	C	Mark Evans	Jugador	
-GC-082	R	Jude Sharp	Titular	
-GC-083	C	Zack Cummings	Jugador	
-GC-084	C	Bobby Shearer	Jugador	
+GC-077	C	Thomas Feldt	Portero	
+GC-078	C	Keith Powell	Inicial	
+GC-079	C	Hunt Mercer	Inicial	
+GC-080	C	Bobby Shearer	Inicial	
+GC-081	C	Mark Evans	Inicial	
+GC-082	R	Jude Sharp	Inicial	
+GC-083	C	Zack Cummings	Reserva	
+GC-084	C	Bobby Shearer	Reserva	
 GC-085	R	Shadow Cimmerian	Reserva	
 GC-086	C	Camouflage	Supertécnica	
 GC-087	C	Mur Temporel	Supertécnica	
 GC-088	C	Double Fusée	Supertécnica	
 GC-089	R	Triangle de la Mort 2	Supertécnica	
-GC-090	C	Ben North	Jugador	
-GC-091	C	Lloyd Hailstone	Jugador	
-GC-092	C	Gary Lesnow	Jugador	
-GC-093	C	Ving Rice	Titular	MF
-GC-094	C	Dawson Foxx	Jugador	
-GC-095	C	Bryce Whitingale	Jugador	
-GC-096	C	Gary Lesnow	Jugador	
-GC-097	C	Ving Rice	Jugador	
-GC-098	C	Dawson Foxx	Jugador	
+GC-090	C	Ben North	Portero	
+GC-091	C	Lloyd Hailstone	Inicial	
+GC-092	C	Gary Lesnow	Inicial	
+GC-093	C	Ving Rice	Inicial	MF
+GC-094	C	Dawson Foxx	Inicial	
+GC-095	C	Bryce Whitingale	Inicial	
+GC-096	C	Gary Lesnow	Reserva	
+GC-097	C	Ving Rice	Reserva	
+GC-098	C	Dawson Foxx	Reserva	
 GC-099	R	Bryce Whitingale	Reserva	
 GC-100	C	Water Veil	Supertécnica	
 GC-101	SR	Phénix Noir	Supertécnica	
@@ -324,8 +324,8 @@ GC-042-secreta	R	Supernova	Supertécnica
 GC-043-secreta	SR	Blizzard de la Vouivre	Supertécnica	
 GC-046-secreta	SR	Darren LaChance	Portero	
 GC-047-secreta	R	Darren LaChance	Portero	
-GC-053-secreta	R	Claude Beacons	Titular	
-GC-055-secreta	R	Axel Blaze	Titular	FW
+GC-053-secreta	R	Claude Beacons	Inicial	
+GC-055-secreta	R	Axel Blaze	Inicial	FW
 GC-058-secreta	SR	Mark Evans	Reserva	
 GC-059-secreta	R	Mark Evans	Reserva	
 GC-063-secreta	R	Claude Beacons	Reserva	
@@ -334,23 +334,23 @@ GC-066-secreta	SR	Shawn Froste	Reserva
 GC-067-secreta	R	Mains de l'Infini	Supertécnica	
 GC-070-secreta	R	Mains de l'Infini G4	Supertécnica	
 GC-071-secreta	R	Tir de Barrage	Supertécnica	
-GC-082-secreta	R	Jude Sharp	Titular	
+GC-082-secreta	R	Jude Sharp	Inicial	
 GC-085-secreta	R	Shadow Cimmerian	Reserva	
 GC-089-secreta	R	Triangle de la Mort 2	Supertécnica	
 GC-099-secreta	R	Bryce Whitingale	Reserva	
 GC-101-secreta	SR	Phénix Noir	Supertécnica	
 # S2, mazo inicial: leido del album
 S2-01	SR	Mark Evans	Portero	GK
-S2-02	C	Todd Ironside	Titular	DF
-S2-03	C	Bobby Shearer	Titular	DF
-S2-04	C	Jack Wallside	Titular	DF
-S2-05	C	Scott Banyan	Titular	DF
-S2-06	C	Nathan Swift	Titular	MF/DF
-S2-07	C	Erik Eagle	Titular	MF
-S2-08	C	Jude Sharp	Titular	MF
-S2-09	C	Victoria Vanguard	Titular	MF
-S2-10	C	Shawn Froste	Titular	FW/DF
-S2-11	C	Kevin Dragonfly	Titular	FW
+S2-02	C	Todd Ironside	Inicial	DF
+S2-03	C	Bobby Shearer	Inicial	DF
+S2-04	C	Jack Wallside	Inicial	DF
+S2-05	C	Scott Banyan	Inicial	DF
+S2-06	C	Nathan Swift	Inicial	MF/DF
+S2-07	C	Erik Eagle	Inicial	MF
+S2-08	C	Jude Sharp	Inicial	MF
+S2-09	C	Victoria Vanguard	Inicial	MF
+S2-10	C	Shawn Froste	Inicial	FW/DF
+S2-11	C	Kevin Dragonfly	Inicial	FW
 S2-12	C	Mark Evans	Reserva	GK
 S2-13	C	Shawn Froste	Reserva	DF
 S2-14	C	Shawn Froste	Reserva	FW

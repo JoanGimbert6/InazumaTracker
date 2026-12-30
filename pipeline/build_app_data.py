@@ -122,6 +122,9 @@ for x in raw:
         m = IMG.search(u); imgs.append([m.group(1), int(m.group(2)), w, h])
     cards.append({"id": x["id"], "set": x["set"], "num": x["num"], "name": name, "romaji": en if en != name else "", "jp": jp, "eu": eu if eu not in (name, en) else "",
                   "type": x["type"], "pos": x["pos"], "attr": "".join(dict.fromkeys(x["attr"])), "team": x["team"], "rar": RAR.get(x["rar"], x["rar"]), "var": x["var"], "img": imgs})
+leidos = dict(l.split("	") for l in (D / "tipos_leidos.tsv").read_text(encoding="utf8").splitlines() if l and l[0] != "#")
+for c in cards:
+    if c["type"] == "Jugador": c["type"] = leidos.get(c["id"], c["type"])
 # Cartas sin numero impreso, que la wiki no recoge. Llevan el 000, que las pone delante en su expansion
 SIN_NUMERO = [{"id": "IG-P4-000", "set": "IG-P4", "num": "000", "name": "Carné del Raimon en blanco", "romaji": "", "jp": "マイ学生証カード", "eu": "",
                "type": "", "pos": "", "attr": "", "team": "Raimon", "rar": "P", "var": "", "img": [], "sinNumero": True}]  # venia con los carnes P4-022 a P4-029
