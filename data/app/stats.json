@@ -1,16 +1,16 @@
 {
- "updated": "2026-12-28",
- "read": "2026-12-28",
- "lecturas": "f5547623a19e5621bcb1e7442900a30e98e24e7e",
- "jpy": 173.58,
- "usd": 1.0677,
- "gbp": 0.83538,
+ "updated": "2026-12-30",
+ "read": "2026-12-30",
+ "lecturas": "36c128777efebff08c2ca6fbe8de233d2c8199b1",
+ "jpy": 173.57,
+ "usd": 1.0662,
+ "gbp": 0.83415,
  "lots": 97,
  "lot_cards": 706,
- "fx_date": "2026-12-28",
+ "fx_date": "2026-12-29",
  "listings": 2714,
- "used": 6777,
- "sold": 333,
+ "used": 6786,
+ "sold": 334,
  "cards": 4564,
  "floor": 1.73,
  "commons_at_floor": 72,
@@ -19,11 +19,11 @@
   "Wallapop": 33,
   "Vinted": 445,
   "Rakuten": 36,
-  "Suruga-ya": 291,
+  "Suruga-ya": 304,
   "Amazon Japón": 1,
-  "Hatatoy": 103,
+  "Hatatoy": 104,
   "Yahoo! Subastas": 29,
-  "Mercari Japón": 416,
+  "Mercari Japón": 417,
   "au PAY Market": 33,
   "Todocolección": 27,
   "magi": 1,
@@ -50,8 +50,8 @@
    0
   ],
   "Mercari Japón": [
-   1578,
-   317
+   1579,
+   318
   ],
   "UltraJeux": [
    500,
@@ -62,7 +62,7 @@
    0
   ],
   "Suruga-ya": [
-   275,
+   282,
    0
   ],
   "eBay": [
@@ -74,7 +74,7 @@
    0
   ],
   "Hatatoy": [
-   103,
+   104,
    0
   ],
   "Wallapop": [
@@ -155,7 +155,7 @@
   ]
  },
  "sold_by": {
-  "Mercari Japón": 317,
+  "Mercari Japón": 318,
   "Yahoo! Segunda mano": 1,
   "Rakuma": 3,
   "eBay": 8,
@@ -163,8 +163,8 @@
  },
  "kinds": {
   "v": 316,
-  "o": 2198,
-  "r": 1612,
+  "o": 2199,
+  "r": 1611,
   "l": 242
  },
  "moderadas": 151,
@@ -178,7 +178,7 @@
   "variante": 13,
   "varias cartas": 3,
   "duplicado url": 39,
-  "lectura anterior": 8,
+  "lectura anterior": 14,
   "lote espejo": 5,
   "lote relación absurda": 24,
   "lote no usable": 9,
