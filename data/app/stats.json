@@ -1,31 +1,31 @@
 {
- "updated": "2026-12-30",
- "read": "2026-12-30",
- "lecturas": "36c128777efebff08c2ca6fbe8de233d2c8199b1",
- "jpy": 173.57,
- "usd": 1.0662,
- "gbp": 0.83415,
+ "updated": "2027-01-01",
+ "read": "2027-01-01",
+ "lecturas": "fec5f767f2cd357117a0b8f25aa04a1ac53e8383",
+ "jpy": 172.11,
+ "usd": 1.0585,
+ "gbp": 0.833,
  "lots": 97,
  "lot_cards": 706,
- "fx_date": "2026-12-29",
+ "fx_date": "2026-12-31",
  "listings": 2714,
- "used": 6786,
+ "used": 6805,
  "sold": 334,
  "cards": 4564,
- "floor": 1.73,
+ "floor": 1.74,
  "commons_at_floor": 72,
  "hand": {
   "eBay": 256,
   "Wallapop": 33,
   "Vinted": 445,
-  "Rakuten": 36,
-  "Suruga-ya": 304,
+  "Rakuten": 40,
+  "Suruga-ya": 317,
   "Amazon Japón": 1,
   "Hatatoy": 104,
   "Yahoo! Subastas": 29,
   "Mercari Japón": 417,
   "au PAY Market": 33,
-  "Todocolección": 27,
+  "Todocolección": 31,
   "magi": 1,
   "Leboncoin": 16,
   "Yahoo! Segunda mano": 8,
@@ -62,7 +62,7 @@
    0
   ],
   "Suruga-ya": [
-   282,
+   293,
    0
   ],
   "eBay": [
@@ -86,20 +86,20 @@
    0
   ],
   "Rakuten": [
-   36,
+   40,
    0
   ],
   "au PAY Market": [
    32,
    0
   ],
+  "Todocolección": [
+   31,
+   0
+  ],
   "Yahoo! Subastas": [
    27,
    4
-  ],
-  "Todocolección": [
-   27,
-   0
   ],
   "Kleinanzeigen": [
    24,
@@ -164,10 +164,10 @@
  "kinds": {
   "v": 316,
   "o": 2199,
-  "r": 1611,
-  "l": 242
+  "r": 1612,
+  "l": 241
  },
- "moderadas": 151,
+ "moderadas": 153,
  "estimadas": 2,
  "obs_without_price": 70,
  "drop": {
@@ -178,7 +178,7 @@
   "variante": 13,
   "varias cartas": 3,
   "duplicado url": 39,
-  "lectura anterior": 14,
+  "lectura anterior": 16,
   "lote espejo": 5,
   "lote relación absurda": 24,
   "lote no usable": 9,
